@@ -52,6 +52,7 @@
       <a href="equipos.html">🛠 Mantenimiento Impresora</a>
       <a href="mantenimiento_cpu.html">🖥️ Mantenimiento CPU</a>
       <a href="panel_soporte.html" class="activo">🎟️ Panel de Tickets</a>
+      <a href="historial_tickets.html">🗂️ Historial de Tickets</a>
     </nav>
   </aside>
 
@@ -78,6 +79,8 @@
           <h2>Tickets Recibidos</h2>
           <p>Visualiza y clasifica los tickets mediante indicadores de prioridad.</p>
         </div>
+
+        <a href="historial_tickets.html" class="btn-historial">Ver historial</a>
       </div>
 
       <div class="resumen-prioridades">
@@ -221,9 +224,12 @@
     }
 
     function cargarTickets() {
-      const tickets = obtenerTickets();
-      const tabla = document.querySelector("#tablaTickets tbody");
+      const tickets = obtenerTickets().filter(ticket =>
+        ticket.estado !== "Pendiente de conformidad" &&
+        ticket.estado !== "Finalizado"
+      );
 
+      const tabla = document.querySelector("#tablaTickets tbody");
       tabla.innerHTML = "";
 
       actualizarResumenPrioridades(tickets);
@@ -306,7 +312,8 @@
       tickets = tickets.map(t => {
         if (t.id === ticketSeleccionado) {
           t.respuesta = solucion;
-          t.estado = "Resuelto";
+          t.estado = "Pendiente de conformidad";
+          t.fechaRespuesta = new Date().toLocaleString("es-PY");
         }
         return t;
       });
