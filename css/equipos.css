@@ -1,0 +1,50 @@
+.equipo{
+    background:#c9c4c4;
+    padding:15px;
+    margin-bottom:10px;
+    border-radius:8px;
+    border-left:5px solid #303131;
+}
+
+.equipo button{
+    margin-top:5px;
+    padding:5px 10px;
+    border:none;
+    background:#87bfe2;
+    color:rgb(68, 60, 60);
+    cursor:pointer;
+}
+
+.equipo button:hover{
+    background:#5a7a7a;
+}
+
+.pagina-equipos{
+    background:#52555a;
+}
+
+.pagina-equipos header{
+    background:#cbd1d7;
+    color:rgb(129, 122, 122);
+}
+
+.pagina-equipos h1{
+    color:#2c3e50;
+}
+
+body{
+    background:#cbd5de;
+}
+
+header{
+    background:#4e7397;
+    color:white;
+}
+
+h1{
+    color:#ffffff;
+}
+
+h2{
+    color: #212122;
+}

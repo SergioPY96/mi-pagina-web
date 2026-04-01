@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equipos con Mantenimiento</title>
+<link rel="stylesheet" href="css/equipos.css">
+</head>
+<body>
+
+<header>
+<h1>Sistema de Soporte IT</h1>
+</header>
+
+<button id="openBtn">☰</button>
+
+<div id="sidebar">
+
+<button id="closeBtn">✖</button>
+
+<h3>Menú</h3>
+
+<a href="index.html">🏠 Inicio</a>
+<a href="equipos.html">🛠 Mantenimiento Impresora</a>
+<a href="Mantenimiento CPU">🖥️ Mantenimiento CPU</a>
+<a href="#servicios">🖥 Servicios</a>
+<a href="#contacto">📩 Contacto</a>
+<a href="panel_soporte.html">🎟️ Solicitud de Tickets</a>
+
+</div>
+
+    <h2>Lista de Equipos con Mantenimiento Sucursales 2025/2026</h2>
+
+     <div style="margin-bottom:20px;">
+  <h3>Agregar nuevo mantenimiento</h3>
+
+  <input id="sucursal" placeholder="Sucursal" />
+  <input id="detalle" placeholder="Detalle del mantenimiento" />
+  <input id="fecha" type="date" />
+
+  <button onclick="agregarMantenimiento()">Agregar</button>
+</div>
+
+<div style="margin-bottom:20px;">
+    <input id="buscarSucursal" placeholder="Buscar sucursal..." onkeyup="filtrar()" />
+    <button onclick="ordenarFecha()">Ordenar por fecha</button>
+</div>
+
+
+    <div id="listaEquipos"></div>
+
+      <script>
+let editando = null;
+
+function agregarMantenimiento() {
+    const sucursal = document.getElementById("sucursal").value;
+    const detalle = document.getElementById("detalle").value;
+    const fecha = document.getElementById("fecha").value;
+
+    if (!sucursal || !detalle || !fecha) {
+        alert("Completa todos los campos");
+        return;
+    }
+
+    if (editando) {
+        editando.querySelector(".suc").innerText = sucursal;
+        editando.querySelector(".det").innerText = detalle;
+        editando.querySelector(".fec").innerText = fecha;
+        editando = null;
+    } else {
+        const div = crearEquipo(sucursal, detalle, fecha);
+        document.getElementById("listaEquipos").prepend(div);
+    }
+
+    guardarTodo();
+    limpiar();
+}
+
+function crearEquipo(sucursal, detalle, fecha) {
+    const div = document.createElement("div");
+    div.className = "equipo";
+    div.innerHTML = `
+        <strong class="suc">${sucursal}</strong><br>
+        <span class="det">${detalle}</span> -
+        <span class="fec">${fecha}</span><br>
+        <button onclick="editar(this)">Editar</button>
+        <button onclick="borrar(this)">Borrar</button>
+    `;
+    return div;
+}
+
+function editar(btn) {
+    editando = btn.parentElement;
+    document.getElementById("sucursal").value = editando.querySelector(".suc").innerText;
+    document.getElementById("detalle").value = editando.querySelector(".det").innerText;
+    document.getElementById("fecha").value = editando.querySelector(".fec").innerText;
+}
+
+function borrar(btn) {
+    if (confirm("¿Eliminar este mantenimiento?")) {
+        btn.parentElement.remove();
+        guardarTodo();
+    }
+}
+
+function filtrar() {
+    const texto = document.getElementById("buscarSucursal").value.toLowerCase();
+    const equipos = document.querySelectorAll(".equipo");
+
+    equipos.forEach(eq => {
+        const suc = eq.querySelector(".suc").innerText.toLowerCase();
+        eq.style.display = suc.includes(texto) ? "block" : "none";
+    });
+}
+
+function ordenarFecha() {
+    const lista = document.getElementById("listaEquipos");
+    const items = Array.from(lista.children);
+
+    items.sort((a, b) => {
+        return new Date(b.querySelector(".fec").innerText) - new Date(a.querySelector(".fec").innerText);
+    });
+
+    items.forEach(i => lista.appendChild(i));
+    guardarTodo();
+}
+
+function guardarTodo() {
+    const datos = [];
+    document.querySelectorAll(".equipo").forEach(eq => {
+        datos.push({
+            sucursal: eq.querySelector(".suc").innerText,
+            detalle: eq.querySelector(".det").innerText,
+            fecha: eq.querySelector(".fec").innerText
+        });
+    });
+    localStorage.setItem("mantenimientos", JSON.stringify(datos));
+}
+
+
+
+function cargarLocal() {
+    const lista = document.getElementById("listaEquipos");
+    const datos = JSON.parse(localStorage.getItem("mantenimientos"));
+
+    if (datos && datos.length > 0) {
+        lista.innerHTML = "";
+        datos.forEach(d => {
+            if (!d.sucursal || !d.detalle || !d.fecha) return;
+            const div = crearEquipo(d.sucursal, d.detalle, d.fecha);
+            lista.appendChild(div);
+        });
+    } else {
+
+        guardarTodo();
+    }
+}
+
+
+function limpiar() {
+    document.getElementById("sucursal").value = "";
+    document.getElementById("detalle").value = "";
+    document.getElementById("fecha").value = "";
+}
+
+window.onload = cargarLocal;
+</script>
+
+<script>
+const sidebar = document.getElementById("sidebar");
+const openBtn = document.getElementById("openBtn");
+const closeBtn = document.getElementById("closeBtn");
+
+openBtn.onclick = () => {
+    sidebar.classList.add("active");
+}
+
+closeBtn.onclick = () => {
+    sidebar.classList.remove("active");
+}
+</script>
+
+</body>
+</html>
