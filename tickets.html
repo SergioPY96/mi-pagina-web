@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis Tickets - Sistema de Soporte IT</title>
+  <link rel="stylesheet" href="css/tickets.css">
+
+  <script>
+    const usuarioActivo = localStorage.getItem("usuarioActivo");
+    if (!usuarioActivo) {
+      window.location.href = "login.html";
+    }
+  </script>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-izquierda">
+      <div class="logo-box">IT</div>
+      <div class="titulo-header">
+        <h1>Sistema de Tickets</h1>
+        <p>Portal de solicitudes de Soporte Técnico</p>
+      </div>
+    </div>
+
+    <div class="topbar-derecha">
+      <div class="usuario-panel">
+        <span class="usuario-label">Usuario conectado</span>
+        <strong id="usuarioLogueado">Usuario</strong>
+      </div>
+      <button class="btn-salir" onclick="cerrarSesion()">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section class="bienvenida">
+      <div class="bienvenida-texto">
+        <h2>Gestión de solicitudes</h2>
+        <p>Registre incidencias y realice el seguimiento de sus tickets de manera simple y ordenada.</p>
+      </div>
+    </section>
+
+    <section class="layout-tickets">
+
+      <div class="panel panel-formulario">
+        <div class="panel-header">
+          <div>
+            <h3>Nuevo ticket</h3>
+            <p>Complete los datos de la solicitud</p>
+          </div>
+          <span class="panel-tag">Nuevo</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-grupo">
+            <label for="sucursal">Sucursal</label>
+            <input type="text" id="sucursal" placeholder="Ej. Sucursal 02">
+          </div>
+
+          <div class="form-grupo">
+            <label for="equipo">Tipo de asistencia</label>
+            <select id="equipo">
+              <option value="">Seleccionar</option>
+              <option value="Reparacion de Equipo Informatico">Computadora</option>
+              <option value="Notebook">Notebook</option>
+              <option value="Impresora">Impresora</option>
+              <option value="Redes / Internet">Redes / Internet</option>
+              <option value="Gestion de Usuario">Gestión de Usuario</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label for="bienUso">Código de bien de uso</label>
+            <input type="text" id="bienUso" placeholder="Ej. 2019.143">
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+            <label for="descripcion">Descripción</label>
+            <textarea id="descripcion" placeholder="Describa el inconveniente con el mayor detalle posible..."></textarea>
+          </div>
+        </div>
+
+        <div class="acciones-formulario">
+          <button class="btn-guardar" onclick="crearTicket()">Enviar ticket</button>
+        </div>
+      </div>
+
+      <div class="panel panel-tabla">
+        <div class="panel-header">
+          <div>
+            <h3>Mis solicitudes</h3>
+            <p>Listado de tickets registrados</p>
+          </div>
+        </div>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Sucursal</th>
+                <th>Asistencia</th>
+                <th>Bien de uso</th>
+                <th>Descripción</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+                <th>Respuesta</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tablaTickets"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <div id="modalNoConforme" class="modal" style="display:none;">
+    <div class="modal-contenido">
+      <h3>No conforme</h3>
+      <p>Indique el motivo por el cual el ticket aún no quedó resuelto.</p>
+      <textarea id="motivoNoConforme" placeholder="Escriba aquí el detalle..."></textarea>
+      <div class="modal-botones">
+        <button class="btn-guardar" onclick="guardarNoConforme()">Enviar</button>
+        <button class="btn-cancelar" onclick="cerrarModalNoConforme()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/tickets.js"></script>
+</body>
+</html>

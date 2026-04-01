@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Servicios IT - Sergio Cardozo</title>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+    <header>
+        <h1>Servicios de Soporte Técnico IT</h1>
+        <p>Soluciones rápidas y profesionales para computadoras, redes y sistemas</p>
+    </header>
+
+    <nav>
+        <a href="#servicios">Servicios</a>
+        <a href="#sobre-mi">Sobre mí</a>
+        <a href="#contacto">Contacto</a>
+    </nav>
+
+    <button id="openBtn">☰</button>
+
+<div id="sidebar">
+
+<button id="closeBtn">✖</button>
+
+<h3>Menú</h3>
+
+<a href="index.html">🏠 Inicio</a>
+<a href="equipos.html">🛠 Mantenimiento Impresora</a>
+<a href="Mantenimiento CPU">🖥️ Mantenimiento CPU</a>
+<a href="#servicios">🖥 Servicios</a>
+<a href="#contacto">📩 Contacto</a>
+<a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
+
+</div>
+
+
+    <div class="container">
+        <div class="card" id="servicios">
+            <h2>Servicios</h2>
+            <ul>
+                <li>🖥 Mantenimiento de computadoras</li>
+                <li>💾 Backup y recuperación de datos</li>
+                <li>🛠 Instalación de Windows y programas</li>
+                <li>🌐 Configuración de redes y Wi-Fi</li>
+                <li>🎞 Ensamblaje de computadoras</li>
+                <li>🔧 Limpieza física y optimización del equipo</li>
+            </ul>
+        </div>
+
+        <div class="card" id="sobre-mi">
+            <h2>Sobre mí</h2>
+            <p>Hola, soy Sergio Cardozo, técnico de soporte IT con experiencia en mantenimiento de equipos, redes y asistencia informática para empresas y usuarios particulares.</p>
+            <p>Mi objetivo es ofrecer un servicio rápido, confiable y transparente.</p>
+        </div>
+
+        <div class="card" id="contacto">
+            <h2>Contacto</h2>
+            <p>📧 Email: <b>brsp2107@gmail.com</b></p>
+            <p>📱 WhatsApp: <b>+595-972-975-347 </b></p>
+        </div>
+    </div>
+
+
+<script>
+const sidebar = document.getElementById("sidebar");
+const openBtn = document.getElementById("openBtn");
+const closeBtn = document.getElementById("closeBtn");
+
+openBtn.onclick = () => {
+    sidebar.classList.add("active");
+}
+
+closeBtn.onclick = () => {
+    sidebar.classList.remove("active");
+}
+</script>
+
+</body>
+</html>
+
+    <footer>
+        © 2025 Soporte IT - Sergio Cardozo
+    </footer>
