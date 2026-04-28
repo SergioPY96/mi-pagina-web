@@ -22,14 +22,26 @@
         <p><strong>Tipo de Asistencia:</strong> <span id="detalleEquipo"></span></p>
         <p><strong>Bien de uso:</strong> <span id="detalleBienUso"></span></p>
         <p><strong>Fecha:</strong> <span id="detalleFecha"></span></p>
+        <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
 
         <div class="detalle-bloque">
-          <label><strong>Descripción</strong></label>
+          <label><strong>Descripción inicial</strong></label>
           <div id="detalleDescripcion" class="detalle-texto"></div>
         </div>
 
+        <div class="detalle-bloque" id="bloqueComentarioUsuario" style="display:none;">
+          <label><strong>Comentario del usuario / No conforme</strong></label>
+          <div id="detalleComentarioUsuario" class="detalle-texto"></div>
+          <small id="detalleFechaNoConforme"></small>
+        </div>
+
+        <div class="detalle-bloque" id="bloqueHistorialNoConforme" style="display:none;">
+          <label><strong>Historial de no conformidad</strong></label>
+          <div id="detalleHistorialNoConforme" class="detalle-texto"></div>
+        </div>
+
         <div class="detalle-bloque">
-          <label for="solucion"><strong>Observación</strong></label>
+          <label for="solucion"><strong>Observación de soporte</strong></label>
           <textarea id="solucion" placeholder="Ej. Se realizó revisión del equipo, mantenimiento correspondiente y se verificó el funcionamiento."></textarea>
         </div>
       </div>
@@ -130,6 +142,7 @@
               <th>Solicitante</th>
               <th>Sucursal</th>
               <th>Categoría</th>
+              <th>Estado</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -181,6 +194,7 @@
 
       const ahora = new Date();
       const diferenciaMs = ahora - fechaTicket;
+
       return Math.floor(diferenciaMs / (1000 * 60 * 60 * 24));
     }
 
@@ -223,6 +237,18 @@
       document.getElementById("cantCritico").textContent = criticos;
     }
 
+    function badgeEstadoTexto(estado) {
+      if (!estado) return "-";
+
+      if (estado === "Pendiente") return "Pendiente";
+      if (estado === "En proceso") return "En proceso";
+      if (estado === "Pendiente de conformidad") return "Pendiente de conformidad";
+      if (estado === "Reabierto") return "Reabierto";
+      if (estado === "Finalizado") return "Finalizado";
+
+      return estado;
+    }
+
     function cargarTickets() {
       const tickets = obtenerTickets().filter(ticket =>
         ticket.estado !== "Pendiente de conformidad" &&
@@ -237,7 +263,7 @@
       if (tickets.length === 0) {
         tabla.innerHTML = `
           <tr>
-            <td colspan="5" class="sin-registros">No hay tickets registrados actualmente.</td>
+            <td colspan="6" class="sin-registros">No hay tickets registrados actualmente.</td>
           </tr>
         `;
         return;
@@ -261,6 +287,7 @@
         fila.insertCell(2).innerText = ticket.usuario || "-";
         fila.insertCell(3).innerText = ticket.sucursal || "-";
         fila.insertCell(4).innerText = ticket.equipo || "-";
+        fila.insertCell(5).innerText = badgeEstadoTexto(ticket.estado);
       });
     }
 
@@ -278,7 +305,48 @@
       document.getElementById("detalleEquipo").textContent = ticket.equipo || "-";
       document.getElementById("detalleBienUso").textContent = ticket.bienUso || "-";
       document.getElementById("detalleFecha").textContent = ticket.fecha || "-";
+      document.getElementById("detalleEstado").textContent = badgeEstadoTexto(ticket.estado);
       document.getElementById("detalleDescripcion").textContent = ticket.descripcion || "-";
+
+      const bloqueComentarioUsuario = document.getElementById("bloqueComentarioUsuario");
+      const detalleComentarioUsuario = document.getElementById("detalleComentarioUsuario");
+      const detalleFechaNoConforme = document.getElementById("detalleFechaNoConforme");
+
+      if (ticket.comentarioUsuario && ticket.comentarioUsuario.trim() !== "") {
+        bloqueComentarioUsuario.style.display = "block";
+        detalleComentarioUsuario.textContent = ticket.comentarioUsuario;
+
+        if (ticket.fechaNoConforme) {
+          detalleFechaNoConforme.textContent = "Fecha: " + ticket.fechaNoConforme;
+        } else {
+          detalleFechaNoConforme.textContent = "";
+        }
+      } else {
+        bloqueComentarioUsuario.style.display = "none";
+        detalleComentarioUsuario.textContent = "";
+        detalleFechaNoConforme.textContent = "";
+      }
+
+      const bloqueHistorialNoConforme = document.getElementById("bloqueHistorialNoConforme");
+      const detalleHistorialNoConforme = document.getElementById("detalleHistorialNoConforme");
+
+      if (Array.isArray(ticket.comentariosNoConforme) && ticket.comentariosNoConforme.length > 1) {
+        bloqueHistorialNoConforme.style.display = "block";
+
+        detalleHistorialNoConforme.innerHTML = ticket.comentariosNoConforme.map((item, index) => {
+          return `
+            <div style="margin-bottom:10px;">
+              <strong>No conforme ${index + 1}</strong><br>
+              <span>${item.comentario}</span><br>
+              <small>${item.fecha || ""}</small>
+            </div>
+          `;
+        }).join("");
+      } else {
+        bloqueHistorialNoConforme.style.display = "none";
+        detalleHistorialNoConforme.innerHTML = "";
+      }
+
       document.getElementById("solucion").value = ticket.respuesta || "";
 
       document.getElementById("modal").classList.add("activo");
@@ -293,7 +361,16 @@
       document.getElementById("detalleEquipo").textContent = "";
       document.getElementById("detalleBienUso").textContent = "";
       document.getElementById("detalleFecha").textContent = "";
+      document.getElementById("detalleEstado").textContent = "";
       document.getElementById("detalleDescripcion").textContent = "";
+
+      document.getElementById("bloqueComentarioUsuario").style.display = "none";
+      document.getElementById("detalleComentarioUsuario").textContent = "";
+      document.getElementById("detalleFechaNoConforme").textContent = "";
+
+      document.getElementById("bloqueHistorialNoConforme").style.display = "none";
+      document.getElementById("detalleHistorialNoConforme").innerHTML = "";
+
       document.getElementById("solucion").value = "";
 
       ticketSeleccionado = null;
@@ -315,6 +392,7 @@
           t.estado = "Pendiente de conformidad";
           t.fechaRespuesta = new Date().toLocaleString("es-PY");
         }
+
         return t;
       });
 

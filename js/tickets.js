@@ -37,6 +37,8 @@ function crearTicket() {
     return;
   }
 
+  const fechaActual = new Date();
+
   const tickets = obtenerTickets();
 
   tickets.push({
@@ -47,9 +49,15 @@ function crearTicket() {
     bienUso,
     descripcion,
     estado: "Pendiente",
-    fecha: new Date().toLocaleString("es-PY"),
+    fecha: fechaActual.toLocaleString("es-PY"),
+    fechaISO: fechaActual.toISOString(),
+
     respuesta: "",
-    comentarioUsuario: ""
+    fechaRespuesta: "",
+
+    comentarioUsuario: "",
+    fechaNoConforme: "",
+    comentariosNoConforme: []
   });
 
   guardarTickets(tickets);
@@ -64,14 +72,34 @@ function crearTicket() {
 
 function obtenerTicketsUsuario() {
   const usuario = localStorage.getItem("usuarioActivo");
-  return obtenerTickets().filter(t => t.usuario === usuario && t.estado !== "Finalizado");
+
+  return obtenerTickets().filter(t =>
+    t.usuario === usuario &&
+    t.estado !== "Finalizado"
+  );
 }
 
 function badgeEstado(estado) {
-  if (estado === "Pendiente") return `<span class="badge badge-pendiente">Pendiente</span>`;
-  if (estado === "En proceso") return `<span class="badge badge-proceso">En proceso</span>`;
-  if (estado === "Pendiente de conformidad") return `<span class="badge badge-resuelto">Resolver</span>`;
-  if (estado === "Reabierto") return `<span class="badge badge-reabierto">Reabierto</span>`;
+  if (estado === "Pendiente") {
+    return `<span class="badge badge-pendiente">Pendiente</span>`;
+  }
+
+  if (estado === "En proceso") {
+    return `<span class="badge badge-proceso">En proceso</span>`;
+  }
+
+  if (estado === "Pendiente de conformidad") {
+    return `<span class="badge badge-resuelto">Resolver</span>`;
+  }
+
+  if (estado === "Reabierto") {
+    return `<span class="badge badge-reabierto">Reabierto</span>`;
+  }
+
+  if (estado === "Finalizado") {
+    return `<span class="badge badge-finalizado">Finalizado</span>`;
+  }
+
   return estado;
 }
 
@@ -82,6 +110,7 @@ function generarAccion(ticket) {
       <button class="btn-no-conforme" onclick="abrirModal(${ticket.id})">No conforme</button>
     `;
   }
+
   return "-";
 }
 
@@ -115,9 +144,21 @@ function cargarTickets() {
 
 function marcarConforme(id) {
   let tickets = obtenerTickets();
-  tickets = tickets.filter(t => t.id !== id);
+
+  tickets = tickets.map(t => {
+    if (t.id === id) {
+      t.estado = "Finalizado";
+      t.fechaFinalizado = new Date().toLocaleString("es-PY");
+      t.conformidadUsuario = "Conforme";
+    }
+
+    return t;
+  });
+
   guardarTickets(tickets);
   cargarTickets();
+
+  alert("Ticket finalizado correctamente.");
 }
 
 function abrirModal(id) {
@@ -127,23 +168,51 @@ function abrirModal(id) {
 
 function cerrarModalNoConforme() {
   document.getElementById("modalNoConforme").style.display = "none";
+  document.getElementById("motivoNoConforme").value = "";
+  ticketSeleccionadoId = null;
 }
 
 function guardarNoConforme() {
-  const motivo = document.getElementById("motivoNoConforme").value;
+  const motivo = document.getElementById("motivoNoConforme").value.trim();
+
+  if (!motivo) {
+    alert("Debes escribir el motivo de no conformidad.");
+    return;
+  }
 
   let tickets = obtenerTickets();
-  const t = tickets.find(x => x.id === ticketSeleccionadoId);
+  const fechaActual = new Date();
 
-  if (t) {
-    t.estado = "Reabierto";
-    t.comentarioUsuario = motivo;
-    t.respuesta = "";
-  }
+  tickets = tickets.map(t => {
+    if (t.id === ticketSeleccionadoId) {
+      if (!Array.isArray(t.comentariosNoConforme)) {
+        t.comentariosNoConforme = [];
+      }
+
+      t.estado = "Reabierto";
+      t.comentarioUsuario = motivo;
+      t.fechaNoConforme = fechaActual.toLocaleString("es-PY");
+
+      t.comentariosNoConforme.push({
+        comentario: motivo,
+        fecha: fechaActual.toLocaleString("es-PY")
+      });
+
+      /*
+        Esto deja vacía la observación para que soporte pueda responder de nuevo.
+        Si quieres conservar la observación anterior en el textarea, elimina esta línea.
+      */
+      t.respuesta = "";
+    }
+
+    return t;
+  });
 
   guardarTickets(tickets);
   cerrarModalNoConforme();
   cargarTickets();
+
+  alert("El ticket fue reabierto correctamente.");
 }
 
 window.onload = () => {
