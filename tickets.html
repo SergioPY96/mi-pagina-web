@@ -118,14 +118,34 @@
     </section>
   </main>
 
+  <!-- MODAL NO CONFORME -->
   <div id="modalNoConforme" class="modal" style="display:none;">
     <div class="modal-contenido">
       <h3>No conforme</h3>
       <p>Indique el motivo por el cual el ticket aún no quedó resuelto.</p>
       <textarea id="motivoNoConforme" placeholder="Escriba aquí el detalle..."></textarea>
+
       <div class="modal-botones">
         <button class="btn-guardar" onclick="guardarNoConforme()">Enviar</button>
         <button class="btn-cancelar" onclick="cerrarModalNoConforme()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFORME -->
+  <div id="modalConforme" class="modal" style="display:none;">
+    <div class="modal-contenido">
+      <h3>Confirmar conformidad</h3>
+      <p>Indique una observación final para cerrar el ticket.</p>
+
+      <textarea 
+        id="observacionConforme" 
+        placeholder="Ej. La solicitud quedó resuelta correctamente.">
+      </textarea>
+
+      <div class="modal-botones">
+        <button class="btn-guardar" onclick="guardarConforme()">Finalizar ticket</button>
+        <button class="btn-cancelar" onclick="cerrarModalConforme()">Cancelar</button>
       </div>
     </div>
   </div>

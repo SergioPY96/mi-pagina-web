@@ -1,4 +1,5 @@
 let ticketSeleccionadoId = null;
+let ticketConformeSeleccionadoId = null;
 
 function obtenerTickets() {
   return JSON.parse(localStorage.getItem("tickets")) || [];
@@ -38,7 +39,6 @@ function crearTicket() {
   }
 
   const fechaActual = new Date();
-
   const tickets = obtenerTickets();
 
   tickets.push({
@@ -57,7 +57,12 @@ function crearTicket() {
 
     comentarioUsuario: "",
     fechaNoConforme: "",
-    comentariosNoConforme: []
+    comentariosNoConforme: [],
+
+    conformidadUsuario: "",
+    observacionConforme: "",
+    fechaConforme: "",
+    fechaFinalizado: ""
   });
 
   guardarTickets(tickets);
@@ -142,25 +147,49 @@ function cargarTickets() {
   });
 }
 
+/* CONFORME */
 function marcarConforme(id) {
+  ticketConformeSeleccionadoId = id;
+  document.getElementById("modalConforme").style.display = "flex";
+}
+
+function cerrarModalConforme() {
+  document.getElementById("modalConforme").style.display = "none";
+  document.getElementById("observacionConforme").value = "";
+  ticketConformeSeleccionadoId = null;
+}
+
+function guardarConforme() {
+  const observacion = document.getElementById("observacionConforme").value.trim();
+
+  if (!observacion) {
+    alert("Debes escribir una observación para finalizar el ticket.");
+    return;
+  }
+
   let tickets = obtenerTickets();
+  const fechaActual = new Date();
 
   tickets = tickets.map(t => {
-    if (t.id === id) {
+    if (t.id === ticketConformeSeleccionadoId) {
       t.estado = "Finalizado";
-      t.fechaFinalizado = new Date().toLocaleString("es-PY");
       t.conformidadUsuario = "Conforme";
+      t.observacionConforme = observacion;
+      t.fechaConforme = fechaActual.toLocaleString("es-PY");
+      t.fechaFinalizado = fechaActual.toLocaleString("es-PY");
     }
 
     return t;
   });
 
   guardarTickets(tickets);
+  cerrarModalConforme();
   cargarTickets();
 
-  alert("Ticket finalizado correctamente.");
+  alert("Ticket finalizado correctamente. Fue enviado al historial.");
 }
 
+/* NO CONFORME */
 function abrirModal(id) {
   ticketSeleccionadoId = id;
   document.getElementById("modalNoConforme").style.display = "flex";
@@ -198,10 +227,6 @@ function guardarNoConforme() {
         fecha: fechaActual.toLocaleString("es-PY")
       });
 
-      /*
-        Esto deja vacía la observación para que soporte pueda responder de nuevo.
-        Si quieres conservar la observación anterior en el textarea, elimina esta línea.
-      */
       t.respuesta = "";
     }
 
