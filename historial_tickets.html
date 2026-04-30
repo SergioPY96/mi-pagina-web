@@ -10,6 +10,7 @@
 </head>
 <body>
 
+  <!-- MODAL DETALLE -->
   <div id="modal" class="modal">
     <div class="modal-contenido">
       <div class="modal-header">
@@ -24,7 +25,7 @@
         <p><strong>Tipo de Asistencia:</strong> <span id="detalleEquipo"></span></p>
         <p><strong>Bien de uso:</strong> <span id="detalleBienUso"></span></p>
         <p><strong>Fecha de creación:</strong> <span id="detalleFecha"></span></p>
-        <p><strong>Fecha de cierre:</strong> <span id="detalleFechaFinalizado"></span></p>
+        <p><strong>Fecha de finalización:</strong> <span id="detalleFechaFinalizado"></span></p>
         <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
 
         <div class="detalle-bloque">
@@ -61,6 +62,7 @@
     </div>
   </div>
 
+  <!-- SIDEBAR -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
       <h3>Menú</h3>
@@ -78,12 +80,13 @@
 
   <div id="overlay" class="overlay"></div>
 
+  <!-- TOPBAR -->
   <header class="topbar">
     <div class="topbar-left">
       <button id="openBtn" class="menu-btn">☰</button>
       <div>
         <h1>Historial de Tickets</h1>
-        <p>Consulta los tickets finalizados por conformidad del usuario.</p>
+        <p>Consulta tickets finalizados por sucursal.</p>
       </div>
     </div>
 
@@ -92,40 +95,39 @@
     </div>
   </header>
 
+  <!-- CONTENIDO -->
   <main class="main-content">
     <section class="panel-tabla historial-panel">
-      <div class="panel-header">
+      <div class="panel-header historial-header">
         <div>
           <h2>Tickets Finalizados</h2>
-          <p>Listado de solicitudes cerradas correctamente.</p>
-        </div>
-
-        <div class="acciones-historial">
-          <a href="panel_soporte.html" class="btn-volver">Volver a tickets recibidos</a>
+          <p>Ingrese una sucursal para consultar su historial de tickets cerrados.</p>
         </div>
       </div>
 
-      <div class="resumen-historial">
-        <div class="card-historial verde">
-          <div class="card-historial-titulo">Finalizados</div>
-          <div class="card-historial-numero" id="cantFinalizados">0</div>
-          <div class="card-historial-detalle">Tickets cerrados</div>
+      <!-- FILTRO DE BÚSQUEDA -->
+      <div class="filtro-historial">
+        <div class="filtro-grupo">
+          <label for="busquedaHistorial">Buscar por sucursal</label>
+          <input
+            type="text"
+            id="busquedaHistorial"
+            placeholder="Ej. 65, 065, Sucursal 65 o Sucursal 065"
+            oninput="filtrarHistorial()"
+          >
         </div>
 
-        <div class="card-historial azul">
-          <div class="card-historial-titulo">Conformes</div>
-          <div class="card-historial-numero" id="cantConformes">0</div>
-          <div class="card-historial-detalle">Aceptados por el usuario</div>
-        </div>
-
-        <div class="card-historial gris">
-          <div class="card-historial-titulo">Reabiertos antes de cerrar</div>
-          <div class="card-historial-numero" id="cantReabiertosAntes">0</div>
-          <div class="card-historial-detalle">Tuvieron no conformidad</div>
-        </div>
+        <button type="button" class="btn-limpiar-filtro" onclick="limpiarFiltroHistorial()">
+          Limpiar filtro
+        </button>
       </div>
 
-      <div class="table-wrapper tabla-historial">
+      <div class="resultado-filtro">
+        <span id="textoResultadoFiltro">Ingrese una sucursal para consultar el historial.</span>
+      </div>
+
+      <!-- TABLA HISTORIAL -->
+      <div class="table-wrapper tabla-historial" id="contenedorTablaHistorial" style="display:none;">
         <table id="tablaHistorial">
           <thead>
             <tr>
@@ -133,10 +135,8 @@
               <th>Solicitante</th>
               <th>Sucursal</th>
               <th>Categoría</th>
-              <th>Bien de uso</th>
               <th>Fecha creación</th>
               <th>Fecha cierre</th>
-              <th>Conformidad</th>
               <th>Acción</th>
             </tr>
           </thead>
@@ -164,40 +164,95 @@
         .replaceAll("'", "&#039;");
     }
 
+    function normalizarTexto(valor) {
+      return String(valor || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
     function obtenerTicketsFinalizados() {
-      return obtenerTickets().filter(ticket => ticket.estado === "Finalizado");
+      return obtenerTickets()
+        .filter(ticket => ticket.estado === "Finalizado")
+        .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
     }
 
-    function actualizarResumenHistorial(tickets) {
-      const finalizados = tickets.length;
+    function extraerNumeroSucursal(valor) {
+      const texto = String(valor || "");
+      const coincidencias = texto.match(/\d+/g);
 
-      const conformes = tickets.filter(ticket =>
-        ticket.conformidadUsuario === "Conforme"
-      ).length;
+      if (!coincidencias || coincidencias.length === 0) {
+        return "";
+      }
 
-      const reabiertosAntes = tickets.filter(ticket =>
-        Array.isArray(ticket.comentariosNoConforme) &&
-        ticket.comentariosNoConforme.length > 0
-      ).length;
+      const ultimoNumero = coincidencias[coincidencias.length - 1];
 
-      document.getElementById("cantFinalizados").textContent = finalizados;
-      document.getElementById("cantConformes").textContent = conformes;
-      document.getElementById("cantReabiertosAntes").textContent = reabiertosAntes;
+      return String(parseInt(ultimoNumero, 10));
     }
 
-    function cargarHistorialTickets() {
-      const tickets = obtenerTicketsFinalizados();
+    function coincideConSucursal(ticket, busqueda) {
+      const textoBusqueda = normalizarTexto(busqueda);
+
+      if (!textoBusqueda) {
+        return false;
+      }
+
+      const sucursalTicket = normalizarTexto(ticket.sucursal);
+      const numeroSucursalTicket = extraerNumeroSucursal(ticket.sucursal);
+      const esBusquedaNumerica = /^\d+$/.test(textoBusqueda);
+
+      if (esBusquedaNumerica) {
+        const numeroBusqueda = String(parseInt(textoBusqueda, 10));
+        return numeroSucursalTicket === numeroBusqueda;
+      }
+
+      const numeroSucursalEnBusqueda = extraerNumeroSucursal(textoBusqueda);
+
+      if (numeroSucursalEnBusqueda) {
+        return numeroSucursalTicket === numeroSucursalEnBusqueda;
+      }
+
+      return sucursalTicket.includes(textoBusqueda);
+    }
+
+    function filtrarHistorial() {
+      const busqueda = document.getElementById("busquedaHistorial").value;
+      cargarHistorialTickets(busqueda);
+    }
+
+    function limpiarFiltroHistorial() {
+      document.getElementById("busquedaHistorial").value = "";
+      cargarHistorialTickets("");
+    }
+
+    function cargarHistorialTickets(busqueda = "") {
+      let tickets = obtenerTicketsFinalizados();
       const tabla = document.querySelector("#tablaHistorial tbody");
+      const textoResultadoFiltro = document.getElementById("textoResultadoFiltro");
+      const contenedorTabla = document.getElementById("contenedorTablaHistorial");
+
+      const textoBusqueda = busqueda.trim();
 
       tabla.innerHTML = "";
 
-      actualizarResumenHistorial(tickets);
+      if (!textoBusqueda) {
+        contenedorTabla.style.display = "none";
+        textoResultadoFiltro.textContent = "Ingrese una sucursal para consultar el historial.";
+        return;
+      }
+
+      tickets = tickets.filter(ticket => coincideConSucursal(ticket, textoBusqueda));
+
+      contenedorTabla.style.display = "block";
+      textoResultadoFiltro.textContent =
+        `Mostrando ${tickets.length} ticket(s) finalizado(s) para la sucursal: "${textoBusqueda}".`;
 
       if (tickets.length === 0) {
         tabla.innerHTML = `
           <tr>
-            <td colspan="9" class="sin-registros">
-              No hay tickets finalizados en el historial.
+            <td colspan="7" class="sin-registros">
+              No hay tickets finalizados para la sucursal ingresada.
             </td>
           </tr>
         `;
@@ -211,18 +266,10 @@
         fila.insertCell(1).innerText = ticket.usuario || "-";
         fila.insertCell(2).innerText = ticket.sucursal || "-";
         fila.insertCell(3).innerText = ticket.equipo || "-";
-        fila.insertCell(4).innerText = ticket.bienUso || "-";
-        fila.insertCell(5).innerText = ticket.fecha || "-";
-        fila.insertCell(6).innerText = ticket.fechaFinalizado || "-";
+        fila.insertCell(4).innerText = ticket.fecha || "-";
+        fila.insertCell(5).innerText = ticket.fechaFinalizado || "-";
 
-        const celdaConformidad = fila.insertCell(7);
-        celdaConformidad.innerHTML = `
-          <span class="badge-estado badge-conforme">
-            ${escaparHTML(ticket.conformidadUsuario || "Conforme")}
-          </span>
-        `;
-
-        const celdaAccion = fila.insertCell(8);
+        const celdaAccion = fila.insertCell(6);
         celdaAccion.innerHTML = `
           <button class="btn-ver-detalle" onclick="abrirModal(${Number(ticket.id)})">
             Ver detalle
@@ -374,7 +421,7 @@
     }
 
     window.addEventListener("load", () => {
-      cargarHistorialTickets();
+      cargarHistorialTickets("");
     });
   </script>
 

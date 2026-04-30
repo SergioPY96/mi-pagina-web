@@ -8,6 +8,7 @@
 </head>
 <body>
 
+  <!-- MODAL DETALLE TICKET -->
   <div id="modal" class="modal">
     <div class="modal-contenido">
       <div class="modal-header">
@@ -53,6 +54,7 @@
     </div>
   </div>
 
+  <!-- SIDEBAR -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
       <h3>Menú</h3>
@@ -70,6 +72,7 @@
 
   <div id="overlay" class="overlay"></div>
 
+  <!-- TOPBAR -->
   <header class="topbar">
     <div class="topbar-left">
       <button id="openBtn" class="menu-btn">☰</button>
@@ -84,6 +87,7 @@
     </div>
   </header>
 
+  <!-- CONTENIDO PRINCIPAL -->
   <main class="main-content">
     <section class="panel-tabla">
       <div class="panel-header">
@@ -160,6 +164,17 @@
 
     function guardarTickets(tickets) {
       localStorage.setItem("tickets", JSON.stringify(tickets));
+    }
+
+    function escaparHTML(valor) {
+      if (valor === null || valor === undefined) return "";
+
+      return String(valor)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
     }
 
     function parsearFechaTicket(fechaTexto) {
@@ -240,18 +255,31 @@
     function badgeEstadoTexto(estado) {
       if (!estado) return "-";
 
-      if (estado === "Pendiente") return "Pendiente";
-      if (estado === "En proceso") return "En proceso";
-      if (estado === "Pendiente de conformidad") return "Pendiente de conformidad";
-      if (estado === "Reabierto") return "Reabierto";
-      if (estado === "Finalizado") return "Finalizado";
+      if (estado === "Pendiente") {
+        return `<span class="badge-panel badge-pendiente">Pendiente</span>`;
+      }
 
-      return estado;
+      if (estado === "En proceso") {
+        return `<span class="badge-panel badge-proceso">En proceso</span>`;
+      }
+
+      if (estado === "Pendiente de conformidad") {
+        return `<span class="badge-panel badge-conformidad">Pendiente de conformidad</span>`;
+      }
+
+      if (estado === "Reabierto") {
+        return `<span class="badge-panel badge-reabierto">Reabierto</span>`;
+      }
+
+      if (estado === "Finalizado") {
+        return `<span class="badge-panel badge-finalizado">Finalizado</span>`;
+      }
+
+      return `<span class="badge-panel">${escaparHTML(estado)}</span>`;
     }
 
     function cargarTickets() {
       const tickets = obtenerTickets().filter(ticket =>
-        ticket.estado !== "Pendiente de conformidad" &&
         ticket.estado !== "Finalizado"
       );
 
@@ -287,7 +315,9 @@
         fila.insertCell(2).innerText = ticket.usuario || "-";
         fila.insertCell(3).innerText = ticket.sucursal || "-";
         fila.insertCell(4).innerText = ticket.equipo || "-";
-        fila.insertCell(5).innerText = badgeEstadoTexto(ticket.estado);
+
+        const celdaEstado = fila.insertCell(5);
+        celdaEstado.innerHTML = badgeEstadoTexto(ticket.estado);
       });
     }
 
@@ -295,7 +325,7 @@
       ticketSeleccionado = id;
 
       const tickets = obtenerTickets();
-      const ticket = tickets.find(t => t.id === id);
+      const ticket = tickets.find(t => Number(t.id) === Number(id));
 
       if (!ticket) return;
 
@@ -305,7 +335,7 @@
       document.getElementById("detalleEquipo").textContent = ticket.equipo || "-";
       document.getElementById("detalleBienUso").textContent = ticket.bienUso || "-";
       document.getElementById("detalleFecha").textContent = ticket.fecha || "-";
-      document.getElementById("detalleEstado").textContent = badgeEstadoTexto(ticket.estado);
+      document.getElementById("detalleEstado").innerHTML = badgeEstadoTexto(ticket.estado);
       document.getElementById("detalleDescripcion").textContent = ticket.descripcion || "-";
 
       const bloqueComentarioUsuario = document.getElementById("bloqueComentarioUsuario");
@@ -337,8 +367,8 @@
           return `
             <div style="margin-bottom:10px;">
               <strong>No conforme ${index + 1}</strong><br>
-              <span>${item.comentario}</span><br>
-              <small>${item.fecha || ""}</small>
+              <span>${escaparHTML(item.comentario || "-")}</span><br>
+              <small>${escaparHTML(item.fecha || "")}</small>
             </div>
           `;
         }).join("");
@@ -361,7 +391,7 @@
       document.getElementById("detalleEquipo").textContent = "";
       document.getElementById("detalleBienUso").textContent = "";
       document.getElementById("detalleFecha").textContent = "";
-      document.getElementById("detalleEstado").textContent = "";
+      document.getElementById("detalleEstado").innerHTML = "";
       document.getElementById("detalleDescripcion").textContent = "";
 
       document.getElementById("bloqueComentarioUsuario").style.display = "none";
@@ -387,7 +417,7 @@
       let tickets = obtenerTickets();
 
       tickets = tickets.map(t => {
-        if (t.id === ticketSeleccionado) {
+        if (Number(t.id) === Number(ticketSeleccionado)) {
           t.respuesta = solucion;
           t.estado = "Pendiente de conformidad";
           t.fechaRespuesta = new Date().toLocaleString("es-PY");
