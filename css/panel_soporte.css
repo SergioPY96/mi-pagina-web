@@ -19,10 +19,9 @@
   --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   --shadow-strong: 0 18px 45px rgba(15, 23, 42, 0.14);
 
-  /* Colores de estados */
-  --pendiente-bg: #fef3c7;
-  --pendiente-text: #92400e;
-  --pendiente-border: #fde68a;
+  --pendiente-bg: #fee2e2;
+  --pendiente-text: #991b1b;
+  --pendiente-border: #fecaca;
 
   --proceso-bg: #fef3c7;
   --proceso-text: #92400e;
@@ -231,113 +230,97 @@ body {
   font-size: 14px;
 }
 
-/* BOTÓN HISTORIAL */
-.btn-historial {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 16px;
-  background: linear-gradient(135deg, #0f172a, #1e293b);
-  color: #ffffff;
-  text-decoration: none;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 700;
-  border: 1px solid rgba(15, 23, 42, 0.9);
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
-  transition: all 0.2s ease;
-}
-
-.btn-historial:hover {
-  background: linear-gradient(135deg, #1e293b, #334155);
-  transform: translateY(-1px);
-}
-
 /* RESUMEN PRIORIDADES */
 .resumen-prioridades {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 14px;
-  margin: 22px 0 24px 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 20px 0;
 }
 
 .card-prioridad {
   background: #ffffff;
-  border: 1px solid #d9e0ea;
+  border: 1px solid #dbe3ee;
   border-radius: 14px;
-  padding: 16px 18px;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 12px 14px;
+  min-height: 96px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  position: relative;
+  overflow: hidden;
 }
 
 .card-prioridad:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
 }
 
 .card-prioridad-top {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .dot-prioridad {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .titulo-prioridad {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   color: #475569;
+  line-height: 1;
 }
 
 .numero-prioridad {
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 800;
   color: #0f172a;
   line-height: 1;
   margin-bottom: 8px;
 }
 
 .detalle-prioridad {
-  font-size: 13px;
+  font-size: 12px;
   color: #64748b;
-}
-
-.card-prioridad.reciente {
-  border-left: 5px solid #22c55e;
+  line-height: 1.35;
 }
 
 .card-prioridad.reciente .dot-prioridad {
   background: #22c55e;
 }
 
-.card-prioridad.seguimiento {
-  border-left: 5px solid #eab308;
+.card-prioridad.reciente:hover {
+  border-color: #86efac;
 }
 
 .card-prioridad.seguimiento .dot-prioridad {
   background: #eab308;
 }
 
-.card-prioridad.prioritario {
-  border-left: 5px solid #f97316;
+.card-prioridad.seguimiento:hover {
+  border-color: #fde047;
 }
 
 .card-prioridad.prioritario .dot-prioridad {
   background: #f97316;
 }
 
-.card-prioridad.critico {
-  border-left: 5px solid #ef4444;
+.card-prioridad.prioritario:hover {
+  border-color: #fdba74;
 }
 
 .card-prioridad.critico .dot-prioridad {
   background: #ef4444;
+}
+
+.card-prioridad.critico:hover {
+  border-color: #fca5a5;
 }
 
 /* TABLA GENERAL */
@@ -721,6 +704,12 @@ textarea:focus {
 }
 
 /* RESPONSIVE */
+@media (max-width: 1024px) {
+  .resumen-prioridades {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   .topbar {
     padding: 0 16px;
@@ -748,8 +737,22 @@ textarea:focus {
     align-items: flex-start;
   }
 
-  .btn-historial {
-    width: 100%;
+  .resumen-prioridades {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .card-prioridad {
+    min-height: 88px;
+    padding: 11px 12px;
+  }
+
+  .numero-prioridad {
+    font-size: 22px;
+  }
+
+  .detalle-prioridad {
+    font-size: 11px;
   }
 
   th,

@@ -62,11 +62,13 @@
     </div>
 
     <nav class="sidebar-nav">
-      <a href="index.html">🏠 Inicio</a>
+      <a href="index.html" class="activo">🏠 Inicio</a>
       <a href="equipos.html">🛠 Mantenimiento Impresora</a>
       <a href="mantenimiento_cpu.html">🖥️ Mantenimiento CPU</a>
-      <a href="panel_soporte.html" class="activo">🎟️ Tickets Recibidos</a>
+      <a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
       <a href="historial_tickets.html">🗂️ Historial de Tickets</a>
+      <a href="#servicios">🧰 Servicios</a>
+      <a href="#contacto">📩 Contacto</a>
     </nav>
   </aside>
 
@@ -95,8 +97,6 @@
           <h2>Tickets Recibidos</h2>
           <p>Visualiza y clasifica los tickets mediante indicadores de prioridad.</p>
         </div>
-
-        <a href="historial_tickets.html" class="btn-historial">Ver historial</a>
       </div>
 
       <div class="resumen-prioridades">
@@ -458,7 +458,6 @@
     }
 
     window.addEventListener("load", () => {
-      console.log("panel soporte cargado correctamente");
       cargarTickets();
     });
   </script>

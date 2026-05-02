@@ -1,85 +1,228 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Servicios IT - Sergio Cardozo</title>
-    <link rel="stylesheet" href="css/styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio - Soporte IT</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-    <header>
-        <h1>Servicios de Soporte Técnico IT</h1>
-        <p>Soluciones rápidas y profesionales para computadoras, redes y sistemas</p>
-    </header>
 
-    <nav>
-        <a href="#servicios">Servicios</a>
-        <a href="#sobre-mi">Sobre mí</a>
-        <a href="#contacto">Contacto</a>
-    </nav>
-
-    <button id="openBtn">☰</button>
-
-<div id="sidebar">
-
-<button id="closeBtn">✖</button>
-
-<h3>Menú</h3>
-
-<a href="index.html">🏠 Inicio</a>
-<a href="equipos.html">🛠 Mantenimiento Impresora</a>
-<a href="Mantenimiento CPU">🖥️ Mantenimiento CPU</a>
-<a href="#servicios">🖥 Servicios</a>
-<a href="#contacto">📩 Contacto</a>
-<a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
-
-</div>
-
-
-    <div class="container">
-        <div class="card" id="servicios">
-            <h2>Servicios</h2>
-            <ul>
-                <li>🖥 Mantenimiento de computadoras</li>
-                <li>💾 Backup y recuperación de datos</li>
-                <li>🛠 Instalación de Windows y programas</li>
-                <li>🌐 Configuración de redes y Wi-Fi</li>
-                <li>🎞 Ensamblaje de computadoras</li>
-                <li>🔧 Limpieza física y optimización del equipo</li>
-            </ul>
-        </div>
-
-        <div class="card" id="sobre-mi">
-            <h2>Sobre mí</h2>
-            <p>Hola, soy Sergio Cardozo, técnico de soporte IT con experiencia en mantenimiento de equipos, redes y asistencia informática para empresas y usuarios particulares.</p>
-            <p>Mi objetivo es ofrecer un servicio rápido, confiable y transparente.</p>
-        </div>
-
-        <div class="card" id="contacto">
-            <h2>Contacto</h2>
-            <p>📧 Email: <b>brsp2107@gmail.com</b></p>
-            <p>📱 WhatsApp: <b>+595-972-975-347 </b></p>
-        </div>
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <h3>Menú</h3>
+      <button id="closeBtn" class="sidebar-close">✖</button>
     </div>
 
+    <nav class="sidebar-nav">
+      <a href="index.html" class="activo">🏠 Inicio</a>
+      <a href="equipos.html">🛠 Mantenimiento Impresora</a>
+      <a href="mantenimiento_cpu.html">🖥️ Mantenimiento CPU</a>
+      <a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
+      <a href="historial_tickets.html">🗂️ Historial de Tickets</a>
+      <a href="#servicios">🧰 Servicios</a>
+      <a href="#contacto">📩 Contacto</a>
+    </nav>
+  </aside>
 
-<script>
-const sidebar = document.getElementById("sidebar");
-const openBtn = document.getElementById("openBtn");
-const closeBtn = document.getElementById("closeBtn");
+  <div id="overlay" class="overlay"></div>
 
-openBtn.onclick = () => {
-    sidebar.classList.add("active");
-}
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="openBtn" class="menu-btn">☰</button>
 
-closeBtn.onclick = () => {
-    sidebar.classList.remove("active");
-}
-</script>
+      <div>
+        <h1>Soporte IT</h1>
+        <p>Panel principal de administración y servicios técnicos</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="badge-soporte">Soporte IT</span>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="main-content">
+
+    <!-- HERO -->
+    <section class="hero-panel">
+      <div class="hero-texto">
+        <span class="hero-tag">Portal interno</span>
+        <h2>Bienvenido al centro de soporte técnico</h2>
+        <p>
+          Administra tickets, consulta el historial de solicitudes y accede rápidamente
+          a las herramientas de mantenimiento de equipos.
+        </p>
+
+      <div class="hero-card">
+        <div class="hero-card-icon">🎟️</div>
+        <h3>Gestión de Tickets</h3>
+        <p>Seguimiento de solicitudes pendientes, reabiertas y finalizadas.</p>
+      </div>
+    </section>
+
+
+    <!-- ACCESOS RÁPIDOS -->
+    <section class="panel-seccion">
+      <div class="panel-header">
+        <div>
+          <h2>Accesos rápidos</h2>
+          <p>Herramientas principales del área de soporte técnico.</p>
+        </div>
+      </div>
+
+      <div class="grid-accesos">
+        <a href="panel_soporte.html" class="acceso-card">
+          <div class="acceso-icon">🎟️</div>
+          <h3>Tickets recibidos</h3>
+          <p>Visualiza y responde solicitudes activas de usuarios.</p>
+        </a>
+
+        <a href="historial_tickets.html" class="acceso-card">
+          <div class="acceso-icon">🗂️</div>
+          <h3>Historial de tickets</h3>
+          <p>Consulta solicitudes finalizadas por sucursal.</p>
+        </a>
+
+        <a href="equipos.html" class="acceso-card">
+          <div class="acceso-icon">🛠️</div>
+          <h3>Mantenimiento Impresora</h3>
+          <p>Registro y control de mantenimiento de impresoras.</p>
+        </a>
+
+        <a href="mantenimiento_cpu.html" class="acceso-card">
+          <div class="acceso-icon">🖥️</div>
+          <h3>Mantenimiento CPU</h3>
+          <p>Control de revisión, limpieza y mantenimiento de equipos.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- SERVICIOS -->
+    <section class="panel-seccion" id="servicios">
+      <div class="panel-header">
+        <div>
+          <h2>Servicios IT</h2>
+          <p>Áreas principales de asistencia técnica.</p>
+        </div>
+      </div>
+
+      <div class="servicios-grid">
+        <div class="servicio-item">
+          <span>🖥️</span>
+          <p>Mantenimiento de computadoras</p>
+        </div>
+
+        <div class="servicio-item">
+          <span>💾</span>
+          <p>Backup y recuperación de datos</p>
+        </div>
+
+        <div class="servicio-item">
+          <span>🛠️</span>
+          <p>Instalación de Windows y programas</p>
+        </div>
+
+        <div class="servicio-item">
+          <span>🌐</span>
+          <p>Configuración de redes y Wi-Fi</p>
+        </div>
+
+        <div class="servicio-item">
+          <span>🎞️</span>
+          <p>Ensamblaje de computadoras</p>
+        </div>
+
+        <div class="servicio-item">
+          <span>🔧</span>
+          <p>Limpieza física y optimización del equipo</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOBRE MÍ / CONTACTO -->
+    <section class="info-grid">
+      <div class="panel-seccion" id="sobre-mi">
+        <div class="panel-header">
+          <div>
+            <h2>Sobre mí</h2>
+            <p>Perfil técnico</p>
+          </div>
+        </div>
+
+        <p class="texto-info">
+          Hola, soy <strong>Sergio Cardozo</strong>, técnico de soporte IT con experiencia
+          en mantenimiento de equipos, redes y asistencia informática para empresas y usuarios particulares.
+        </p>
+
+        <p class="texto-info">
+          Mi objetivo es ofrecer un servicio rápido, confiable y transparente.
+        </p>
+      </div>
+
+      <div class="panel-seccion" id="contacto">
+        <div class="panel-header">
+          <div>
+            <h2>Contacto</h2>
+            <p>Canales de comunicación</p>
+          </div>
+        </div>
+
+        <div class="contacto-item">
+          <span>📧</span>
+          <div>
+            <small>Email</small>
+            <strong>brsp2107@gmail.com</strong>
+          </div>
+        </div>
+
+        <div class="contacto-item">
+          <span>📱</span>
+          <div>
+            <small>WhatsApp</small>
+            <strong>+595 972 975 347</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    © 2025 Soporte IT - Sergio Cardozo
+  </footer>
+
+  <script>
+    const sidebar = document.getElementById("sidebar");
+    const openBtn = document.getElementById("openBtn");
+    const closeBtn = document.getElementById("closeBtn");
+    const overlay = document.getElementById("overlay");
+
+    if (openBtn && sidebar && overlay) {
+      openBtn.onclick = () => {
+        sidebar.classList.add("active");
+        overlay.classList.add("active");
+      };
+    }
+
+    if (closeBtn && sidebar && overlay) {
+      closeBtn.onclick = () => {
+        sidebar.classList.remove("active");
+        overlay.classList.remove("active");
+      };
+    }
+
+    if (overlay && sidebar) {
+      overlay.onclick = () => {
+        sidebar.classList.remove("active");
+        overlay.classList.remove("active");
+      };
+    }
+
+  </script>
 
 </body>
 </html>
-
-    <footer>
-        © 2025 Soporte IT - Sergio Cardozo
-    </footer>

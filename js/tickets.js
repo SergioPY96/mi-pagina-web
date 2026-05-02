@@ -12,8 +12,21 @@ function guardarTickets(tickets) {
 function obtenerSiguienteId() {
   let ultimoId = parseInt(localStorage.getItem("ultimoTicketId")) || 0;
   ultimoId++;
+
   localStorage.setItem("ultimoTicketId", ultimoId);
+
   return ultimoId;
+}
+
+function escaparHTML(valor) {
+  if (valor === null || valor === undefined) return "";
+
+  return String(valor)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
 
 function cerrarSesion() {
@@ -23,7 +36,7 @@ function cerrarSesion() {
 
 function mostrarUsuario() {
   const usuario = localStorage.getItem("usuarioActivo");
-  document.getElementById("usuarioLogueado").textContent = usuario;
+  document.getElementById("usuarioLogueado").textContent = usuario || "Usuario";
 }
 
 function crearTicket() {
@@ -73,15 +86,19 @@ function crearTicket() {
   document.getElementById("descripcion").value = "";
 
   cargarTickets();
+
+  alert("Ticket creado correctamente.");
 }
 
 function obtenerTicketsUsuario() {
   const usuario = localStorage.getItem("usuarioActivo");
 
-  return obtenerTickets().filter(t =>
-    t.usuario === usuario &&
-    t.estado !== "Finalizado"
-  );
+  return obtenerTickets()
+    .filter(t =>
+      t.usuario === usuario &&
+      t.estado !== "Finalizado"
+    )
+    .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
 }
 
 function badgeEstado(estado) {
@@ -94,7 +111,7 @@ function badgeEstado(estado) {
   }
 
   if (estado === "Pendiente de conformidad") {
-    return `<span class="badge badge-resuelto">Resolver</span>`;
+    return `<span class="badge badge-resuelto">Por confirmar</span>`;
   }
 
   if (estado === "Reabierto") {
@@ -105,18 +122,20 @@ function badgeEstado(estado) {
     return `<span class="badge badge-finalizado">Finalizado</span>`;
   }
 
-  return estado;
+  return `<span class="badge">${escaparHTML(estado || "-")}</span>`;
 }
 
 function generarAccion(ticket) {
   if (ticket.estado === "Pendiente de conformidad") {
     return `
-      <button class="btn-conforme" onclick="marcarConforme(${ticket.id})">Conforme</button>
-      <button class="btn-no-conforme" onclick="abrirModal(${ticket.id})">No conforme</button>
+      <div class="acciones-usuario">
+        <button class="btn-conforme" onclick="marcarConforme(${Number(ticket.id)})">Conforme</button>
+        <button class="btn-no-conforme" onclick="abrirModal(${Number(ticket.id)})">No conforme</button>
+      </div>
     `;
   }
 
-  return "-";
+  return `<span class="accion-vacia">-</span>`;
 }
 
 function cargarTickets() {
@@ -124,7 +143,11 @@ function cargarTickets() {
   const tickets = obtenerTicketsUsuario();
 
   if (tickets.length === 0) {
-    tabla.innerHTML = `<tr><td colspan="9">Sin tickets</td></tr>`;
+    tabla.innerHTML = `
+      <tr>
+        <td colspan="9" class="sin-tickets">Sin tickets activos.</td>
+      </tr>
+    `;
     return;
   }
 
@@ -133,14 +156,20 @@ function cargarTickets() {
   tickets.forEach(t => {
     tabla.innerHTML += `
       <tr>
-        <td>#${t.id}</td>
-        <td>${t.sucursal}</td>
-        <td>${t.equipo}</td>
-        <td>${t.bienUso}</td>
-        <td>${t.descripcion}</td>
+        <td>#${escaparHTML(t.id)}</td>
+        <td>${escaparHTML(t.sucursal)}</td>
+        <td>${escaparHTML(t.equipo)}</td>
+        <td>${escaparHTML(t.bienUso)}</td>
+        <td class="descripcion-celda">${escaparHTML(t.descripcion)}</td>
         <td>${badgeEstado(t.estado)}</td>
-        <td>${t.fecha}</td>
-        <td>${t.respuesta || "Sin respuesta"}</td>
+        <td>${escaparHTML(t.fecha)}</td>
+        <td class="respuesta-celda">
+          ${
+            t.respuesta
+              ? escaparHTML(t.respuesta)
+              : `<span class="respuesta-vacia">Sin respuesta</span>`
+          }
+        </td>
         <td>${generarAccion(t)}</td>
       </tr>
     `;
@@ -171,7 +200,7 @@ function guardarConforme() {
   const fechaActual = new Date();
 
   tickets = tickets.map(t => {
-    if (t.id === ticketConformeSeleccionadoId) {
+    if (Number(t.id) === Number(ticketConformeSeleccionadoId)) {
       t.estado = "Finalizado";
       t.conformidadUsuario = "Conforme";
       t.observacionConforme = observacion;
@@ -213,7 +242,7 @@ function guardarNoConforme() {
   const fechaActual = new Date();
 
   tickets = tickets.map(t => {
-    if (t.id === ticketSeleccionadoId) {
+    if (Number(t.id) === Number(ticketSeleccionadoId)) {
       if (!Array.isArray(t.comentariosNoConforme)) {
         t.comentariosNoConforme = [];
       }
