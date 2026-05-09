@@ -39,15 +39,55 @@ function mostrarUsuario() {
   document.getElementById("usuarioLogueado").textContent = usuario || "Usuario";
 }
 
+/* CONTROLA SI EL CÓDIGO DE BIEN DE USO ES OBLIGATORIO */
+function requiereCodigoBienUso(equipo) {
+  const equiposConBienUso = [
+    "Reparacion de Equipo Informatico",
+    "Notebook",
+    "Impresora"
+  ];
+
+  return equiposConBienUso.includes(equipo);
+}
+
+function controlarBienUso() {
+  const equipo = document.getElementById("equipo").value;
+  const bienUsoInput = document.getElementById("bienUso");
+
+  if (!equipo) {
+    bienUsoInput.disabled = false;
+    bienUsoInput.value = "";
+    bienUsoInput.placeholder = "Ej. 2019.143";
+    return;
+  }
+
+  if (requiereCodigoBienUso(equipo)) {
+    bienUsoInput.disabled = false;
+    bienUsoInput.placeholder = "Ej. 2019.143";
+  } else {
+    bienUsoInput.value = "";
+    bienUsoInput.disabled = true;
+    bienUsoInput.placeholder = "No aplica para este tipo de asistencia";
+  }
+}
+
 function crearTicket() {
   const sucursal = document.getElementById("sucursal").value.trim();
   const equipo = document.getElementById("equipo").value;
-  const bienUso = document.getElementById("bienUso").value.trim();
+  const bienUsoInput = document.getElementById("bienUso");
+  const bienUso = bienUsoInput.value.trim();
   const descripcion = document.getElementById("descripcion").value.trim();
   const usuario = localStorage.getItem("usuarioActivo");
 
-  if (!sucursal || !equipo || !bienUso || !descripcion) {
-    alert("Completa todos los campos");
+  const codigoEsObligatorio = requiereCodigoBienUso(equipo);
+
+  if (!sucursal || !equipo || !descripcion) {
+    alert("Completa todos los campos obligatorios.");
+    return;
+  }
+
+  if (codigoEsObligatorio && !bienUso) {
+    alert("Debes ingresar el código de bien de uso para este tipo de asistencia.");
     return;
   }
 
@@ -59,7 +99,7 @@ function crearTicket() {
     usuario,
     sucursal,
     equipo,
-    bienUso,
+    bienUso: codigoEsObligatorio ? bienUso : "No aplica",
     descripcion,
     estado: "Pendiente",
     fecha: fechaActual.toLocaleString("es-PY"),
@@ -83,6 +123,8 @@ function crearTicket() {
   document.getElementById("sucursal").value = "";
   document.getElementById("equipo").value = "";
   document.getElementById("bienUso").value = "";
+  document.getElementById("bienUso").disabled = false;
+  document.getElementById("bienUso").placeholder = "Ej. 2019.143";
   document.getElementById("descripcion").value = "";
 
   cargarTickets();
@@ -271,5 +313,6 @@ function guardarNoConforme() {
 
 window.onload = () => {
   mostrarUsuario();
+  controlarBienUso();
   cargarTickets();
 };

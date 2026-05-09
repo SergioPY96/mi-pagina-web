@@ -33,6 +33,13 @@
         <strong id="usuarioLogueado">Usuario</strong>
       </div>
 
+      <button 
+        type="button" 
+        class="btn-registro-bien-top"
+        onclick="window.location.href='registro_bien_uso.html'">
+        Registro de código bien de uso
+      </button>
+
       <button class="btn-salir" onclick="cerrarSesion()">Cerrar sesión</button>
     </div>
   </header>
@@ -69,7 +76,7 @@
 
           <div class="form-grupo">
             <label for="equipo">Tipo de asistencia</label>
-            <select id="equipo">
+            <select id="equipo" onchange="controlarBienUso()">
               <option value="">Seleccionar</option>
               <option value="Reparacion de Equipo Informatico">Computadora</option>
               <option value="Notebook">Notebook</option>
@@ -81,16 +88,9 @@
           </div>
 
           <div class="form-grupo">
-  <label for="bienUso">Código de bien de uso</label>
-  <input type="text" id="bienUso" placeholder="Ej. 2019.143">
-
-  <button 
-    type="button" 
-    class="btn-registro-bien"
-    onclick="window.location.href='registro_bien_uso.html'">
-    Registro de código bien de uso
-  </button>
-</div>
+            <label for="bienUso">Código de bien de uso</label>
+            <input type="text" id="bienUso" placeholder="Ej. 2019.143">
+          </div>
 
           <div class="form-grupo form-grupo-full">
             <label for="descripcion">Descripción</label>

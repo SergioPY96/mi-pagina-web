@@ -26,13 +26,14 @@ body {
 
 /* TOPBAR */
 .topbar {
-  height: 78px;
+  min-height: 78px;
   background: linear-gradient(90deg, #0b1220 0%, #0f172a 45%, #1e293b 100%);
   color: white;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 26px;
+  gap: 18px;
+  padding: 10px 26px;
   box-shadow: 0 2px 14px rgba(15, 23, 42, 0.18);
   position: sticky;
   top: 0;
@@ -43,11 +44,13 @@ body {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
 }
 
 .logo-box {
   width: 44px;
   height: 44px;
+  min-width: 44px;
   border-radius: 14px;
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   display: flex;
@@ -62,18 +65,23 @@ body {
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.2px;
+  white-space: nowrap;
 }
 
 .titulo-header p {
   font-size: 13px;
   color: #cbd5e1;
   margin-top: 2px;
+  white-space: nowrap;
 }
 
 .topbar-derecha {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .usuario-panel {
@@ -96,6 +104,24 @@ body {
   font-size: 15px;
 }
 
+.btn-registro-bien-top {
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-registro-bien-top:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
 .btn-salir {
   background: #ffffff;
   color: #0f172a;
@@ -105,6 +131,7 @@ body {
   font-weight: 800;
   cursor: pointer;
   transition: 0.2s ease;
+  white-space: nowrap;
 }
 
 .btn-salir:hover {
@@ -615,6 +642,18 @@ tbody td:nth-child(9) {
   .panel-formulario {
     position: static;
   }
+
+  .topbar {
+    height: auto;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .topbar-derecha {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 768px) {
@@ -622,6 +661,19 @@ tbody td:nth-child(9) {
     height: auto;
     padding: 16px;
     align-items: flex-start;
+  }
+
+  .topbar-izquierda {
+    width: 100%;
+  }
+
+  .titulo-header h1 {
+    font-size: 19px;
+    white-space: normal;
+  }
+
+  .titulo-header p {
+    white-space: normal;
   }
 
   .topbar-derecha {
@@ -632,7 +684,12 @@ tbody td:nth-child(9) {
 
   .usuario-panel {
     min-width: 0;
-    flex: 1;
+    flex: 1 1 100%;
+  }
+
+  .btn-registro-bien-top,
+  .btn-salir {
+    flex: 1 1 auto;
   }
 
   .contenedor {
@@ -684,23 +741,10 @@ tbody td:nth-child(9) {
   }
 }
 
-/* BOTÓN REGISTRO BIEN DE USO */
-.btn-registro-bien {
-  margin-top: 9px;
-  width: 100%;
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.btn-registro-bien:hover {
-  background: #dbeafe;
-  border-color: #93c5fd;
-  transform: translateY(-1px);
+/* CAMPO DESHABILITADO */
+.form-grupo input:disabled {
+  background: #e2e8f0;
+  color: #64748b;
+  cursor: not-allowed;
+  border-color: #cbd5e1;
 }
