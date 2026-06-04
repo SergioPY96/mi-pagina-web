@@ -31,12 +31,48 @@ function escaparHTML(valor) {
 
 function cerrarSesion() {
   localStorage.removeItem("usuarioActivo");
+  localStorage.removeItem("nombreActivo");
+  localStorage.removeItem("tipoUsuarioActivo");
+  localStorage.removeItem("sucursalActivo");
+
   window.location.href = "login.html";
 }
 
 function mostrarUsuario() {
   const usuario = localStorage.getItem("usuarioActivo");
   document.getElementById("usuarioLogueado").textContent = usuario || "Usuario";
+}
+
+/* OBTENER SUCURSAL DEL USUARIO LOGUEADO */
+function obtenerSucursalUsuarioActivo() {
+  const sucursalGuardada = localStorage.getItem("sucursalActivo");
+
+  if (sucursalGuardada && sucursalGuardada.trim() !== "") {
+    return sucursalGuardada;
+  }
+
+  const usuarioActivo = localStorage.getItem("usuarioActivo");
+  const usuarios = JSON.parse(localStorage.getItem("usuariosSistema")) || [];
+
+  const usuarioEncontrado = usuarios.find(usuario =>
+    String(usuario.cedula).toLowerCase() === String(usuarioActivo).toLowerCase()
+  );
+
+  if (usuarioEncontrado && usuarioEncontrado.sucursal) {
+    localStorage.setItem("sucursalActivo", usuarioEncontrado.sucursal);
+    return usuarioEncontrado.sucursal;
+  }
+
+  return "";
+}
+
+function mostrarSucursalUsuario() {
+  const sucursal = obtenerSucursalUsuarioActivo();
+  const inputSucursal = document.getElementById("sucursal");
+
+  if (inputSucursal) {
+    inputSucursal.value = sucursal || "";
+  }
 }
 
 /* CONTROLA SI EL CÓDIGO DE BIEN DE USO ES OBLIGATORIO */
@@ -72,7 +108,7 @@ function controlarBienUso() {
 }
 
 function crearTicket() {
-  const sucursal = document.getElementById("sucursal").value.trim();
+  const sucursal = obtenerSucursalUsuarioActivo();
   const equipo = document.getElementById("equipo").value;
   const bienUsoInput = document.getElementById("bienUso");
   const bienUso = bienUsoInput.value.trim();
@@ -81,7 +117,12 @@ function crearTicket() {
 
   const codigoEsObligatorio = requiereCodigoBienUso(equipo);
 
-  if (!sucursal || !equipo || !descripcion) {
+  if (!sucursal) {
+    alert("Tu usuario no tiene una sucursal asignada. Contacta con Soporte IT.");
+    return;
+  }
+
+  if (!equipo || !descripcion) {
     alert("Completa todos los campos obligatorios.");
     return;
   }
@@ -120,13 +161,13 @@ function crearTicket() {
 
   guardarTickets(tickets);
 
-  document.getElementById("sucursal").value = "";
   document.getElementById("equipo").value = "";
   document.getElementById("bienUso").value = "";
   document.getElementById("bienUso").disabled = false;
   document.getElementById("bienUso").placeholder = "Ej. 2019.143";
   document.getElementById("descripcion").value = "";
 
+  mostrarSucursalUsuario();
   cargarTickets();
 
   alert("Ticket creado correctamente.");
@@ -167,55 +208,110 @@ function badgeEstado(estado) {
   return `<span class="badge">${escaparHTML(estado || "-")}</span>`;
 }
 
-function generarAccion(ticket) {
-  if (ticket.estado === "Pendiente de conformidad") {
-    return `
-      <div class="acciones-usuario">
-        <button class="btn-conforme" onclick="marcarConforme(${Number(ticket.id)})">Conforme</button>
-        <button class="btn-no-conforme" onclick="abrirModal(${Number(ticket.id)})">No conforme</button>
-      </div>
-    `;
-  }
-
-  return `<span class="accion-vacia">-</span>`;
-}
-
+/* LISTA COMPACTA */
 function cargarTickets() {
-  const tabla = document.getElementById("tablaTickets");
+  const contenedor = document.getElementById("listaTickets");
   const tickets = obtenerTicketsUsuario();
 
+  if (!contenedor) return;
+
   if (tickets.length === 0) {
-    tabla.innerHTML = `
-      <tr>
-        <td colspan="9" class="sin-tickets">Sin tickets activos.</td>
-      </tr>
+    contenedor.innerHTML = `
+      <div class="sin-tickets-card">
+        <strong>Sin tickets activos</strong>
+        <p>Cuando registres una solicitud, aparecerá en este listado.</p>
+      </div>
     `;
     return;
   }
 
-  tabla.innerHTML = "";
+  contenedor.innerHTML = "";
 
   tickets.forEach(t => {
-    tabla.innerHTML += `
-      <tr>
-        <td>#${escaparHTML(t.id)}</td>
-        <td>${escaparHTML(t.sucursal)}</td>
-        <td>${escaparHTML(t.equipo)}</td>
-        <td>${escaparHTML(t.bienUso)}</td>
-        <td class="descripcion-celda">${escaparHTML(t.descripcion)}</td>
-        <td>${badgeEstado(t.estado)}</td>
-        <td>${escaparHTML(t.fecha)}</td>
-        <td class="respuesta-celda">
-          ${
-            t.respuesta
-              ? escaparHTML(t.respuesta)
-              : `<span class="respuesta-vacia">Sin respuesta</span>`
-          }
-        </td>
-        <td>${generarAccion(t)}</td>
-      </tr>
+    contenedor.innerHTML += `
+      <div class="ticket-card">
+        <div class="ticket-card-info">
+          <div class="ticket-card-top">
+            <strong>#${escaparHTML(t.id)}</strong>
+            ${badgeEstado(t.estado)}
+          </div>
+
+          <h4>${escaparHTML(t.equipo)}</h4>
+
+          <p><span>Fecha:</span> ${escaparHTML(t.fecha)}</p>
+          <p><span>Sucursal:</span> ${escaparHTML(t.sucursal)}</p>
+          <p><span>Bien de uso:</span> ${escaparHTML(t.bienUso || "No aplica")}</p>
+        </div>
+
+        <div class="ticket-card-accion">
+          <button class="btn-ver-detalle" onclick="abrirDetalleTicket(${Number(t.id)})">
+            Ver detalle
+          </button>
+        </div>
+      </div>
     `;
   });
+}
+
+/* DETALLE DEL TICKET */
+function abrirDetalleTicket(id) {
+  const tickets = obtenerTickets();
+  const ticket = tickets.find(t => Number(t.id) === Number(id));
+
+  if (!ticket) return;
+
+  document.getElementById("detalleTicketId").textContent = "#" + ticket.id;
+  document.getElementById("detalleTicketSucursal").textContent = ticket.sucursal || "-";
+  document.getElementById("detalleTicketEquipo").textContent = ticket.equipo || "-";
+  document.getElementById("detalleTicketBienUso").textContent = ticket.bienUso || "No aplica";
+  document.getElementById("detalleTicketEstado").innerHTML = badgeEstado(ticket.estado);
+  document.getElementById("detalleTicketFecha").textContent = ticket.fecha || "-";
+  document.getElementById("detalleTicketDescripcion").textContent = ticket.descripcion || "-";
+  document.getElementById("detalleTicketRespuesta").textContent = ticket.respuesta || "Sin respuesta de soporte.";
+
+  const acciones = document.getElementById("accionesDetalleTicket");
+
+  if (ticket.estado === "Pendiente de conformidad") {
+    acciones.innerHTML = `
+      <button class="btn-conforme" onclick="marcarConformeDesdeDetalle(${Number(ticket.id)})">
+        Conforme
+      </button>
+
+      <button class="btn-no-conforme" onclick="abrirNoConformeDesdeDetalle(${Number(ticket.id)})">
+        No conforme
+      </button>
+    `;
+  } else {
+    acciones.innerHTML = `
+      <button class="btn-cancelar" onclick="cerrarDetalleTicket()">Cerrar</button>
+    `;
+  }
+
+  document.getElementById("modalDetalleTicket").style.display = "flex";
+}
+
+function cerrarDetalleTicket() {
+  document.getElementById("modalDetalleTicket").style.display = "none";
+
+  document.getElementById("detalleTicketId").textContent = "";
+  document.getElementById("detalleTicketSucursal").textContent = "";
+  document.getElementById("detalleTicketEquipo").textContent = "";
+  document.getElementById("detalleTicketBienUso").textContent = "";
+  document.getElementById("detalleTicketEstado").innerHTML = "";
+  document.getElementById("detalleTicketFecha").textContent = "";
+  document.getElementById("detalleTicketDescripcion").textContent = "";
+  document.getElementById("detalleTicketRespuesta").textContent = "";
+  document.getElementById("accionesDetalleTicket").innerHTML = "";
+}
+
+function marcarConformeDesdeDetalle(id) {
+  cerrarDetalleTicket();
+  marcarConforme(id);
+}
+
+function abrirNoConformeDesdeDetalle(id) {
+  cerrarDetalleTicket();
+  abrirModal(id);
 }
 
 /* CONFORME */
@@ -313,6 +409,7 @@ function guardarNoConforme() {
 
 window.onload = () => {
   mostrarUsuario();
+  mostrarSucursalUsuario();
   controlarBienUso();
   cargarTickets();
 };
