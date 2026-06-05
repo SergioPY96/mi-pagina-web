@@ -110,8 +110,8 @@
       <div class="panel panel-tabla">
         <div class="panel-header">
           <div>
-            <h3>Mis solicitudes</h3>
-            <p>Listado compacto de tickets registrados y pendientes de cierre.</p>
+            <h3>Mis Solicitudes</h3>
+            <p>Listado de tickets registrados y pendientes de cierre.</p>
           </div>
         </div>
 
@@ -138,7 +138,7 @@
         <p><strong>Fecha:</strong> <span id="detalleTicketFecha"></span></p>
 
         <div class="detalle-bloque-ticket">
-          <label>Descripción</label>
+          <label>Descripción inicial</label>
           <div id="detalleTicketDescripcion" class="detalle-texto-ticket"></div>
         </div>
 
@@ -146,47 +146,19 @@
           <label>Respuesta de soporte</label>
           <div id="detalleTicketRespuesta" class="detalle-texto-ticket"></div>
         </div>
+
+        <div id="bloqueResolucionUsuario" class="bloque-resolucion-detalle" style="display:none;">
+          <label for="comentarioResolucionDetalle">Comentario del usuario</label>
+          <textarea 
+            id="comentarioResolucionDetalle"
+            placeholder="Escriba su comentario antes de confirmar o rechazar la resolución."></textarea>
+          <small>
+            Use este campo para confirmar que quedó resuelto o para explicar por qué el inconveniente continúa.
+          </small>
+        </div>
       </div>
 
       <div id="accionesDetalleTicket" class="modal-botones"></div>
-    </div>
-  </div>
-
-  <!-- MODAL NO CONFORME -->
-  <div id="modalNoConforme" class="modal" style="display:none;">
-    <div class="modal-contenido">
-      <div class="modal-header">
-        <h3>No conforme</h3>
-        <button type="button" class="btn-cerrar-modal" onclick="cerrarModalNoConforme()">✖</button>
-      </div>
-
-      <p>Indique el motivo por el cual el ticket aún no quedó resuelto.</p>
-
-      <textarea id="motivoNoConforme" placeholder="Escriba aquí el detalle..."></textarea>
-
-      <div class="modal-botones">
-        <button class="btn-guardar" onclick="guardarNoConforme()">Enviar</button>
-        <button class="btn-cancelar" onclick="cerrarModalNoConforme()">Cancelar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL CONFORME -->
-  <div id="modalConforme" class="modal" style="display:none;">
-    <div class="modal-contenido">
-      <div class="modal-header">
-        <h3>Confirmar conformidad</h3>
-        <button type="button" class="btn-cerrar-modal" onclick="cerrarModalConforme()">✖</button>
-      </div>
-
-      <p>Indique una observación final para cerrar el ticket.</p>
-
-      <textarea id="observacionConforme" placeholder="Ej. La solicitud quedó resuelta correctamente."></textarea>
-
-      <div class="modal-botones">
-        <button class="btn-guardar" onclick="guardarConforme()">Finalizar ticket</button>
-        <button class="btn-cancelar" onclick="cerrarModalConforme()">Cancelar</button>
-      </div>
     </div>
   </div>
 

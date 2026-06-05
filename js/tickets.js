@@ -1,6 +1,3 @@
-let ticketSeleccionadoId = null;
-let ticketConformeSeleccionadoId = null;
-
 function obtenerTickets() {
   return JSON.parse(localStorage.getItem("tickets")) || [];
 }
@@ -270,18 +267,26 @@ function abrirDetalleTicket(id) {
   document.getElementById("detalleTicketRespuesta").textContent = ticket.respuesta || "Sin respuesta de soporte.";
 
   const acciones = document.getElementById("accionesDetalleTicket");
+  const bloqueResolucion = document.getElementById("bloqueResolucionUsuario");
+  const comentarioResolucion = document.getElementById("comentarioResolucionDetalle");
+
+  comentarioResolucion.value = "";
 
   if (ticket.estado === "Pendiente de conformidad") {
+    bloqueResolucion.style.display = "block";
+
     acciones.innerHTML = `
-      <button class="btn-conforme" onclick="marcarConformeDesdeDetalle(${Number(ticket.id)})">
+      <button class="btn-conforme" onclick="guardarConformeDesdeDetalle(${Number(ticket.id)})">
         Conforme
       </button>
 
-      <button class="btn-no-conforme" onclick="abrirNoConformeDesdeDetalle(${Number(ticket.id)})">
+      <button class="btn-no-conforme" onclick="guardarNoConformeDesdeDetalle(${Number(ticket.id)})">
         No conforme
       </button>
     `;
   } else {
+    bloqueResolucion.style.display = "none";
+
     acciones.innerHTML = `
       <button class="btn-cancelar" onclick="cerrarDetalleTicket()">Cerrar</button>
     `;
@@ -302,32 +307,22 @@ function cerrarDetalleTicket() {
   document.getElementById("detalleTicketDescripcion").textContent = "";
   document.getElementById("detalleTicketRespuesta").textContent = "";
   document.getElementById("accionesDetalleTicket").innerHTML = "";
+
+  const bloqueResolucion = document.getElementById("bloqueResolucionUsuario");
+  const comentarioResolucion = document.getElementById("comentarioResolucionDetalle");
+
+  if (bloqueResolucion) {
+    bloqueResolucion.style.display = "none";
+  }
+
+  if (comentarioResolucion) {
+    comentarioResolucion.value = "";
+  }
 }
 
-function marcarConformeDesdeDetalle(id) {
-  cerrarDetalleTicket();
-  marcarConforme(id);
-}
-
-function abrirNoConformeDesdeDetalle(id) {
-  cerrarDetalleTicket();
-  abrirModal(id);
-}
-
-/* CONFORME */
-function marcarConforme(id) {
-  ticketConformeSeleccionadoId = id;
-  document.getElementById("modalConforme").style.display = "flex";
-}
-
-function cerrarModalConforme() {
-  document.getElementById("modalConforme").style.display = "none";
-  document.getElementById("observacionConforme").value = "";
-  ticketConformeSeleccionadoId = null;
-}
-
-function guardarConforme() {
-  const observacion = document.getElementById("observacionConforme").value.trim();
+/* CONFORME DESDE EL MISMO MODAL */
+function guardarConformeDesdeDetalle(id) {
+  const observacion = document.getElementById("comentarioResolucionDetalle").value.trim();
 
   if (!observacion) {
     alert("Debes escribir una observación para finalizar el ticket.");
@@ -338,7 +333,7 @@ function guardarConforme() {
   const fechaActual = new Date();
 
   tickets = tickets.map(t => {
-    if (Number(t.id) === Number(ticketConformeSeleccionadoId)) {
+    if (Number(t.id) === Number(id)) {
       t.estado = "Finalizado";
       t.conformidadUsuario = "Conforme";
       t.observacionConforme = observacion;
@@ -350,26 +345,15 @@ function guardarConforme() {
   });
 
   guardarTickets(tickets);
-  cerrarModalConforme();
+  cerrarDetalleTicket();
   cargarTickets();
 
   alert("Ticket finalizado correctamente. Fue enviado al historial.");
 }
 
-/* NO CONFORME */
-function abrirModal(id) {
-  ticketSeleccionadoId = id;
-  document.getElementById("modalNoConforme").style.display = "flex";
-}
-
-function cerrarModalNoConforme() {
-  document.getElementById("modalNoConforme").style.display = "none";
-  document.getElementById("motivoNoConforme").value = "";
-  ticketSeleccionadoId = null;
-}
-
-function guardarNoConforme() {
-  const motivo = document.getElementById("motivoNoConforme").value.trim();
+/* NO CONFORME DESDE EL MISMO MODAL */
+function guardarNoConformeDesdeDetalle(id) {
+  const motivo = document.getElementById("comentarioResolucionDetalle").value.trim();
 
   if (!motivo) {
     alert("Debes escribir el motivo de no conformidad.");
@@ -380,7 +364,7 @@ function guardarNoConforme() {
   const fechaActual = new Date();
 
   tickets = tickets.map(t => {
-    if (Number(t.id) === Number(ticketSeleccionadoId)) {
+    if (Number(t.id) === Number(id)) {
       if (!Array.isArray(t.comentariosNoConforme)) {
         t.comentariosNoConforme = [];
       }
@@ -395,13 +379,14 @@ function guardarNoConforme() {
       });
 
       t.respuesta = "";
+      t.fechaRespuesta = "";
     }
 
     return t;
   });
 
   guardarTickets(tickets);
-  cerrarModalNoConforme();
+  cerrarDetalleTicket();
   cargarTickets();
 
   alert("El ticket fue reabierto correctamente.");
