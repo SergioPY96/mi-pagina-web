@@ -22,37 +22,51 @@ function obtenerSiguienteIdUsuarioSistema(usuarios) {
   return ultimoId;
 }
 
-function crearUsuarioSoporteInicial() {
+/*
+  Usuario administrador inicial.
+  Se crea o se corrige automáticamente si falta.
+
+  Usuario: admin
+  Contraseña: admin123
+*/
+function asegurarAdminInicial() {
   let usuarios = obtenerUsuarios();
   const fechaActual = new Date();
 
-  const adminExistente = usuarios.find(usuario =>
+  let admin = usuarios.find(usuario =>
     String(usuario.cedula).toLowerCase() === "admin"
   );
 
-  if (adminExistente) {
-    adminExistente.nombre = adminExistente.nombre || "Administrador Soporte IT";
-    adminExistente.sucursal = adminExistente.sucursal || "Soporte IT";
-    adminExistente.tipoUsuario = "Soporte IT";
-    adminExistente.password = "admin123";
-    adminExistente.estado = "Activo";
-    adminExistente.fechaModificacion = fechaActual.toLocaleString("es-PY");
+  if (!admin) {
+    admin = {
+      id: obtenerSiguienteIdUsuarioSistema(usuarios),
+      cedula: "admin",
+      nombre: "Administrador Soporte IT",
+      tipoDependencia: "Oficina Central",
+      dependencia: "Sistemas",
+      sucursal: "",
+      oficina: "Sistemas",
+      tipoUsuario: "Soporte IT",
+      password: "admin123",
+      estado: "Activo",
+      fechaCreacion: fechaActual.toLocaleString("es-PY"),
+      fechaModificacion: ""
+    };
 
+    usuarios.push(admin);
     guardarUsuarios(usuarios);
     return;
   }
 
-  usuarios.push({
-    id: obtenerSiguienteIdUsuarioSistema(usuarios),
-    cedula: "admin",
-    nombre: "Administrador Soporte IT",
-    sucursal: "Soporte IT",
-    tipoUsuario: "Soporte IT",
-    password: "admin123",
-    estado: "Activo",
-    fechaCreacion: fechaActual.toLocaleString("es-PY"),
-    fechaModificacion: ""
-  });
+  admin.nombre = admin.nombre || "Administrador Soporte IT";
+  admin.tipoDependencia = "Oficina Central";
+  admin.dependencia = admin.dependencia || "Sistemas";
+  admin.oficina = admin.dependencia;
+  admin.sucursal = "";
+  admin.tipoUsuario = "Soporte IT";
+  admin.password = "admin123";
+  admin.estado = "Activo";
+  admin.fechaModificacion = fechaActual.toLocaleString("es-PY");
 
   guardarUsuarios(usuarios);
 }
@@ -78,22 +92,25 @@ function limpiarError() {
   mensajeError.style.display = "none";
 }
 
-function limpiarSesionAnterior() {
-  localStorage.removeItem("usuarioActivo");
-  localStorage.removeItem("nombreActivo");
-  localStorage.removeItem("tipoUsuarioActivo");
-  localStorage.removeItem("sucursalActivo");
+/*
+  Limpia solamente la sesión de soporte.
+  No toca usuarioActivo.
+*/
+function limpiarSesionAdmin() {
+  localStorage.removeItem("soporteActivo");
+  localStorage.removeItem("soporteNombreActivo");
+  localStorage.removeItem("soporteTipoActivo");
 }
 
-function guardarSesionUsuario(usuario) {
-  localStorage.setItem("usuarioActivo", usuario.cedula);
-  localStorage.setItem("nombreActivo", usuario.nombre);
-  localStorage.setItem("tipoUsuarioActivo", usuario.tipoUsuario);
-  localStorage.setItem("sucursalActivo", usuario.sucursal);
+function guardarSesionAdmin(usuario) {
+  localStorage.setItem("soporteActivo", usuario.cedula);
+  localStorage.setItem("soporteNombreActivo", usuario.nombre);
+  localStorage.setItem("soporteTipoActivo", usuario.tipoUsuario);
 }
 
 function iniciarSesionAdmin() {
   limpiarError();
+  asegurarAdminInicial();
 
   const usuarioIngresado = document.getElementById("usuario").value.trim();
   const passwordIngresado = document.getElementById("password").value.trim();
@@ -125,10 +142,15 @@ function iniciarSesionAdmin() {
     return;
   }
 
-  limpiarSesionAnterior();
-  guardarSesionUsuario(usuarioEncontrado);
+  limpiarSesionAdmin();
+  guardarSesionAdmin(usuarioEncontrado);
 
   window.location.href = "index.html";
+}
+
+function cerrarSesionAdmin() {
+  limpiarSesionAdmin();
+  window.location.href = "login_admin.html";
 }
 
 function login() {
@@ -150,12 +172,12 @@ document.addEventListener("keydown", function(event) {
 });
 
 window.addEventListener("load", () => {
-  crearUsuarioSoporteInicial();
+  asegurarAdminInicial();
 
-  const usuarioActivo = localStorage.getItem("usuarioActivo");
-  const tipoUsuarioActivo = localStorage.getItem("tipoUsuarioActivo");
+  const soporteActivo = localStorage.getItem("soporteActivo");
+  const soporteTipoActivo = localStorage.getItem("soporteTipoActivo");
 
-  if (usuarioActivo && tipoUsuarioActivo === "Soporte IT") {
+  if (soporteActivo && soporteTipoActivo === "Soporte IT") {
     window.location.href = "index.html";
   }
 });

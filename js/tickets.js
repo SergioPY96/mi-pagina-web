@@ -31,6 +31,8 @@ function cerrarSesion() {
   localStorage.removeItem("nombreActivo");
   localStorage.removeItem("tipoUsuarioActivo");
   localStorage.removeItem("sucursalActivo");
+  localStorage.removeItem("tipoDependenciaActivo");
+  localStorage.removeItem("dependenciaActivo");
 
   window.location.href = "login.html";
 }
@@ -40,12 +42,15 @@ function mostrarUsuario() {
   document.getElementById("usuarioLogueado").textContent = usuario || "Usuario";
 }
 
-/* OBTENER SUCURSAL DEL USUARIO LOGUEADO */
-function obtenerSucursalUsuarioActivo() {
-  const sucursalGuardada = localStorage.getItem("sucursalActivo");
+function obtenerDependenciaUsuarioActivo() {
+  let tipoDependencia = localStorage.getItem("tipoDependenciaActivo");
+  let dependencia = localStorage.getItem("dependenciaActivo");
 
-  if (sucursalGuardada && sucursalGuardada.trim() !== "") {
-    return sucursalGuardada;
+  if (tipoDependencia && dependencia) {
+    return {
+      tipoDependencia,
+      dependencia
+    };
   }
 
   const usuarioActivo = localStorage.getItem("usuarioActivo");
@@ -55,71 +60,143 @@ function obtenerSucursalUsuarioActivo() {
     String(usuario.cedula).toLowerCase() === String(usuarioActivo).toLowerCase()
   );
 
-  if (usuarioEncontrado && usuarioEncontrado.sucursal) {
-    localStorage.setItem("sucursalActivo", usuarioEncontrado.sucursal);
-    return usuarioEncontrado.sucursal;
+  if (!usuarioEncontrado) {
+    return {
+      tipoDependencia: "",
+      dependencia: ""
+    };
   }
 
-  return "";
-}
+  tipoDependencia = usuarioEncontrado.tipoDependencia || "Sucursal";
+  dependencia = usuarioEncontrado.dependencia || usuarioEncontrado.sucursal || usuarioEncontrado.oficina || "";
 
-function mostrarSucursalUsuario() {
-  const sucursal = obtenerSucursalUsuarioActivo();
-  const inputSucursal = document.getElementById("sucursal");
+  localStorage.setItem("tipoDependenciaActivo", tipoDependencia);
+  localStorage.setItem("dependenciaActivo", dependencia);
 
-  if (inputSucursal) {
-    inputSucursal.value = sucursal || "";
+  if (tipoDependencia === "Oficina Central") {
+    localStorage.setItem("sucursalActivo", `Oficina Central - ${dependencia}`);
+  } else {
+    localStorage.setItem("sucursalActivo", dependencia);
   }
+
+  return {
+    tipoDependencia,
+    dependencia
+  };
 }
 
-/* CONTROLA SI EL CÓDIGO DE BIEN DE USO ES OBLIGATORIO */
-function requiereCodigoBienUso(equipo) {
-  const equiposConBienUso = [
-    "Reparacion de Equipo Informatico",
-    "Notebook",
-    "Impresora"
-  ];
+function obtenerDependenciaVisible(tipoDependencia, dependencia) {
+  if (tipoDependencia === "Oficina Central") {
+    return `Oficina Central - ${dependencia}`;
+  }
 
-  return equiposConBienUso.includes(equipo);
+  return dependencia;
+}
+
+function mostrarDependenciaUsuario() {
+  const datos = obtenerDependenciaUsuarioActivo();
+  const label = document.getElementById("labelDependenciaTicket");
+  const input = document.getElementById("dependenciaTicket");
+
+  if (!label || !input) return;
+
+  if (datos.tipoDependencia === "Oficina Central") {
+    label.textContent = "Oficina asignada";
+  } else {
+    label.textContent = "Sucursal asignada";
+  }
+
+  input.value = obtenerDependenciaVisible(datos.tipoDependencia, datos.dependencia);
+}
+
+function cargarTiposAsistencia() {
+  const asistenciaEn = document.getElementById("asistenciaEn").value;
+  const tipoAsistencia = document.getElementById("tipoAsistencia");
+
+  let opciones = "";
+
+  if (!asistenciaEn) {
+    tipoAsistencia.innerHTML = `<option value="">Seleccione primero asistencia en</option>`;
+    controlarBienUso();
+    return;
+  }
+
+  opciones = `<option value="">Seleccionar</option>`;
+
+  if (asistenciaEn === "Perfil de usuario") {
+    opciones += `
+      <option value="Modificación de usuario">Modificación de usuario</option>
+      <option value="Bizagi">Bizagi</option>
+      <option value="Creación de usuario">Creación de usuario</option>
+    `;
+  }
+
+  if (asistenciaEn === "Reparación de equipo informático") {
+    opciones += `
+      <option value="Equipo a la venta">Equipo a la venta</option>
+      <option value="Equipo bien de uso">Equipo bien de uso</option>
+      <option value="Equipo empeñado o retirado">Equipo empeñado o retirado</option>
+    `;
+  }
+
+  if (asistenciaEn === "Soporte técnico") {
+    opciones += `
+      <option value="Instalación de software">Instalación de software</option>
+      <option value="Instalación de hardware">Instalación de hardware</option>
+      <option value="Problema de conexión">Problema de conexión</option>
+      <option value="Compra de hardware">Compra de hardware</option>
+    `;
+  }
+
+  tipoAsistencia.innerHTML = opciones;
+  controlarBienUso();
+}
+
+function requiereCodigoBienUso(asistenciaEn, tipoAsistencia) {
+  return (
+    asistenciaEn === "Reparación de equipo informático" &&
+    tipoAsistencia === "Equipo bien de uso"
+  );
 }
 
 function controlarBienUso() {
-  const equipo = document.getElementById("equipo").value;
+  const asistenciaEn = document.getElementById("asistenciaEn").value;
+  const tipoAsistencia = document.getElementById("tipoAsistencia").value;
   const bienUsoInput = document.getElementById("bienUso");
 
-  if (!equipo) {
+  if (requiereCodigoBienUso(asistenciaEn, tipoAsistencia)) {
     bienUsoInput.disabled = false;
-    bienUsoInput.value = "";
     bienUsoInput.placeholder = "Ej. 2019.143";
     return;
   }
 
-  if (requiereCodigoBienUso(equipo)) {
-    bienUsoInput.disabled = false;
-    bienUsoInput.placeholder = "Ej. 2019.143";
-  } else {
-    bienUsoInput.value = "";
-    bienUsoInput.disabled = true;
-    bienUsoInput.placeholder = "No aplica para este tipo de asistencia";
-  }
+  bienUsoInput.value = "";
+  bienUsoInput.disabled = true;
+  bienUsoInput.placeholder = "No aplica para este tipo de asistencia";
 }
 
 function crearTicket() {
-  const sucursal = obtenerSucursalUsuarioActivo();
-  const equipo = document.getElementById("equipo").value;
+  const datosDependencia = obtenerDependenciaUsuarioActivo();
+
+  const tipoDependencia = datosDependencia.tipoDependencia;
+  const dependencia = datosDependencia.dependencia;
+  const dependenciaVisible = obtenerDependenciaVisible(tipoDependencia, dependencia);
+
+  const asistenciaEn = document.getElementById("asistenciaEn").value;
+  const tipoAsistencia = document.getElementById("tipoAsistencia").value;
   const bienUsoInput = document.getElementById("bienUso");
   const bienUso = bienUsoInput.value.trim();
   const descripcion = document.getElementById("descripcion").value.trim();
   const usuario = localStorage.getItem("usuarioActivo");
 
-  const codigoEsObligatorio = requiereCodigoBienUso(equipo);
+  const codigoEsObligatorio = requiereCodigoBienUso(asistenciaEn, tipoAsistencia);
 
-  if (!sucursal) {
-    alert("Tu usuario no tiene una sucursal asignada. Contacta con Soporte IT.");
+  if (!tipoDependencia || !dependencia) {
+    alert("Tu usuario no tiene una dependencia asignada. Contacta con Soporte IT.");
     return;
   }
 
-  if (!equipo || !descripcion) {
+  if (!asistenciaEn || !tipoAsistencia || !descripcion) {
     alert("Completa todos los campos obligatorios.");
     return;
   }
@@ -135,8 +212,25 @@ function crearTicket() {
   tickets.push({
     id: obtenerSiguienteId(),
     usuario,
-    sucursal,
-    equipo,
+
+    tipoDependencia,
+    dependencia,
+    dependenciaVisible,
+
+    /*
+      Compatibilidad con paneles anteriores que todavía usan sucursal.
+    */
+    sucursal: dependenciaVisible,
+
+    asistenciaEn,
+    tipoAsistencia,
+
+    /*
+      Compatibilidad con paneles anteriores.
+      equipo seguirá guardando la categoría principal.
+    */
+    equipo: asistenciaEn,
+
     bienUso: codigoEsObligatorio ? bienUso : "No aplica",
     descripcion,
     estado: "Pendiente",
@@ -158,13 +252,14 @@ function crearTicket() {
 
   guardarTickets(tickets);
 
-  document.getElementById("equipo").value = "";
+  document.getElementById("asistenciaEn").value = "";
+  document.getElementById("tipoAsistencia").innerHTML = `<option value="">Seleccione primero asistencia en</option>`;
   document.getElementById("bienUso").value = "";
-  document.getElementById("bienUso").disabled = false;
-  document.getElementById("bienUso").placeholder = "Ej. 2019.143";
+  document.getElementById("bienUso").disabled = true;
+  document.getElementById("bienUso").placeholder = "No aplica para este tipo de asistencia";
   document.getElementById("descripcion").value = "";
 
-  mostrarSucursalUsuario();
+  mostrarDependenciaUsuario();
   cargarTickets();
 
   alert("Ticket creado correctamente.");
@@ -205,18 +300,53 @@ function badgeEstado(estado) {
   return `<span class="badge">${escaparHTML(estado || "-")}</span>`;
 }
 
-/* LISTA COMPACTA */
+function actualizarResumenTickets(tickets) {
+  const resumen = document.getElementById("resumenTickets");
+
+  if (!resumen) return;
+
+  const total = tickets.length;
+  const pendientes = tickets.filter(t => t.estado === "Pendiente").length;
+  const porConfirmar = tickets.filter(t => t.estado === "Pendiente de conformidad").length;
+  const reabiertos = tickets.filter(t => t.estado === "Reabierto").length;
+
+  resumen.innerHTML = `
+    <div class="resumen-item">
+      <span>Activos</span>
+      <strong>${total}</strong>
+    </div>
+
+    <div class="resumen-item">
+      <span>Pendientes</span>
+      <strong>${pendientes}</strong>
+    </div>
+
+    <div class="resumen-item">
+      <span>Por confirmar</span>
+      <strong>${porConfirmar}</strong>
+    </div>
+
+    <div class="resumen-item">
+      <span>Reabiertos</span>
+      <strong>${reabiertos}</strong>
+    </div>
+  `;
+}
+
 function cargarTickets() {
   const contenedor = document.getElementById("listaTickets");
   const tickets = obtenerTicketsUsuario();
 
   if (!contenedor) return;
 
+  actualizarResumenTickets(tickets);
+
   if (tickets.length === 0) {
     contenedor.innerHTML = `
       <div class="sin-tickets-card">
-        <strong>Sin tickets activos</strong>
-        <p>Cuando registres una solicitud, aparecerá en este listado.</p>
+        <div class="sin-tickets-icono">✓</div>
+        <strong>No tienes solicitudes activas</strong>
+        <p>Cuando registres un ticket, aparecerá aquí para su seguimiento.</p>
       </div>
     `;
     return;
@@ -225,22 +355,27 @@ function cargarTickets() {
   contenedor.innerHTML = "";
 
   tickets.forEach(t => {
+    const dependenciaVisible = t.dependenciaVisible || t.sucursal || t.dependencia || "-";
+
     contenedor.innerHTML += `
       <div class="ticket-card">
-        <div class="ticket-card-info">
-          <div class="ticket-card-top">
-            <strong>#${escaparHTML(t.id)}</strong>
-            ${badgeEstado(t.estado)}
+        <div class="ticket-card-main">
+          <div class="ticket-card-header">
+            <span class="ticket-id">#${escaparHTML(t.id)}</span>
           </div>
 
-          <h4>${escaparHTML(t.equipo)}</h4>
+          <h4>${escaparHTML(t.asistenciaEn || t.equipo)}</h4>
 
-          <p><span>Fecha:</span> ${escaparHTML(t.fecha)}</p>
-          <p><span>Sucursal:</span> ${escaparHTML(t.sucursal)}</p>
-          <p><span>Bien de uso:</span> ${escaparHTML(t.bienUso || "No aplica")}</p>
+          <div class="ticket-meta-grid">
+            <p><span>Tipo</span>${escaparHTML(t.tipoAsistencia || "-")}</p>
+            <p><span>Fecha</span>${escaparHTML(t.fecha)}</p>
+            <p><span>Dependencia</span>${escaparHTML(dependenciaVisible)}</p>
+          </div>
         </div>
 
         <div class="ticket-card-accion">
+          ${badgeEstado(t.estado)}
+
           <button class="btn-ver-detalle" onclick="abrirDetalleTicket(${Number(t.id)})">
             Ver detalle
           </button>
@@ -250,16 +385,20 @@ function cargarTickets() {
   });
 }
 
-/* DETALLE DEL TICKET */
 function abrirDetalleTicket(id) {
   const tickets = obtenerTickets();
   const ticket = tickets.find(t => Number(t.id) === Number(id));
 
   if (!ticket) return;
 
+  const tipoDependencia = ticket.tipoDependencia || "Sucursal";
+  const dependenciaVisible = ticket.dependenciaVisible || ticket.sucursal || ticket.dependencia || "-";
+
   document.getElementById("detalleTicketId").textContent = "#" + ticket.id;
-  document.getElementById("detalleTicketSucursal").textContent = ticket.sucursal || "-";
-  document.getElementById("detalleTicketEquipo").textContent = ticket.equipo || "-";
+  document.getElementById("detalleTicketTipoDependencia").textContent = tipoDependencia;
+  document.getElementById("detalleTicketDependencia").textContent = dependenciaVisible;
+  document.getElementById("detalleTicketAsistenciaEn").textContent = ticket.asistenciaEn || ticket.equipo || "-";
+  document.getElementById("detalleTicketEquipo").textContent = ticket.tipoAsistencia || "-";
   document.getElementById("detalleTicketBienUso").textContent = ticket.bienUso || "No aplica";
   document.getElementById("detalleTicketEstado").innerHTML = badgeEstado(ticket.estado);
   document.getElementById("detalleTicketFecha").textContent = ticket.fecha || "-";
@@ -299,7 +438,9 @@ function cerrarDetalleTicket() {
   document.getElementById("modalDetalleTicket").style.display = "none";
 
   document.getElementById("detalleTicketId").textContent = "";
-  document.getElementById("detalleTicketSucursal").textContent = "";
+  document.getElementById("detalleTicketTipoDependencia").textContent = "";
+  document.getElementById("detalleTicketDependencia").textContent = "";
+  document.getElementById("detalleTicketAsistenciaEn").textContent = "";
   document.getElementById("detalleTicketEquipo").textContent = "";
   document.getElementById("detalleTicketBienUso").textContent = "";
   document.getElementById("detalleTicketEstado").innerHTML = "";
@@ -320,7 +461,6 @@ function cerrarDetalleTicket() {
   }
 }
 
-/* CONFORME DESDE EL MISMO MODAL */
 function guardarConformeDesdeDetalle(id) {
   const observacion = document.getElementById("comentarioResolucionDetalle").value.trim();
 
@@ -351,7 +491,6 @@ function guardarConformeDesdeDetalle(id) {
   alert("Ticket finalizado correctamente. Fue enviado al historial.");
 }
 
-/* NO CONFORME DESDE EL MISMO MODAL */
 function guardarNoConformeDesdeDetalle(id) {
   const motivo = document.getElementById("comentarioResolucionDetalle").value.trim();
 
@@ -394,7 +533,8 @@ function guardarNoConformeDesdeDetalle(id) {
 
 window.onload = () => {
   mostrarUsuario();
-  mostrarSucursalUsuario();
+  mostrarDependenciaUsuario();
+  cargarTiposAsistencia();
   controlarBienUso();
   cargarTickets();
 };

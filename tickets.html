@@ -54,7 +54,7 @@
       <div class="bienvenida-texto">
         <span class="bienvenida-tag">Portal de usuario</span>
         <h2>Gestión de solicitudes</h2>
-        <p>Registre incidencias y realice el seguimiento de sus tickets de manera simple y ordenada.</p>
+        <p>Registre incidencias y realice el seguimiento de sus tickets de soporte.</p>
       </div>
     </section>
 
@@ -73,26 +73,30 @@
 
         <div class="form-grid">
           <div class="form-grupo">
-            <label for="sucursal">Sucursal asignada</label>
-            <input type="text" id="sucursal" placeholder="Sucursal asignada" readonly>
+            <label id="labelDependenciaTicket" for="dependenciaTicket">Dependencia asignada</label>
+            <input type="text" id="dependenciaTicket" placeholder="Dependencia asignada" readonly>
           </div>
 
           <div class="form-grupo">
-            <label for="equipo">Tipo de asistencia</label>
-            <select id="equipo" onchange="controlarBienUso()">
+            <label for="asistenciaEn">Asistencia en</label>
+            <select id="asistenciaEn" onchange="cargarTiposAsistencia()">
               <option value="">Seleccionar</option>
-              <option value="Reparacion de Equipo Informatico">Computadora</option>
-              <option value="Notebook">Notebook</option>
-              <option value="Impresora">Impresora</option>
-              <option value="Redes / Internet">Redes / Internet</option>
-              <option value="Gestion de Usuario">Gestión de Usuario</option>
-              <option value="Otros">Otros</option>
+              <option value="Perfil de usuario">Perfil de usuario</option>
+              <option value="Reparación de equipo informático">Reparación de equipo informático</option>
+              <option value="Soporte técnico">Soporte técnico</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label for="tipoAsistencia">Tipo de asistencia</label>
+            <select id="tipoAsistencia" onchange="controlarBienUso()">
+              <option value="">Seleccione primero asistencia en</option>
             </select>
           </div>
 
           <div class="form-grupo">
             <label for="bienUso">Código de bien de uso</label>
-            <input type="text" id="bienUso" placeholder="Ej. 2019.143">
+            <input type="text" id="bienUso" placeholder="No aplica para este tipo de asistencia" disabled>
           </div>
 
           <div class="form-grupo form-grupo-full">
@@ -107,13 +111,15 @@
       </div>
 
       <!-- LISTA MIS SOLICITUDES -->
-      <div class="panel panel-tabla">
-        <div class="panel-header">
+      <div class="panel panel-solicitudes">
+        <div class="panel-header panel-header-solicitudes">
           <div>
-            <h3>Mis Solicitudes</h3>
-            <p>Listado de tickets registrados y pendientes de cierre.</p>
+            <h3>Mis solicitudes</h3>
+            <p>Seguimiento de tickets registrados y pendientes de cierre.</p>
           </div>
         </div>
+
+        <div id="resumenTickets" class="resumen-solicitudes"></div>
 
         <div id="listaTickets" class="lista-tickets"></div>
       </div>
@@ -131,7 +137,9 @@
 
       <div class="detalle-ticket-usuario">
         <p><strong>ID:</strong> <span id="detalleTicketId"></span></p>
-        <p><strong>Sucursal:</strong> <span id="detalleTicketSucursal"></span></p>
+        <p><strong>Tipo de dependencia:</strong> <span id="detalleTicketTipoDependencia"></span></p>
+        <p><strong>Dependencia:</strong> <span id="detalleTicketDependencia"></span></p>
+        <p><strong>Asistencia en:</strong> <span id="detalleTicketAsistenciaEn"></span></p>
         <p><strong>Tipo de asistencia:</strong> <span id="detalleTicketEquipo"></span></p>
         <p><strong>Bien de uso:</strong> <span id="detalleTicketBienUso"></span></p>
         <p><strong>Estado:</strong> <span id="detalleTicketEstado"></span></p>

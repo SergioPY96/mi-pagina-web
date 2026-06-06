@@ -7,10 +7,11 @@
   <link rel="stylesheet" href="css/creacion_usuario.css">
 
   <script>
-    const usuarioActivo = localStorage.getItem("usuarioActivo");
+    const soporteActivo = localStorage.getItem("soporteActivo");
+    const soporteTipoActivo = localStorage.getItem("soporteTipoActivo");
 
-    if (!usuarioActivo) {
-      window.location.href = "login.html";
+    if (!soporteActivo || soporteTipoActivo !== "Soporte IT") {
+      window.location.href = "login_admin.html";
     }
   </script>
 </head>
@@ -27,7 +28,8 @@
       <div class="detalle-usuario">
         <p><strong>Cédula / Usuario:</strong> <span id="detalleCedula"></span></p>
         <p><strong>Nombre completo:</strong> <span id="detalleNombre"></span></p>
-        <p><strong>Sucursal:</strong> <span id="detalleSucursal"></span></p>
+        <p><strong>Tipo de dependencia:</strong> <span id="detalleTipoDependencia"></span></p>
+        <p><strong>Dependencia:</strong> <span id="detalleDependencia"></span></p>
         <p><strong>Tipo de usuario:</strong> <span id="detalleTipo"></span></p>
         <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
         <p><strong>Fecha de creación:</strong> <span id="detalleFecha"></span></p>
@@ -83,8 +85,7 @@
         <span class="hero-tag">Administrador total</span>
         <h2>Gestión de usuarios</h2>
         <p>
-          Cree usuarios normales o usuarios de Soporte IT. Por el momento,
-          Soporte IT tendrá acceso total al sistema.
+          Cree usuarios para sucursales u oficina central. Soporte IT tiene acceso total al sistema.
         </p>
       </div>
     </section>
@@ -116,8 +117,19 @@
           </div>
 
           <div class="form-grupo">
-            <label for="sucursal">Sucursal</label>
-            <input type="text" id="sucursal" placeholder="Ej. Sucursal 02">
+            <label for="tipoDependencia">Tipo de dependencia</label>
+            <select id="tipoDependencia" onchange="controlarTipoDependencia()">
+              <option value="">Seleccionar</option>
+              <option value="Sucursal">Sucursal</option>
+              <option value="Oficina Central">Oficina Central</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label id="labelDependencia" for="dependencia">Dependencia</label>
+            <select id="dependencia">
+              <option value="">Seleccione primero el tipo de dependencia</option>
+            </select>
           </div>
 
           <div class="form-grupo">
@@ -163,7 +175,7 @@
           <input
             type="text"
             id="busquedaUsuario"
-            placeholder="Buscar por cédula, nombre, sucursal o tipo..."
+            placeholder="Buscar por cédula, nombre, dependencia o tipo..."
             oninput="cargarUsuarios()"
           >
         </div>
@@ -174,8 +186,8 @@
               <tr>
                 <th>Cédula</th>
                 <th>Nombre</th>
-                <th>Sucursal</th>
-                <th>Tipo</th>
+                <th>Dependencia</th>
+                <th>Tipo usuario</th>
                 <th>Estado</th>
                 <th>Acción</th>
               </tr>

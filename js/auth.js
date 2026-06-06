@@ -23,18 +23,34 @@ function limpiarError() {
   mensajeError.style.display = "none";
 }
 
-function limpiarSesionAnterior() {
+/*
+  Limpia solamente la sesión del usuario normal.
+  No toca la sesión de Soporte IT.
+*/
+function limpiarSesionUsuario() {
   localStorage.removeItem("usuarioActivo");
   localStorage.removeItem("nombreActivo");
   localStorage.removeItem("tipoUsuarioActivo");
   localStorage.removeItem("sucursalActivo");
+  localStorage.removeItem("tipoDependenciaActivo");
+  localStorage.removeItem("dependenciaActivo");
 }
 
 function guardarSesionUsuario(usuario) {
+  const tipoDependencia = usuario.tipoDependencia || "Sucursal";
+  const dependencia = usuario.dependencia || usuario.sucursal || usuario.oficina || "";
+
   localStorage.setItem("usuarioActivo", usuario.cedula);
   localStorage.setItem("nombreActivo", usuario.nombre);
   localStorage.setItem("tipoUsuarioActivo", usuario.tipoUsuario);
-  localStorage.setItem("sucursalActivo", usuario.sucursal);
+  localStorage.setItem("tipoDependenciaActivo", tipoDependencia);
+  localStorage.setItem("dependenciaActivo", dependencia);
+
+  if (tipoDependencia === "Oficina Central") {
+    localStorage.setItem("sucursalActivo", `Oficina Central - ${dependencia}`);
+  } else {
+    localStorage.setItem("sucursalActivo", dependencia);
+  }
 }
 
 function iniciarSesion() {
@@ -70,10 +86,15 @@ function iniciarSesion() {
     return;
   }
 
-  limpiarSesionAnterior();
+  limpiarSesionUsuario();
   guardarSesionUsuario(usuarioEncontrado);
 
   window.location.href = "tickets.html";
+}
+
+function cerrarSesionUsuario() {
+  limpiarSesionUsuario();
+  window.location.href = "login.html";
 }
 
 function login() {
