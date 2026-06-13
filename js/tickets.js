@@ -155,24 +155,57 @@ function cargarTiposAsistencia() {
 function requiereCodigoBienUso(asistenciaEn, tipoAsistencia) {
   return (
     asistenciaEn === "Reparación de equipo informático" &&
-    tipoAsistencia === "Equipo bien de uso"
+    (
+      tipoAsistencia === "Equipo bien de uso" ||
+      tipoAsistencia === "Equipo a la venta" ||
+      tipoAsistencia === "Equipo empeñado o retirado"
+    )
   );
+}
+
+function obtenerTextoCodigoReferencia(tipoAsistencia) {
+  if (
+    tipoAsistencia === "Equipo a la venta" ||
+    tipoAsistencia === "Equipo empeñado o retirado"
+  ) {
+    return {
+      label: "Código del artículo",
+      placeholder: "Ej. código del artículo"
+    };
+  }
+
+  if (tipoAsistencia === "Equipo bien de uso") {
+    return {
+      label: "Código de bien de uso",
+      placeholder: "Ej. 2019.143"
+    };
+  }
+
+  return {
+    label: "Código",
+    placeholder: "No aplica para este tipo de asistencia"
+  };
 }
 
 function controlarBienUso() {
   const asistenciaEn = document.getElementById("asistenciaEn").value;
   const tipoAsistencia = document.getElementById("tipoAsistencia").value;
   const bienUsoInput = document.getElementById("bienUso");
+  const labelCodigoReferencia = document.getElementById("labelCodigoReferencia");
+
+  const textos = obtenerTextoCodigoReferencia(tipoAsistencia);
+
+  labelCodigoReferencia.textContent = textos.label;
 
   if (requiereCodigoBienUso(asistenciaEn, tipoAsistencia)) {
     bienUsoInput.disabled = false;
-    bienUsoInput.placeholder = "Ej. 2019.143";
+    bienUsoInput.placeholder = textos.placeholder;
     return;
   }
 
   bienUsoInput.value = "";
   bienUsoInput.disabled = true;
-  bienUsoInput.placeholder = "No aplica para este tipo de asistencia";
+  bienUsoInput.placeholder = textos.placeholder;
 }
 
 function crearTicket() {
@@ -190,6 +223,7 @@ function crearTicket() {
   const usuario = localStorage.getItem("usuarioActivo");
 
   const codigoEsObligatorio = requiereCodigoBienUso(asistenciaEn, tipoAsistencia);
+  const textosCodigo = obtenerTextoCodigoReferencia(tipoAsistencia);
 
   if (!tipoDependencia || !dependencia) {
     alert("Tu usuario no tiene una dependencia asignada. Contacta con Soporte IT.");
@@ -202,7 +236,7 @@ function crearTicket() {
   }
 
   if (codigoEsObligatorio && !bienUso) {
-    alert("Debes ingresar el código de bien de uso para este tipo de asistencia.");
+    alert(`Debes ingresar el ${textosCodigo.label.toLowerCase()} para este tipo de asistencia.`);
     return;
   }
 
@@ -231,7 +265,15 @@ function crearTicket() {
     */
     equipo: asistenciaEn,
 
+    /*
+      Compatibilidad con datos anteriores.
+      bienUso se mantiene, pero ahora también se guardan:
+      tipoCodigoReferencia y codigoReferencia.
+    */
     bienUso: codigoEsObligatorio ? bienUso : "No aplica",
+    tipoCodigoReferencia: codigoEsObligatorio ? textosCodigo.label : "Código",
+    codigoReferencia: codigoEsObligatorio ? bienUso : "No aplica",
+
     descripcion,
     estado: "Pendiente",
     fecha: fechaActual.toLocaleString("es-PY"),
@@ -257,6 +299,7 @@ function crearTicket() {
   document.getElementById("bienUso").value = "";
   document.getElementById("bienUso").disabled = true;
   document.getElementById("bienUso").placeholder = "No aplica para este tipo de asistencia";
+  document.getElementById("labelCodigoReferencia").textContent = "Código";
   document.getElementById("descripcion").value = "";
 
   mostrarDependenciaUsuario();
@@ -276,9 +319,48 @@ function obtenerTicketsUsuario() {
     .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
 }
 
-function badgeEstado(estado) {
+function calcularDiasPendiente(ticket) {
+  if (!ticket || !ticket.fechaISO) {
+    return 0;
+  }
+
+  const fechaCreacion = new Date(ticket.fechaISO);
+  const fechaActual = new Date();
+
+  if (isNaN(fechaCreacion.getTime())) {
+    return 0;
+  }
+
+  const diferenciaMs = fechaActual - fechaCreacion;
+  const dias = Math.floor(diferenciaMs / (1000 * 60 * 60 * 24));
+
+  return dias;
+}
+
+function obtenerClasePendiente(ticket) {
+  const dias = calcularDiasPendiente(ticket);
+
+  /*
+    0 a 6 días: verde
+    7 a 13 días: amarillo
+    14 días o más: rojo
+  */
+
+  if (dias >= 14) {
+    return "badge-pendiente-rojo";
+  }
+
+  if (dias >= 7) {
+    return "badge-pendiente-amarillo";
+  }
+
+  return "badge-pendiente-verde";
+}
+
+function badgeEstado(estado, ticket = null) {
   if (estado === "Pendiente") {
-    return `<span class="badge badge-pendiente">Pendiente</span>`;
+    const clasePendiente = obtenerClasePendiente(ticket);
+    return `<span class="badge ${clasePendiente}">Pendiente</span>`;
   }
 
   if (estado === "En proceso") {
@@ -374,7 +456,7 @@ function cargarTickets() {
         </div>
 
         <div class="ticket-card-accion">
-          ${badgeEstado(t.estado)}
+          ${badgeEstado(t.estado, t)}
 
           <button class="btn-ver-detalle" onclick="abrirDetalleTicket(${Number(t.id)})">
             Ver detalle
@@ -394,13 +476,17 @@ function abrirDetalleTicket(id) {
   const tipoDependencia = ticket.tipoDependencia || "Sucursal";
   const dependenciaVisible = ticket.dependenciaVisible || ticket.sucursal || ticket.dependencia || "-";
 
+  const tipoCodigoReferencia = ticket.tipoCodigoReferencia || "Código";
+  const codigoReferencia = ticket.codigoReferencia || ticket.bienUso || "No aplica";
+
   document.getElementById("detalleTicketId").textContent = "#" + ticket.id;
   document.getElementById("detalleTicketTipoDependencia").textContent = tipoDependencia;
   document.getElementById("detalleTicketDependencia").textContent = dependenciaVisible;
   document.getElementById("detalleTicketAsistenciaEn").textContent = ticket.asistenciaEn || ticket.equipo || "-";
   document.getElementById("detalleTicketEquipo").textContent = ticket.tipoAsistencia || "-";
-  document.getElementById("detalleTicketBienUso").textContent = ticket.bienUso || "No aplica";
-  document.getElementById("detalleTicketEstado").innerHTML = badgeEstado(ticket.estado);
+  document.getElementById("detalleLabelCodigoReferencia").textContent = `${tipoCodigoReferencia}:`;
+  document.getElementById("detalleTicketBienUso").textContent = codigoReferencia;
+  document.getElementById("detalleTicketEstado").innerHTML = badgeEstado(ticket.estado, ticket);
   document.getElementById("detalleTicketFecha").textContent = ticket.fecha || "-";
   document.getElementById("detalleTicketDescripcion").textContent = ticket.descripcion || "-";
   document.getElementById("detalleTicketRespuesta").textContent = ticket.respuesta || "Sin respuesta de soporte.";
@@ -442,6 +528,7 @@ function cerrarDetalleTicket() {
   document.getElementById("detalleTicketDependencia").textContent = "";
   document.getElementById("detalleTicketAsistenciaEn").textContent = "";
   document.getElementById("detalleTicketEquipo").textContent = "";
+  document.getElementById("detalleLabelCodigoReferencia").textContent = "Código:";
   document.getElementById("detalleTicketBienUso").textContent = "";
   document.getElementById("detalleTicketEstado").innerHTML = "";
   document.getElementById("detalleTicketFecha").textContent = "";

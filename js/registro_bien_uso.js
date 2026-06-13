@@ -1,20 +1,9 @@
-let bienSeleccionadoId = null;
-
 function obtenerBienesUso() {
-  return JSON.parse(localStorage.getItem("bienesUso")) || [];
+  return JSON.parse(localStorage.getItem("bienesUsoRegistrados")) || [];
 }
 
 function guardarBienesUso(bienes) {
-  localStorage.setItem("bienesUso", JSON.stringify(bienes));
-}
-
-function obtenerSiguienteBienId() {
-  let ultimoId = parseInt(localStorage.getItem("ultimoBienUsoId")) || 0;
-  ultimoId++;
-
-  localStorage.setItem("ultimoBienUsoId", ultimoId);
-
-  return ultimoId;
+  localStorage.setItem("bienesUsoRegistrados", JSON.stringify(bienes));
 }
 
 function escaparHTML(valor) {
@@ -30,67 +19,153 @@ function escaparHTML(valor) {
 
 function cerrarSesion() {
   localStorage.removeItem("usuarioActivo");
-  window.location.href = "login.html";
-}
+  localStorage.removeItem("nombreActivo");
+  localStorage.removeItem("tipoUsuarioActivo");
+  localStorage.removeItem("sucursalActivo");
+  localStorage.removeItem("tipoDependenciaActivo");
+  localStorage.removeItem("dependenciaActivo");
 
-function volverTickets() {
-  window.location.href = "tickets.html";
+  window.location.href = "login.html";
 }
 
 function mostrarUsuario() {
   const usuario = localStorage.getItem("usuarioActivo");
-  document.getElementById("usuarioLogueado").textContent = usuario || "Usuario";
+  const usuarioLogueado = document.getElementById("usuarioLogueado");
+
+  if (usuarioLogueado) {
+    usuarioLogueado.textContent = usuario || "Usuario";
+  }
+}
+
+function obtenerDependenciaUsuarioActivo() {
+  let tipoDependencia = localStorage.getItem("tipoDependenciaActivo");
+  let dependencia = localStorage.getItem("dependenciaActivo");
+
+  if (tipoDependencia && dependencia) {
+    return {
+      tipoDependencia,
+      dependencia
+    };
+  }
+
+  const usuarioActivo = localStorage.getItem("usuarioActivo");
+  const usuarios = JSON.parse(localStorage.getItem("usuariosSistema")) || [];
+
+  const usuarioEncontrado = usuarios.find(usuario =>
+    String(usuario.cedula).toLowerCase() === String(usuarioActivo).toLowerCase()
+  );
+
+  if (!usuarioEncontrado) {
+    return {
+      tipoDependencia: "",
+      dependencia: ""
+    };
+  }
+
+  tipoDependencia = usuarioEncontrado.tipoDependencia || "Sucursal";
+  dependencia = usuarioEncontrado.dependencia || usuarioEncontrado.sucursal || usuarioEncontrado.oficina || "";
+
+  localStorage.setItem("tipoDependenciaActivo", tipoDependencia);
+  localStorage.setItem("dependenciaActivo", dependencia);
+
+  if (tipoDependencia === "Oficina Central") {
+    localStorage.setItem("sucursalActivo", `Oficina Central - ${dependencia}`);
+  } else {
+    localStorage.setItem("sucursalActivo", dependencia);
+  }
+
+  return {
+    tipoDependencia,
+    dependencia
+  };
+}
+
+function obtenerDependenciaVisible(tipoDependencia, dependencia) {
+  if (tipoDependencia === "Oficina Central") {
+    return `Oficina Central - ${dependencia}`;
+  }
+
+  return dependencia;
+}
+
+function mostrarDependenciaUsuario() {
+  const datos = obtenerDependenciaUsuarioActivo();
+  const label = document.getElementById("labelDependenciaRegistro");
+  const input = document.getElementById("dependenciaRegistro");
+
+  if (!label || !input) return;
+
+  if (datos.tipoDependencia === "Oficina Central") {
+    label.textContent = "Oficina asignada";
+  } else {
+    label.textContent = "Sucursal asignada";
+  }
+
+  input.value = obtenerDependenciaVisible(datos.tipoDependencia, datos.dependencia);
 }
 
 function limpiarFormulario() {
-  document.getElementById("codigoBien").value = "";
+  document.getElementById("codigoBienUso").value = "";
   document.getElementById("tipoEquipo").value = "";
-  document.getElementById("marca").value = "";
-  document.getElementById("modelo").value = "";
-  document.getElementById("serie").value = "";
-  document.getElementById("observacion").value = "";
+  document.getElementById("descripcionEquipo").value = "";
+  document.getElementById("observacionBienUso").value = "";
 }
 
 function guardarBienUso() {
-  const codigoBien = document.getElementById("codigoBien").value.trim();
-  const tipoEquipo = document.getElementById("tipoEquipo").value;
-  const marca = document.getElementById("marca").value.trim();
-  const modelo = document.getElementById("modelo").value.trim();
-  const serie = document.getElementById("serie").value.trim();
-  const observacion = document.getElementById("observacion").value.trim();
   const usuario = localStorage.getItem("usuarioActivo");
+  const datosDependencia = obtenerDependenciaUsuarioActivo();
 
-  if (!codigoBien || !tipoEquipo || !marca || !modelo || !serie) {
-    alert("Completa todos los campos obligatorios.");
+  const tipoDependencia = datosDependencia.tipoDependencia;
+  const dependencia = datosDependencia.dependencia;
+  const dependenciaVisible = obtenerDependenciaVisible(tipoDependencia, dependencia);
+
+  const codigoBienUso = document.getElementById("codigoBienUso").value.trim();
+  const tipoEquipo = document.getElementById("tipoEquipo").value;
+  const descripcionEquipo = document.getElementById("descripcionEquipo").value.trim();
+  const observacion = document.getElementById("observacionBienUso").value.trim();
+
+  if (!tipoDependencia || !dependencia) {
+    alert("Tu usuario no tiene una dependencia asignada. Contacta con Soporte IT.");
+    return;
+  }
+
+  if (!codigoBienUso || !tipoEquipo || !descripcionEquipo) {
+    alert("Completa el código de bien de uso, tipo de equipo y descripción.");
     return;
   }
 
   const bienes = obtenerBienesUso();
 
-  const existeCodigo = bienes.some(item =>
-    String(item.codigoBien).toLowerCase() === codigoBien.toLowerCase()
+  const codigoDuplicado = bienes.some(bien =>
+    String(bien.codigoBienUso).toLowerCase() === codigoBienUso.toLowerCase() &&
+    String(bien.usuario).toLowerCase() === String(usuario).toLowerCase()
   );
 
-  if (existeCodigo) {
-    const confirmar = confirm(
-      "Ya existe un registro con este código de bien de uso. ¿Deseas registrarlo de todas formas?"
-    );
-
-    if (!confirmar) return;
+  if (codigoDuplicado) {
+    alert("Este código de bien de uso ya fue registrado por este usuario.");
+    return;
   }
 
   const fechaActual = new Date();
 
   bienes.push({
-    id: obtenerSiguienteBienId(),
+    id: Date.now(),
     usuario,
-    codigoBien,
+
+    tipoDependencia,
+    dependencia,
+    dependenciaVisible,
+
+    /*
+      Compatibilidad con pantallas anteriores.
+    */
+    sucursal: dependenciaVisible,
+
+    codigoBienUso,
     tipoEquipo,
-    marca,
-    modelo,
-    serie,
+    descripcionEquipo,
     observacion,
-    fecha: fechaActual.toLocaleString("es-PY"),
+    fechaRegistro: fechaActual.toLocaleString("es-PY"),
     fechaISO: fechaActual.toISOString()
   });
 
@@ -98,85 +173,109 @@ function guardarBienUso() {
   limpiarFormulario();
   cargarBienesUso();
 
-  alert("Registro guardado correctamente.");
+  alert("Bien de uso registrado correctamente.");
 }
 
-function obtenerBienesUsuario() {
-  const usuario = localStorage.getItem("usuarioActivo");
+function actualizarResumenBienes(bienesUsuario) {
+  const resumen = document.getElementById("resumenBienes");
 
-  return obtenerBienesUso()
-    .filter(item => item.usuario === usuario)
-    .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+  if (!resumen) return;
+
+  const total = bienesUsuario.length;
+  const computadoras = bienesUsuario.filter(b =>
+    b.tipoEquipo === "Computadora" ||
+    b.tipoEquipo === "Notebook"
+  ).length;
+
+  const impresoras = bienesUsuario.filter(b =>
+    b.tipoEquipo === "Impresora"
+  ).length;
+
+  resumen.innerHTML = `
+    <div class="resumen-item">
+      <span>Total</span>
+      <strong>${total}</strong>
+    </div>
+
+    <div class="resumen-item">
+      <span>PC / Notebook</span>
+      <strong>${computadoras}</strong>
+    </div>
+
+    <div class="resumen-item">
+      <span>Impresoras</span>
+      <strong>${impresoras}</strong>
+    </div>
+  `;
 }
 
 function cargarBienesUso() {
-  const tabla = document.getElementById("tablaBienesUso");
-  const bienes = obtenerBienesUsuario();
+  const contenedor = document.getElementById("listaBienesUso");
+  const busqueda = (document.getElementById("busquedaBienUso")?.value || "").trim().toLowerCase();
+  const usuario = localStorage.getItem("usuarioActivo");
 
-  if (bienes.length === 0) {
-    tabla.innerHTML = `
-      <tr>
-        <td colspan="2" class="sin-registros">
-          No hay equipos registrados.
-        </td>
-      </tr>
+  if (!contenedor) return;
+
+  let bienesUsuario = obtenerBienesUso()
+    .filter(bien => String(bien.usuario).toLowerCase() === String(usuario).toLowerCase())
+    .sort((a, b) => new Date(b.fechaISO || 0) - new Date(a.fechaISO || 0));
+
+  actualizarResumenBienes(bienesUsuario);
+
+  if (busqueda) {
+    bienesUsuario = bienesUsuario.filter(bien => {
+      const texto = `
+        ${bien.codigoBienUso || ""}
+        ${bien.tipoEquipo || ""}
+        ${bien.descripcionEquipo || ""}
+        ${bien.dependenciaVisible || ""}
+        ${bien.observacion || ""}
+      `.toLowerCase();
+
+      return texto.includes(busqueda);
+    });
+  }
+
+  if (bienesUsuario.length === 0) {
+    contenedor.innerHTML = `
+      <div class="sin-registros">
+        <strong>No hay registros para mostrar</strong>
+        <p>Cuando registres un código de bien de uso, aparecerá en este listado.</p>
+      </div>
     `;
     return;
   }
 
-  tabla.innerHTML = "";
+  contenedor.innerHTML = "";
 
-  bienes.forEach(item => {
-    tabla.innerHTML += `
-      <tr>
-        <td class="codigo-bien-listado">${escaparHTML(item.codigoBien)}</td>
-        <td>
-          <button class="btn-ver" onclick="abrirDetalle(${Number(item.id)})">
-            Ver detalle
-          </button>
-        </td>
-      </tr>
+  bienesUsuario.forEach(bien => {
+    contenedor.innerHTML += `
+      <div class="bien-card">
+        <h4>${escaparHTML(bien.codigoBienUso)}</h4>
+
+        <div class="bien-meta">
+          <p>
+            <span>Equipo</span>
+            ${escaparHTML(bien.tipoEquipo)}
+          </p>
+
+          <p>
+            <span>Descripción</span>
+            ${escaparHTML(bien.descripcionEquipo)}
+          </p>
+
+          <p>
+            <span>Fecha</span>
+            ${escaparHTML(bien.fechaRegistro || "-")}
+          </p>
+        </div>
+      </div>
     `;
   });
 }
 
-function abrirDetalle(id) {
-  bienSeleccionadoId = id;
-
-  const bienes = obtenerBienesUso();
-  const item = bienes.find(x => Number(x.id) === Number(id));
-
-  if (!item) return;
-
-  document.getElementById("detalleCodigo").textContent = item.codigoBien || "-";
-  document.getElementById("detalleTipo").textContent = item.tipoEquipo || "-";
-  document.getElementById("detalleMarca").textContent = item.marca || "-";
-  document.getElementById("detalleModelo").textContent = item.modelo || "-";
-  document.getElementById("detalleSerie").textContent = item.serie || "-";
-  document.getElementById("detalleUsuario").textContent = item.usuario || "-";
-  document.getElementById("detalleFecha").textContent = item.fecha || "-";
-  document.getElementById("detalleObservacion").textContent =
-    item.observacion || "Sin observación registrada.";
-
-  document.getElementById("modalDetalle").style.display = "flex";
-}
-
-function cerrarModalDetalle() {
-  document.getElementById("modalDetalle").style.display = "none";
-
-  document.getElementById("detalleCodigo").textContent = "";
-  document.getElementById("detalleTipo").textContent = "";
-  document.getElementById("detalleMarca").textContent = "";
-  document.getElementById("detalleModelo").textContent = "";
-  document.getElementById("detalleSerie").textContent = "";
-  document.getElementById("detalleUsuario").textContent = "";
-  document.getElementById("detalleFecha").textContent = "";
-  document.getElementById("detalleObservacion").textContent = "";
-
-  bienSeleccionadoId = null;
-}
-
 window.onload = () => {
   mostrarUsuario();
+  mostrarDependenciaUsuario();
   cargarBienesUso();
 };

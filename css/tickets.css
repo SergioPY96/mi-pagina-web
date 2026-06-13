@@ -404,16 +404,16 @@ body {
   border-radius: 16px;
   padding: 16px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 115px;
+  gap: 16px;
   align-items: stretch;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.035);
   transition: 0.2s ease;
 }
 
 .ticket-card:hover {
-  border-color: #bfdbfe;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
   transform: translateY(-1px);
 }
 
@@ -463,40 +463,49 @@ body {
   margin-bottom: 2px;
 }
 
+/* ACCIONES DEL TICKET */
 .ticket-card-accion {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
-  gap: 12px;
+  gap: 9px;
+  min-width: 105px;
 }
 
 .ticket-card-accion .badge {
-  min-width: 112px;
+  width: 100%;
+  max-width: 105px;
 }
 
 .ticket-card-accion .btn-ver-detalle {
-  min-width: 112px;
+  width: 100%;
+  max-width: 105px;
 }
 
+/* BOTÓN VER DETALLE MÁS COMPACTO */
 .btn-ver-detalle {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: 12.5px;
-  font-weight: 900;
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 800;
   cursor: pointer;
   transition: 0.2s ease;
   white-space: nowrap;
+  box-shadow: none;
 }
 
 .btn-ver-detalle:hover {
-  background: #dbeafe;
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #94a3b8;
   transform: translateY(-1px);
 }
 
+/* ESTADO VACÍO */
 .sin-tickets-card {
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
@@ -535,41 +544,57 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 11px;
+  padding: 5px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 900;
-  min-width: 105px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
   white-space: nowrap;
-  border: 1px solid transparent;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
 }
 
-.badge-pendiente {
+/* Pendiente según antigüedad */
+.badge-pendiente-verde {
+  background: #f0fdf4;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.badge-pendiente-amarillo {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.badge-pendiente-rojo {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+/* Otros estados */
+.badge-proceso {
+  background: #f8fafc;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.badge-resuelto {
+  background: #eff6ff;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+.badge-reabierto {
   background: #fff7ed;
   color: #9a3412;
   border-color: #fed7aa;
 }
 
-.badge-proceso {
-  background: #fef3c7;
-  color: #92400e;
-  border-color: #fde68a;
-}
-
-.badge-resuelto {
-  background: #dcfce7;
-  color: #166534;
-  border-color: #bbf7d0;
-}
-
-.badge-reabierto {
-  background: #dbeafe;
-  color: #1e40af;
-  border-color: #bfdbfe;
-}
-
 .badge-finalizado {
-  background: #e2e8f0;
+  background: #f1f5f9;
   color: #334155;
   border-color: #cbd5e1;
 }
@@ -886,12 +911,13 @@ body {
 
   .ticket-card-accion {
     align-items: stretch;
+    min-width: 0;
   }
 
   .ticket-card-accion .badge,
   .ticket-card-accion .btn-ver-detalle {
     width: 100%;
-    min-width: 0;
+    max-width: none;
   }
 
   .modal {

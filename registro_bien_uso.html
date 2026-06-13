@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Registro de Bien de Uso - Soporte IT</title>
+  <title>Registro de Bien de Uso - Sistema de Tickets</title>
   <link rel="stylesheet" href="css/registro_bien_uso.css">
 
   <script>
     const usuarioActivo = localStorage.getItem("usuarioActivo");
+    const tipoUsuarioActivo = localStorage.getItem("tipoUsuarioActivo");
 
-    if (!usuarioActivo) {
+    if (!usuarioActivo || tipoUsuarioActivo !== "Usuario") {
       window.location.href = "login.html";
     }
   </script>
@@ -18,7 +19,7 @@
 
   <!-- TOPBAR -->
   <header class="topbar">
-    <div class="topbar-izquierda">
+    <div class="topbar-left">
       <div class="logo-box">IT</div>
 
       <div class="titulo-header">
@@ -27,16 +28,24 @@
       </div>
     </div>
 
-    <div class="topbar-derecha">
-  <div class="usuario-panel">
-    <div class="usuario-info">
-      <span class="usuario-label">Usuario conectado</span>
-      <strong id="usuarioLogueado">Usuario</strong>
-    </div>
+    <div class="topbar-right">
+      <button 
+        type="button" 
+        class="btn-volver-tickets"
+        onclick="window.location.href='tickets.html'">
+        ← Volver a tickets
+      </button>
 
-    <button class="btn-salir" onclick="cerrarSesion()">Cerrar sesión</button>
+      <div class="usuario-panel">
+        <div class="usuario-info">
+          <span class="usuario-label">Usuario conectado</span>
+          <strong id="usuarioLogueado">Usuario</strong>
+        </div>
 
-      <button class="btn-volver" onclick="volverTickets()">Volver a tickets</button>
+        <button type="button" class="btn-salir" onclick="cerrarSesion()">
+          Cerrar sesión
+        </button>
+      </div>
     </div>
   </header>
 
@@ -45,11 +54,10 @@
 
     <section class="bienvenida">
       <div class="bienvenida-texto">
-        <span class="bienvenida-tag">Registro de equipo</span>
-        <h2>Datos del equipo</h2>
+        <span class="bienvenida-tag">Portal de usuario</span>
+        <h2>Registro de códigos de bien de uso</h2>
         <p>
-          Complete la información solicitada por Soporte IT para registrar el equipo
-          asociado a un código de bien de uso.
+          Registre los códigos de equipos informáticos para agilizar futuras solicitudes de soporte.
         </p>
       </div>
     </section>
@@ -61,7 +69,7 @@
         <div class="panel-header">
           <div>
             <h3>Nuevo registro</h3>
-            <p>Complete las características del equipo</p>
+            <p>Complete los datos del equipo</p>
           </div>
 
           <span class="panel-tag">Bien de uso</span>
@@ -69,8 +77,13 @@
 
         <div class="form-grid">
           <div class="form-grupo">
-            <label for="codigoBien">Código de bien de uso</label>
-            <input type="text" id="codigoBien" placeholder="Ej. 2020.266">
+            <label id="labelDependenciaRegistro" for="dependenciaRegistro">Dependencia asignada</label>
+            <input type="text" id="dependenciaRegistro" readonly>
+          </div>
+
+          <div class="form-grupo">
+            <label for="codigoBienUso">Código de bien de uso</label>
+            <input type="text" id="codigoBienUso" placeholder="Ej. 2019.143">
           </div>
 
           <div class="form-grupo">
@@ -81,93 +94,59 @@
               <option value="Notebook">Notebook</option>
               <option value="Impresora">Impresora</option>
               <option value="Monitor">Monitor</option>
-              <option value="Router">Router</option>
-              <option value="Switch">Switch</option>
               <option value="UPS">UPS</option>
               <option value="Otro">Otro</option>
             </select>
           </div>
 
           <div class="form-grupo">
-            <label for="marca">Marca</label>
-            <input type="text" id="marca" placeholder="Ej. HP, Dell, Lenovo">
-          </div>
-
-          <div class="form-grupo">
-            <label for="modelo">Modelo</label>
-            <input type="text" id="modelo" placeholder="Ej. OptiPlex 3080">
-          </div>
-
-          <div class="form-grupo">
-            <label for="serie">Serie</label>
-            <input type="text" id="serie" placeholder="Ej. SN123456789">
+            <label for="descripcionEquipo">Descripción del equipo</label>
+            <input type="text" id="descripcionEquipo" placeholder="Ej. CPU Dell, Notebook HP, Impresora Epson">
           </div>
 
           <div class="form-grupo form-grupo-full">
-            <label for="observacion">Observación</label>
-            <textarea id="observacion" placeholder="Ej. Equipo ubicado en caja 3, presenta lentitud o requiere revisión."></textarea>
+            <label for="observacionBienUso">Observación</label>
+            <textarea id="observacionBienUso" placeholder="Ingrese una observación opcional..."></textarea>
           </div>
         </div>
 
         <div class="acciones-formulario">
-          <button class="btn-guardar" onclick="guardarBienUso()">Guardar registro</button>
-          <button class="btn-limpiar" onclick="limpiarFormulario()">Limpiar</button>
+          <button type="button" class="btn-guardar" onclick="guardarBienUso()">
+            Guardar registro
+          </button>
+
+          <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">
+            Limpiar
+          </button>
         </div>
       </div>
 
-      <!-- LISTADO SIMPLE -->
-      <div class="panel panel-tabla">
+      <!-- LISTADO -->
+      <div class="panel panel-listado">
         <div class="panel-header">
           <div>
-            <h3>Mis registros</h3>
-            <p>Equipos registrados por el usuario actual</p>
+            <h3>Bienes registrados</h3>
+            <p>Listado de códigos cargados por el usuario</p>
           </div>
         </div>
 
-        <div class="tabla-contenedor">
-          <table>
-            <thead>
-              <tr>
-                <th>Código de bien de uso</th>
-                <th>Acción</th>
-              </tr>
-            </thead>
-            <tbody id="tablaBienesUso"></tbody>
-          </table>
+        <div id="resumenBienes" class="resumen-bienes"></div>
+
+        <div class="buscador">
+          <label for="busquedaBienUso">Buscar registro</label>
+          <input 
+            type="text" 
+            id="busquedaBienUso" 
+            placeholder="Buscar por código, equipo o descripción..."
+            oninput="cargarBienesUso()">
         </div>
+
+        <div id="listaBienesUso" class="lista-bienes"></div>
       </div>
 
     </section>
+
   </main>
-
-  <!-- MODAL DETALLE -->
-  <div id="modalDetalle" class="modal" style="display:none;">
-    <div class="modal-contenido">
-      <div class="modal-header">
-        <h3>Detalle del equipo</h3>
-        <button type="button" class="btn-cerrar-modal" onclick="cerrarModalDetalle()">✖</button>
-      </div>
-
-      <div class="detalle-equipo">
-        <p><strong>Código:</strong> <span id="detalleCodigo"></span></p>
-        <p><strong>Tipo de equipo:</strong> <span id="detalleTipo"></span></p>
-        <p><strong>Marca:</strong> <span id="detalleMarca"></span></p>
-        <p><strong>Modelo:</strong> <span id="detalleModelo"></span></p>
-        <p><strong>Serie:</strong> <span id="detalleSerie"></span></p>
-        <p><strong>Usuario:</strong> <span id="detalleUsuario"></span></p>
-        <p><strong>Fecha de alta:</strong> <span id="detalleFecha"></span></p>
-
-        <div class="detalle-bloque">
-          <label><strong>Observación</strong></label>
-          <div id="detalleObservacion" class="detalle-texto"></div>
-        </div>
-      </div>
-
-      <div class="modal-botones">
-        <button class="btn-cancelar" onclick="cerrarModalDetalle()">Cerrar</button>
-      </div>
-    </div>
-  </div>
 
   <script src="js/registro_bien_uso.js"></script>
 </body>
