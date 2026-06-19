@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel de Soporte IT</title>
   <link rel="stylesheet" href="css/panel_soporte.css">
+
+  <script>
+    const soporteActivo = localStorage.getItem("soporteActivo");
+    const soporteTipoActivo = localStorage.getItem("soporteTipoActivo");
+
+    if (!soporteActivo || soporteTipoActivo !== "Soporte IT") {
+      window.location.href = "login_admin.html";
+    }
+  </script>
 </head>
 <body>
 
@@ -12,18 +21,26 @@
   <div id="modal" class="modal">
     <div class="modal-contenido">
       <div class="modal-header">
-        <h3>Detalle del Ticket</h3>
+        <div>
+          <h3>Detalle del Ticket</h3>
+          <p>Información completa de la solicitud recibida</p>
+        </div>
+
         <button type="button" class="btn-cerrar-modal" onclick="cerrarModal()">✖</button>
       </div>
 
       <div class="detalle-ticket">
-        <p><strong>ID:</strong> <span id="detalleId"></span></p>
-        <p><strong>Usuario:</strong> <span id="detalleUsuario"></span></p>
-        <p><strong>Sucursal:</strong> <span id="detalleSucursal"></span></p>
-        <p><strong>Tipo de Asistencia:</strong> <span id="detalleEquipo"></span></p>
-        <p><strong>Bien de uso:</strong> <span id="detalleBienUso"></span></p>
-        <p><strong>Fecha:</strong> <span id="detalleFecha"></span></p>
-        <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
+        <div class="detalle-grid">
+          <p><strong>ID:</strong> <span id="detalleId"></span></p>
+          <p><strong>Solicitante:</strong> <span id="detalleUsuario"></span></p>
+          <p><strong>Tipo de dependencia:</strong> <span id="detalleTipoDependencia"></span></p>
+          <p><strong>Dependencia:</strong> <span id="detalleDependencia"></span></p>
+          <p><strong>Asistencia en:</strong> <span id="detalleAsistenciaEn"></span></p>
+          <p><strong>Tipo de asistencia:</strong> <span id="detalleTipoAsistencia"></span></p>
+          <p><strong id="detalleCodigoLabel">Código:</strong> <span id="detalleCodigoReferencia"></span></p>
+          <p><strong>Fecha:</strong> <span id="detalleFecha"></span></p>
+          <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
+        </div>
 
         <div class="detalle-bloque">
           <label><strong>Descripción inicial</strong></label>
@@ -44,6 +61,9 @@
         <div class="detalle-bloque">
           <label for="solucion"><strong>Observación de soporte</strong></label>
           <textarea id="solucion" placeholder="Ej. Se realizó revisión del equipo, mantenimiento correspondiente y se verificó el funcionamiento."></textarea>
+          <small class="ayuda-soporte">
+            Al guardar una observación, el ticket pasará a pendiente de conformidad para que el usuario confirme la solución.
+          </small>
         </div>
       </div>
 
@@ -62,14 +82,12 @@
     </div>
 
     <nav class="sidebar-nav">
-      <a href="index.html" class="activo">🏠 Inicio</a>
+      <a href="index.html">🏠 Inicio</a>
       <a href="equipos.html">🛠 Mantenimiento Impresora</a>
       <a href="mantenimiento_cpu.html">🖥️ Mantenimiento CPU</a>
-      <a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
+      <a href="panel_soporte.html" class="activo">🎟️ Tickets Recibidos</a>
       <a href="historial_tickets.html">🗂️ Historial de Tickets</a>
       <a href="creacion_usuario.html">👥 Creación de Usuarios</a>
-      <a href="#servicios">🧰 Servicios</a>
-      <a href="#contacto">📩 Contacto</a>
     </nav>
   </aside>
 
@@ -87,6 +105,7 @@
 
     <div class="topbar-right">
       <span class="badge-soporte">Soporte IT</span>
+      <button type="button" class="btn-salir-admin" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
     </div>
   </header>
 
@@ -96,7 +115,7 @@
       <div class="panel-header">
         <div>
           <h2>Tickets Recibidos</h2>
-          <p>Visualiza y clasifica los tickets mediante indicadores de prioridad.</p>
+          <p>Visualiza los tickets activos con dependencia, asistencia solicitada y código asociado.</p>
         </div>
       </div>
 
@@ -107,7 +126,7 @@
             <span class="titulo-prioridad">Nuevos</span>
           </div>
           <div class="numero-prioridad" id="cantRecientes">0</div>
-          <div class="detalle-prioridad">Tickets recién recibidos</div>
+          <div class="detalle-prioridad">0 a 2 días</div>
         </div>
 
         <div class="card-prioridad seguimiento">
@@ -116,7 +135,7 @@
             <span class="titulo-prioridad">Seguimiento</span>
           </div>
           <div class="numero-prioridad" id="cantSeguimiento">0</div>
-          <div class="detalle-prioridad">Casos en proceso</div>
+          <div class="detalle-prioridad">3 a 6 días</div>
         </div>
 
         <div class="card-prioridad prioritario">
@@ -125,7 +144,7 @@
             <span class="titulo-prioridad">Prioritario</span>
           </div>
           <div class="numero-prioridad" id="cantPrioritario">0</div>
-          <div class="detalle-prioridad">Atención rápida</div>
+          <div class="detalle-prioridad">7 a 13 días</div>
         </div>
 
         <div class="card-prioridad critico">
@@ -134,7 +153,7 @@
             <span class="titulo-prioridad">Crítico</span>
           </div>
           <div class="numero-prioridad" id="cantCritico">0</div>
-          <div class="detalle-prioridad">Impacto alto</div>
+          <div class="detalle-prioridad">14 días o más</div>
         </div>
       </div>
 
@@ -145,8 +164,10 @@
               <th>ID</th>
               <th>Prioridad</th>
               <th>Solicitante</th>
-              <th>Sucursal</th>
-              <th>Categoría</th>
+              <th>Dependencia</th>
+              <th>Asistencia en</th>
+              <th>Tipo de asistencia</th>
+              <th>Código</th>
               <th>Estado</th>
             </tr>
           </thead>
@@ -167,6 +188,10 @@
       localStorage.setItem("tickets", JSON.stringify(tickets));
     }
 
+    function obtenerUsuariosSistema() {
+      return JSON.parse(localStorage.getItem("usuariosSistema")) || [];
+    }
+
     function escaparHTML(valor) {
       if (valor === null || valor === undefined) return "";
 
@@ -178,11 +203,19 @@
         .replaceAll("'", "&#039;");
     }
 
+    function cerrarSesionAdmin() {
+      localStorage.removeItem("soporteActivo");
+      localStorage.removeItem("soporteNombreActivo");
+      localStorage.removeItem("soporteTipoActivo");
+
+      window.location.href = "login_admin.html";
+    }
+
     function parsearFechaTicket(fechaTexto) {
       if (!fechaTexto) return null;
 
       const fechaDirecta = new Date(fechaTexto);
-      if (!isNaN(fechaDirecta)) return fechaDirecta;
+      if (!isNaN(fechaDirecta.getTime())) return fechaDirecta;
 
       const partes = fechaTexto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2}):(\d{2})$/);
       if (!partes) return null;
@@ -197,16 +230,19 @@
       return new Date(anio, mes, dia, hora, minuto, segundo);
     }
 
-    function obtenerDiasTranscurridos(ticket) {
-      let fechaTicket = null;
-
+    function obtenerFechaTicket(ticket) {
       if (ticket.fechaISO) {
-        fechaTicket = new Date(ticket.fechaISO);
-      } else {
-        fechaTicket = parsearFechaTicket(ticket.fecha);
+        const fechaISO = new Date(ticket.fechaISO);
+        if (!isNaN(fechaISO.getTime())) return fechaISO;
       }
 
-      if (!fechaTicket || isNaN(fechaTicket)) return 0;
+      return parsearFechaTicket(ticket.fecha);
+    }
+
+    function obtenerDiasTranscurridos(ticket) {
+      const fechaTicket = obtenerFechaTicket(ticket);
+
+      if (!fechaTicket || isNaN(fechaTicket.getTime())) return 0;
 
       const ahora = new Date();
       const diferenciaMs = ahora - fechaTicket;
@@ -217,19 +253,90 @@
     function obtenerPrioridadInfo(ticket) {
       const dias = obtenerDiasTranscurridos(ticket);
 
-      if (dias >= 10) {
-        return { clase: "rojo", texto: "Crítico" };
+      if (dias >= 14) {
+        return { clase: "rojo", texto: "Crítico", nivel: 4 };
       }
 
-      if (dias >= 6) {
-        return { clase: "naranja", texto: "Prioritario" };
+      if (dias >= 7) {
+        return { clase: "naranja", texto: "Prioritario", nivel: 3 };
       }
 
       if (dias >= 3) {
-        return { clase: "amarillo", texto: "Seguimiento" };
+        return { clase: "amarillo", texto: "Seguimiento", nivel: 2 };
       }
 
-      return { clase: "verde", texto: "Reciente" };
+      return { clase: "verde", texto: "Nuevo", nivel: 1 };
+    }
+
+    function obtenerNombreUsuario(cedula) {
+      const usuarios = obtenerUsuariosSistema();
+
+      const usuario = usuarios.find(item =>
+        String(item.cedula).toLowerCase() === String(cedula).toLowerCase()
+      );
+
+      return usuario ? usuario.nombre : "";
+    }
+
+    function obtenerSolicitanteVisible(ticket) {
+      const cedula = ticket.usuario || "-";
+      const nombre = obtenerNombreUsuario(cedula);
+
+      if (nombre && nombre !== cedula) {
+        return `${nombre} (${cedula})`;
+      }
+
+      return cedula;
+    }
+
+    function obtenerTipoDependenciaTicket(ticket) {
+      if (ticket.tipoDependencia) return ticket.tipoDependencia;
+
+      if (ticket.dependenciaVisible && String(ticket.dependenciaVisible).startsWith("Oficina Central")) {
+        return "Oficina Central";
+      }
+
+      return "Sucursal";
+    }
+
+    function obtenerDependenciaVisibleTicket(ticket) {
+      if (ticket.dependenciaVisible) return ticket.dependenciaVisible;
+
+      if (ticket.tipoDependencia === "Oficina Central" && ticket.dependencia) {
+        return `Oficina Central - ${ticket.dependencia}`;
+      }
+
+      return ticket.sucursal || ticket.dependencia || "-";
+    }
+
+    function obtenerAsistenciaEn(ticket) {
+      return ticket.asistenciaEn || ticket.equipo || "-";
+    }
+
+    function obtenerTipoAsistencia(ticket) {
+      if (ticket.tipoAsistencia) return ticket.tipoAsistencia;
+
+      if (ticket.asistenciaEn) return "Sin clasificar";
+
+      return ticket.equipo || "Sin clasificar";
+    }
+
+    function obtenerTipoCodigoReferencia(ticket) {
+      if (ticket.tipoCodigoReferencia) return ticket.tipoCodigoReferencia;
+
+      if (ticket.codigoReferencia && ticket.codigoReferencia !== "No aplica") {
+        return "Código";
+      }
+
+      if (ticket.bienUso && ticket.bienUso !== "No aplica") {
+        return "Código de bien de uso";
+      }
+
+      return "Código";
+    }
+
+    function obtenerCodigoReferencia(ticket) {
+      return ticket.codigoReferencia || ticket.bienUso || "No aplica";
     }
 
     function actualizarResumenPrioridades(tickets) {
@@ -279,10 +386,26 @@
       return `<span class="badge-panel">${escaparHTML(estado)}</span>`;
     }
 
+    function obtenerTicketsActivosOrdenados() {
+      return obtenerTickets()
+        .filter(ticket => ticket.estado !== "Finalizado")
+        .sort((a, b) => {
+          const prioridadA = obtenerPrioridadInfo(a).nivel;
+          const prioridadB = obtenerPrioridadInfo(b).nivel;
+
+          if (prioridadA !== prioridadB) {
+            return prioridadB - prioridadA;
+          }
+
+          const fechaA = obtenerFechaTicket(a) || new Date(0);
+          const fechaB = obtenerFechaTicket(b) || new Date(0);
+
+          return fechaA - fechaB;
+        });
+    }
+
     function cargarTickets() {
-      const tickets = obtenerTickets().filter(ticket =>
-        ticket.estado !== "Finalizado"
-      );
+      const tickets = obtenerTicketsActivosOrdenados();
 
       const tabla = document.querySelector("#tablaTickets tbody");
       tabla.innerHTML = "";
@@ -292,7 +415,7 @@
       if (tickets.length === 0) {
         tabla.innerHTML = `
           <tr>
-            <td colspan="6" class="sin-registros">No hay tickets registrados actualmente.</td>
+            <td colspan="8" class="sin-registros">No hay tickets registrados actualmente.</td>
           </tr>
         `;
         return;
@@ -302,7 +425,14 @@
         const fila = tabla.insertRow();
         const prioridad = obtenerPrioridadInfo(ticket);
 
+        const dependenciaVisible = obtenerDependenciaVisibleTicket(ticket);
+        const asistenciaEn = obtenerAsistenciaEn(ticket);
+        const tipoAsistencia = obtenerTipoAsistencia(ticket);
+        const codigoReferencia = obtenerCodigoReferencia(ticket);
+        const solicitante = obtenerSolicitanteVisible(ticket);
+
         fila.classList.add("fila-ticket");
+        fila.title = "Clic para ver detalle";
         fila.onclick = () => abrirModal(ticket.id);
 
         fila.insertCell(0).innerText = ticket.id || "-";
@@ -310,14 +440,19 @@
         const celdaPrioridad = fila.insertCell(1);
         celdaPrioridad.className = "col-prioridad";
         celdaPrioridad.innerHTML = `
-          <span class="indicador-ticket ${prioridad.clase}" title="${prioridad.texto}"></span>
+          <span class="prioridad-chip ${prioridad.clase}">
+            <span class="indicador-ticket ${prioridad.clase}"></span>
+            ${prioridad.texto}
+          </span>
         `;
 
-        fila.insertCell(2).innerText = ticket.usuario || "-";
-        fila.insertCell(3).innerText = ticket.sucursal || "-";
-        fila.insertCell(4).innerText = ticket.equipo || "-";
+        fila.insertCell(2).innerText = solicitante;
+        fila.insertCell(3).innerText = dependenciaVisible;
+        fila.insertCell(4).innerText = asistenciaEn;
+        fila.insertCell(5).innerText = tipoAsistencia;
+        fila.insertCell(6).innerText = codigoReferencia;
 
-        const celdaEstado = fila.insertCell(5);
+        const celdaEstado = fila.insertCell(7);
         celdaEstado.innerHTML = badgeEstadoTexto(ticket.estado);
       });
     }
@@ -330,11 +465,22 @@
 
       if (!ticket) return;
 
+      const solicitante = obtenerSolicitanteVisible(ticket);
+      const tipoDependencia = obtenerTipoDependenciaTicket(ticket);
+      const dependenciaVisible = obtenerDependenciaVisibleTicket(ticket);
+      const asistenciaEn = obtenerAsistenciaEn(ticket);
+      const tipoAsistencia = obtenerTipoAsistencia(ticket);
+      const tipoCodigoReferencia = obtenerTipoCodigoReferencia(ticket);
+      const codigoReferencia = obtenerCodigoReferencia(ticket);
+
       document.getElementById("detalleId").textContent = ticket.id || "-";
-      document.getElementById("detalleUsuario").textContent = ticket.usuario || "-";
-      document.getElementById("detalleSucursal").textContent = ticket.sucursal || "-";
-      document.getElementById("detalleEquipo").textContent = ticket.equipo || "-";
-      document.getElementById("detalleBienUso").textContent = ticket.bienUso || "-";
+      document.getElementById("detalleUsuario").textContent = solicitante;
+      document.getElementById("detalleTipoDependencia").textContent = tipoDependencia;
+      document.getElementById("detalleDependencia").textContent = dependenciaVisible;
+      document.getElementById("detalleAsistenciaEn").textContent = asistenciaEn;
+      document.getElementById("detalleTipoAsistencia").textContent = tipoAsistencia;
+      document.getElementById("detalleCodigoLabel").textContent = `${tipoCodigoReferencia}:`;
+      document.getElementById("detalleCodigoReferencia").textContent = codigoReferencia;
       document.getElementById("detalleFecha").textContent = ticket.fecha || "-";
       document.getElementById("detalleEstado").innerHTML = badgeEstadoTexto(ticket.estado);
       document.getElementById("detalleDescripcion").textContent = ticket.descripcion || "-";
@@ -366,9 +512,9 @@
 
         detalleHistorialNoConforme.innerHTML = ticket.comentariosNoConforme.map((item, index) => {
           return `
-            <div style="margin-bottom:10px;">
-              <strong>No conforme ${index + 1}</strong><br>
-              <span>${escaparHTML(item.comentario || "-")}</span><br>
+            <div class="item-no-conforme">
+              <strong>No conforme ${index + 1}</strong>
+              <span>${escaparHTML(item.comentario || "-")}</span>
               <small>${escaparHTML(item.fecha || "")}</small>
             </div>
           `;
@@ -388,9 +534,12 @@
 
       document.getElementById("detalleId").textContent = "";
       document.getElementById("detalleUsuario").textContent = "";
-      document.getElementById("detalleSucursal").textContent = "";
-      document.getElementById("detalleEquipo").textContent = "";
-      document.getElementById("detalleBienUso").textContent = "";
+      document.getElementById("detalleTipoDependencia").textContent = "";
+      document.getElementById("detalleDependencia").textContent = "";
+      document.getElementById("detalleAsistenciaEn").textContent = "";
+      document.getElementById("detalleTipoAsistencia").textContent = "";
+      document.getElementById("detalleCodigoLabel").textContent = "Código:";
+      document.getElementById("detalleCodigoReferencia").textContent = "";
       document.getElementById("detalleFecha").textContent = "";
       document.getElementById("detalleEstado").innerHTML = "";
       document.getElementById("detalleDescripcion").textContent = "";
@@ -409,6 +558,11 @@
 
     function guardarSolucion() {
       const solucion = document.getElementById("solucion").value.trim();
+
+      if (!ticketSeleccionado) {
+        alert("No hay ticket seleccionado.");
+        return;
+      }
 
       if (!solucion) {
         alert("Debes escribir una observación o respuesta.");
@@ -430,6 +584,8 @@
       guardarTickets(tickets);
       cerrarModal();
       cargarTickets();
+
+      alert("Observación guardada correctamente. El ticket quedó pendiente de conformidad.");
     }
 
     const sidebar = document.getElementById("sidebar");

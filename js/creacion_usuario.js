@@ -94,10 +94,10 @@ function generarOpcionesOficina() {
     <option value="Facturación">Facturación</option>
     <option value="Gerencia">Gerencia</option>
     <option value="Depósito Central">Depósito Central</option>
-    <option value="Sistemas">Sistemas</option>
+    <option value="Informática">Informática</option>
     <option value="Auditoría">Auditoría</option>
     <option value="Marketing">Marketing</option>
-    <option value="Oficina Central">Oficina Central</option>
+    <option value="Call Center">Call Center</option>
   `;
 }
 

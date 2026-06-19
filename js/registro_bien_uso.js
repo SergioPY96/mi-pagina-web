@@ -17,6 +17,27 @@ function escaparHTML(valor) {
     .replaceAll("'", "&#039;");
 }
 
+function normalizarTexto(valor) {
+  return String(valor || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function extraerNumeroSucursal(valor) {
+  const texto = String(valor || "");
+  const coincidencias = texto.match(/\d+/g);
+
+  if (!coincidencias || coincidencias.length === 0) {
+    return "";
+  }
+
+  const ultimoNumero = coincidencias[coincidencias.length - 1];
+
+  return String(parseInt(ultimoNumero, 10));
+}
+
 function cerrarSesion() {
   localStorage.removeItem("usuarioActivo");
   localStorage.removeItem("nombreActivo");
@@ -88,6 +109,58 @@ function obtenerDependenciaVisible(tipoDependencia, dependencia) {
   return dependencia;
 }
 
+function obtenerClaveDependencia(tipoDependencia, dependencia, dependenciaVisible) {
+  const tipo = tipoDependencia || "";
+  const dependenciaBase = dependencia || "";
+  const visible = dependenciaVisible || dependenciaBase || "";
+
+  const tipoNormalizado = normalizarTexto(tipo);
+  const visibleNormalizado = normalizarTexto(visible);
+
+  if (
+    tipoNormalizado === "oficina central" ||
+    visibleNormalizado.startsWith("oficina central")
+  ) {
+    let oficina = dependenciaBase;
+
+    if (!oficina && visible) {
+      oficina = String(visible)
+        .replace(/oficina central/gi, "")
+        .replace(/-/g, "")
+        .trim();
+    }
+
+    return `oficina:${normalizarTexto(oficina || visible)}`;
+  }
+
+  const numeroSucursal = extraerNumeroSucursal(visible || dependenciaBase);
+
+  if (numeroSucursal) {
+    return `sucursal:${numeroSucursal}`;
+  }
+
+  return normalizarTexto(visible || dependenciaBase);
+}
+
+function obtenerClaveDependenciaActual() {
+  const datos = obtenerDependenciaUsuarioActivo();
+  const dependenciaVisible = obtenerDependenciaVisible(datos.tipoDependencia, datos.dependencia);
+
+  return obtenerClaveDependencia(
+    datos.tipoDependencia,
+    datos.dependencia,
+    dependenciaVisible
+  );
+}
+
+function obtenerClaveDependenciaBien(bien) {
+  return obtenerClaveDependencia(
+    bien.tipoDependencia,
+    bien.dependencia,
+    bien.dependenciaVisible || bien.sucursal
+  );
+}
+
 function mostrarDependenciaUsuario() {
   const datos = obtenerDependenciaUsuarioActivo();
   const label = document.getElementById("labelDependenciaRegistro");
@@ -118,6 +191,7 @@ function guardarBienUso() {
   const tipoDependencia = datosDependencia.tipoDependencia;
   const dependencia = datosDependencia.dependencia;
   const dependenciaVisible = obtenerDependenciaVisible(tipoDependencia, dependencia);
+  const claveDependencia = obtenerClaveDependencia(tipoDependencia, dependencia, dependenciaVisible);
 
   const codigoBienUso = document.getElementById("codigoBienUso").value.trim();
   const tipoEquipo = document.getElementById("tipoEquipo").value;
@@ -136,13 +210,16 @@ function guardarBienUso() {
 
   const bienes = obtenerBienesUso();
 
+  /*
+    El código de bien de uso se valida a nivel sistema.
+    Así evitamos que el mismo código se registre en otra sucursal o dependencia.
+  */
   const codigoDuplicado = bienes.some(bien =>
-    String(bien.codigoBienUso).toLowerCase() === codigoBienUso.toLowerCase() &&
-    String(bien.usuario).toLowerCase() === String(usuario).toLowerCase()
+    normalizarTexto(bien.codigoBienUso) === normalizarTexto(codigoBienUso)
   );
 
   if (codigoDuplicado) {
-    alert("Este código de bien de uso ya fue registrado por este usuario.");
+    alert("Este código de bien de uso ya está registrado en el sistema.");
     return;
   }
 
@@ -150,11 +227,26 @@ function guardarBienUso() {
 
   bienes.push({
     id: Date.now(),
+
+    /*
+      El usuario queda solo como referencia de quién realizó el registro.
+      El bien NO pertenece al usuario.
+    */
+    usuarioRegistro: usuario,
+
+    /*
+      Se conserva usuario por compatibilidad con datos anteriores,
+      pero ya no se usa para filtrar los bienes.
+    */
     usuario,
 
+    /*
+      Estos campos son los que determinan a qué sucursal/dependencia pertenece el bien.
+    */
     tipoDependencia,
     dependencia,
     dependenciaVisible,
+    claveDependencia,
 
     /*
       Compatibilidad con pantallas anteriores.
@@ -173,21 +265,22 @@ function guardarBienUso() {
   limpiarFormulario();
   cargarBienesUso();
 
-  alert("Bien de uso registrado correctamente.");
+  alert("Bien de uso registrado correctamente para " + dependenciaVisible + ".");
 }
 
-function actualizarResumenBienes(bienesUsuario) {
+function actualizarResumenBienes(bienesDependencia) {
   const resumen = document.getElementById("resumenBienes");
 
   if (!resumen) return;
 
-  const total = bienesUsuario.length;
-  const computadoras = bienesUsuario.filter(b =>
+  const total = bienesDependencia.length;
+
+  const computadoras = bienesDependencia.filter(b =>
     b.tipoEquipo === "Computadora" ||
     b.tipoEquipo === "Notebook"
   ).length;
 
-  const impresoras = bienesUsuario.filter(b =>
+  const impresoras = bienesDependencia.filter(b =>
     b.tipoEquipo === "Impresora"
   ).length;
 
@@ -209,26 +302,40 @@ function actualizarResumenBienes(bienesUsuario) {
   `;
 }
 
+function obtenerBienesDeDependenciaActual() {
+  const claveActual = obtenerClaveDependenciaActual();
+
+  if (!claveActual) {
+    return [];
+  }
+
+  return obtenerBienesUso()
+    .filter(bien => {
+      const claveBien = bien.claveDependencia || obtenerClaveDependenciaBien(bien);
+
+      return claveBien === claveActual;
+    })
+    .sort((a, b) => new Date(b.fechaISO || 0) - new Date(a.fechaISO || 0));
+}
+
 function cargarBienesUso() {
   const contenedor = document.getElementById("listaBienesUso");
   const busqueda = (document.getElementById("busquedaBienUso")?.value || "").trim().toLowerCase();
-  const usuario = localStorage.getItem("usuarioActivo");
 
   if (!contenedor) return;
 
-  let bienesUsuario = obtenerBienesUso()
-    .filter(bien => String(bien.usuario).toLowerCase() === String(usuario).toLowerCase())
-    .sort((a, b) => new Date(b.fechaISO || 0) - new Date(a.fechaISO || 0));
+  let bienesDependencia = obtenerBienesDeDependenciaActual();
 
-  actualizarResumenBienes(bienesUsuario);
+  actualizarResumenBienes(bienesDependencia);
 
   if (busqueda) {
-    bienesUsuario = bienesUsuario.filter(bien => {
+    bienesDependencia = bienesDependencia.filter(bien => {
       const texto = `
         ${bien.codigoBienUso || ""}
         ${bien.tipoEquipo || ""}
         ${bien.descripcionEquipo || ""}
         ${bien.dependenciaVisible || ""}
+        ${bien.sucursal || ""}
         ${bien.observacion || ""}
       `.toLowerCase();
 
@@ -236,11 +343,11 @@ function cargarBienesUso() {
     });
   }
 
-  if (bienesUsuario.length === 0) {
+  if (bienesDependencia.length === 0) {
     contenedor.innerHTML = `
       <div class="sin-registros">
         <strong>No hay registros para mostrar</strong>
-        <p>Cuando registres un código de bien de uso, aparecerá en este listado.</p>
+        <p>Cuando se registre un código de bien de uso para esta dependencia, aparecerá en este listado.</p>
       </div>
     `;
     return;
@@ -248,7 +355,7 @@ function cargarBienesUso() {
 
   contenedor.innerHTML = "";
 
-  bienesUsuario.forEach(bien => {
+  bienesDependencia.forEach(bien => {
     contenedor.innerHTML += `
       <div class="bien-card">
         <h4>${escaparHTML(bien.codigoBienUso)}</h4>

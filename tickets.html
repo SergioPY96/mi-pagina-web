@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mis Tickets - Sistema de Soporte IT</title>
+  <title>Tickets - Sistema de Soporte IT</title>
   <link rel="stylesheet" href="css/tickets.css">
 
   <script>
@@ -23,8 +23,8 @@
       <div class="logo-box">IT</div>
 
       <div class="titulo-header">
-        <h1>Sistema de Tickets</h1>
-        <p>Portal de solicitudes de Soporte Técnico</p>
+        <h1>Portal de Tickets</h1>
+        <p>Gestión de solicitudes de soporte técnico</p>
       </div>
     </div>
 
@@ -42,39 +42,43 @@
           <strong id="usuarioLogueado">Usuario</strong>
         </div>
 
-        <button class="btn-salir" onclick="cerrarSesion()">Cerrar sesión</button>
+        <button type="button" class="btn-salir" onclick="cerrarSesion()">
+          Cerrar sesión
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- CONTENIDO PRINCIPAL -->
+  <!-- CONTENIDO -->
   <main class="contenedor">
 
     <section class="bienvenida">
       <div class="bienvenida-texto">
         <span class="bienvenida-tag">Portal de usuario</span>
         <h2>Gestión de solicitudes</h2>
-        <p>Registre incidencias y realice el seguimiento de sus tickets de soporte.</p>
+        <p>
+          Registre nuevos tickets y realice seguimiento de los casos activos asociados a su sucursal o dependencia.
+        </p>
       </div>
     </section>
 
     <section class="layout-tickets">
 
-      <!-- FORMULARIO NUEVO TICKET -->
+      <!-- FORMULARIO -->
       <div class="panel panel-formulario">
         <div class="panel-header">
           <div>
-            <h3>Nuevo Ticket</h3>
+            <h3>Nuevo ticket</h3>
             <p>Complete los datos de la solicitud</p>
           </div>
 
-          <span class="panel-tag">Nuevo</span>
+          <span class="panel-tag">Solicitud</span>
         </div>
 
         <div class="form-grid">
           <div class="form-grupo">
-            <label id="labelDependenciaTicket" for="dependenciaTicket">Dependencia asignada</label>
-            <input type="text" id="dependenciaTicket" placeholder="Dependencia asignada" readonly>
+            <label id="labelDependenciaTicket" for="dependenciaTicket">Sucursal asignada</label>
+            <input type="text" id="dependenciaTicket" readonly>
           </div>
 
           <div class="form-grupo">
@@ -99,23 +103,25 @@
             <input type="text" id="bienUso" placeholder="No aplica para este tipo de asistencia" disabled>
           </div>
 
-          <div class="form-grupo form-grupo-full">
-            <label for="descripcion">Descripción</label>
-            <textarea id="descripcion" placeholder="Describa el inconveniente con el mayor detalle posible..."></textarea>
+          <div class="form-grupo">
+            <label for="descripcion">Descripción del problema</label>
+            <textarea id="descripcion" placeholder="Describa brevemente el inconveniente o solicitud..."></textarea>
           </div>
         </div>
 
         <div class="acciones-formulario">
-          <button class="btn-guardar" onclick="crearTicket()">Enviar ticket</button>
+          <button type="button" class="btn-guardar" onclick="crearTicket()">
+            Crear ticket
+          </button>
         </div>
       </div>
 
-      <!-- LISTA MIS SOLICITUDES -->
-      <div class="panel panel-solicitudes">
-        <div class="panel-header panel-header-solicitudes">
+      <!-- LISTADO -->
+      <div class="panel panel-listado">
+        <div class="panel-header">
           <div>
-            <h3>Mis solicitudes</h3>
-            <p>Seguimiento de tickets registrados y pendientes de cierre.</p>
+            <h3>Tickets activos de la sucursal</h3>
+            <p>Seguimiento de los tickets activos asociados a la sucursal o dependencia actual.</p>
           </div>
         </div>
 
@@ -125,18 +131,19 @@
       </div>
 
     </section>
+
   </main>
 
   <!-- MODAL DETALLE TICKET -->
   <div id="modalDetalleTicket" class="modal" style="display:none;">
     <div class="modal-contenido modal-detalle-ticket">
       <div class="modal-header">
-        <h3>Detalle del ticket</h3>
+        <h3>Detalle del ticket <span id="detalleTicketId"></span></h3>
         <button type="button" class="btn-cerrar-modal" onclick="cerrarDetalleTicket()">✖</button>
       </div>
 
       <div class="detalle-ticket-usuario">
-        <p><strong>ID:</strong> <span id="detalleTicketId"></span></p>
+        <p><strong>Creado por:</strong> <span id="detalleTicketCreador"></span></p>
         <p><strong>Tipo de dependencia:</strong> <span id="detalleTicketTipoDependencia"></span></p>
         <p><strong>Dependencia:</strong> <span id="detalleTicketDependencia"></span></p>
         <p><strong>Asistencia en:</strong> <span id="detalleTicketAsistenciaEn"></span></p>
@@ -158,10 +165,10 @@
         <div id="bloqueResolucionUsuario" class="bloque-resolucion-detalle" style="display:none;">
           <label for="comentarioResolucionDetalle">Comentario del usuario</label>
           <textarea 
-            id="comentarioResolucionDetalle"
-            placeholder="Escriba su comentario antes de confirmar o rechazar la resolución."></textarea>
+            id="comentarioResolucionDetalle" 
+            placeholder="Escriba una observación para confirmar la solución o explique el motivo de no conformidad..."></textarea>
           <small>
-            Use este campo para confirmar que quedó resuelto o para explicar por qué el inconveniente continúa.
+            Si está conforme, el ticket será finalizado. Si no está conforme, volverá a soporte como reabierto.
           </small>
         </div>
       </div>

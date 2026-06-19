@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movimiento de Equipos Backup - Soporte IT</title>
+
+  <link rel="stylesheet" href="css/panel_soporte.css">
+  <link rel="stylesheet" href="css/registro_backup.css">
+
+  <script>
+    const soporteActivo = localStorage.getItem("soporteActivo");
+    const soporteTipoActivo = localStorage.getItem("soporteTipoActivo");
+
+    if (!soporteActivo || soporteTipoActivo !== "Soporte IT") {
+      window.location.href = "login_admin.html";
+    }
+  </script>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <h3>Menú</h3>
+      <button id="closeBtn" class="sidebar-close">✖</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="index.html">🏠 Inicio</a>
+      <a href="equipos.html">🛠 Mantenimiento Impresora</a>
+      <a href="mantenimiento_cpu.html">🖥️ Mantenimiento CPU</a>
+      <a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
+      <a href="historial_tickets.html">🗂️ Historial de Tickets</a>
+      <a href="registro_backup.html" class="activo">📦 Equipos Backup</a>
+      <a href="creacion_usuario.html">👥 Creación de Usuarios</a>
+    </nav>
+  </aside>
+
+  <div id="overlay" class="overlay"></div>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="openBtn" class="menu-btn">☰</button>
+      <div>
+        <h1>Movimiento de Equipos Backup</h1>
+        <p>Registro de equipos temporales enviados a sucursales o dependencias.</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="badge-soporte">Soporte IT</span>
+      <button type="button" class="btn-salir-admin" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <main class="main-content">
+
+    <section class="backup-banner">
+      <div>
+        <span>Control de backup</span>
+        <h2>Seguimiento de equipos prestados</h2>
+        <p>
+          Registrá impresoras, notebooks o PC enviadas temporalmente a una sucursal cuando el equipo principal deja de funcionar.
+        </p>
+      </div>
+    </section>
+
+    <section class="layout-backup">
+
+      <!-- FORMULARIO -->
+      <div class="panel-backup panel-formulario-backup">
+        <div class="panel-backup-header">
+          <div>
+            <h3>Nuevo movimiento</h3>
+            <p>Registrar envío de equipo backup</p>
+          </div>
+
+          <span class="tag-panel">Envío</span>
+        </div>
+
+        <div class="form-grid-backup">
+
+          <div class="form-grupo">
+            <label for="tipoEquipo">Tipo de equipo</label>
+            <select id="tipoEquipo">
+              <option value="">Seleccionar</option>
+              <option value="Impresora">Impresora</option>
+              <option value="Notebook">Notebook</option>
+              <option value="PC">PC</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label for="codigoEquipo">Código del equipo backup</label>
+            <input type="text" id="codigoEquipo" placeholder="Ej. BKP-IMP-001">
+          </div>
+
+          <div class="form-grupo">
+            <label for="marcaModelo">Marca / Modelo</label>
+            <input type="text" id="marcaModelo" placeholder="Ej. HP LaserJet M404">
+          </div>
+
+          <div class="form-grupo">
+            <label for="numeroSerie">Número de serie</label>
+            <input type="text" id="numeroSerie" placeholder="Opcional">
+          </div>
+
+          <div class="form-grupo">
+            <label for="tipoDependenciaDestino">Tipo de destino</label>
+            <select id="tipoDependenciaDestino" onchange="controlarDestinoBackup()">
+              <option value="">Seleccionar</option>
+              <option value="Sucursal">Sucursal</option>
+              <option value="Oficina Central">Oficina Central</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label id="labelDestinoBackup" for="dependenciaDestino">Destino</label>
+            <select id="dependenciaDestino">
+              <option value="">Seleccione primero el tipo de destino</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label for="ticketRelacionado">Ticket relacionado</label>
+            <input type="text" id="ticketRelacionado" placeholder="Ej. 25 o #25">
+          </div>
+
+          <div class="form-grupo">
+            <label for="recibidoPor">Recibido por</label>
+            <input type="text" id="recibidoPor" placeholder="Nombre de quien recibe en sucursal">
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+            <label for="motivoEnvio">Motivo del envío</label>
+            <textarea id="motivoEnvio" placeholder="Ej. Impresora principal dejó de funcionar. Se envía backup hasta reparación."></textarea>
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+            <label for="observacion">Observación</label>
+            <textarea id="observacion" placeholder="Observación opcional..."></textarea>
+          </div>
+
+        </div>
+
+        <div class="acciones-formulario">
+          <button type="button" class="btn-guardar-backup" onclick="guardarMovimientoBackup()">
+            Guardar movimiento
+          </button>
+
+          <button type="button" class="btn-limpiar-backup" onclick="limpiarFormularioBackup()">
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- LISTADO -->
+      <div class="panel-backup panel-listado-backup">
+        <div class="panel-backup-header">
+          <div>
+            <h3>Equipos backup enviados</h3>
+            <p>Control de ubicación y estado actual</p>
+          </div>
+        </div>
+
+        <div id="resumenBackup" class="resumen-backup"></div>
+
+        <div class="filtros-backup">
+          <div class="form-grupo">
+            <label for="busquedaBackup">Buscar</label>
+            <input 
+              type="text" 
+              id="busquedaBackup" 
+              placeholder="Código, equipo, sucursal, ticket..."
+              oninput="cargarMovimientosBackup()">
+          </div>
+
+          <div class="form-grupo">
+            <label for="filtroEstadoBackup">Estado</label>
+            <select id="filtroEstadoBackup" onchange="cargarMovimientosBackup()">
+              <option value="">Todos</option>
+              <option value="En uso">En uso</option>
+              <option value="Devuelto">Devuelto</option>
+              <option value="Retirado">Retirado</option>
+              <option value="Baja">Baja</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label for="filtroTipoBackup">Tipo</label>
+            <select id="filtroTipoBackup" onchange="cargarMovimientosBackup()">
+              <option value="">Todos</option>
+              <option value="Impresora">Impresora</option>
+              <option value="Notebook">Notebook</option>
+              <option value="PC">PC</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrapper tabla-backup">
+          <table id="tablaBackup">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Equipo</th>
+                <th>Código</th>
+                <th>Destino</th>
+                <th>Ticket</th>
+                <th>Fecha envío</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL DETALLE -->
+  <div id="modalDetalleBackup" class="modal-backup">
+    <div class="modal-backup-contenido">
+      <div class="modal-backup-header">
+        <div>
+          <h3>Detalle del movimiento</h3>
+          <p>Información completa del equipo backup</p>
+        </div>
+
+        <button type="button" class="btn-cerrar-modal" onclick="cerrarModalDetalleBackup()">✖</button>
+      </div>
+
+      <div class="detalle-backup-grid">
+        <p><strong>ID:</strong> <span id="detalleId"></span></p>
+        <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
+        <p><strong>Tipo de equipo:</strong> <span id="detalleTipoEquipo"></span></p>
+        <p><strong>Código:</strong> <span id="detalleCodigoEquipo"></span></p>
+        <p><strong>Marca / Modelo:</strong> <span id="detalleMarcaModelo"></span></p>
+        <p><strong>Número de serie:</strong> <span id="detalleNumeroSerie"></span></p>
+        <p><strong>Destino:</strong> <span id="detalleDestino"></span></p>
+        <p><strong>Ticket relacionado:</strong> <span id="detalleTicketRelacionado"></span></p>
+        <p><strong>Enviado por:</strong> <span id="detalleEnviadoPor"></span></p>
+        <p><strong>Recibido por:</strong> <span id="detalleRecibidoPor"></span></p>
+        <p><strong>Fecha de envío:</strong> <span id="detalleFechaEnvio"></span></p>
+        <p><strong>Fecha devolución / cierre:</strong> <span id="detalleFechaDevolucion"></span></p>
+      </div>
+
+      <div class="detalle-bloque-backup">
+        <label>Motivo del envío</label>
+        <div id="detalleMotivoEnvio" class="detalle-texto-backup"></div>
+      </div>
+
+      <div class="detalle-bloque-backup">
+        <label>Observación</label>
+        <div id="detalleObservacion" class="detalle-texto-backup"></div>
+      </div>
+
+      <div class="detalle-bloque-backup" id="bloqueHistorialEstados">
+        <label>Historial de estados</label>
+        <div id="detalleHistorialEstados" class="detalle-texto-backup"></div>
+      </div>
+
+      <div class="modal-backup-acciones" id="accionesDetalleBackup"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CAMBIO ESTADO -->
+  <div id="modalCambioEstadoBackup" class="modal-backup">
+    <div class="modal-backup-contenido modal-cambio-estado">
+      <div class="modal-backup-header">
+        <div>
+          <h3>Cambiar estado del equipo</h3>
+          <p>Registrar devolución, retiro o baja</p>
+        </div>
+
+        <button type="button" class="btn-cerrar-modal" onclick="cerrarModalCambioEstado()">✖</button>
+      </div>
+
+      <input type="hidden" id="movimientoCambioId">
+
+      <div class="form-grid-backup">
+        <div class="form-grupo">
+          <label for="nuevoEstadoBackup">Nuevo estado</label>
+          <select id="nuevoEstadoBackup">
+            <option value="">Seleccionar</option>
+            <option value="Devuelto">Devuelto</option>
+            <option value="Retirado">Retirado</option>
+            <option value="Baja">Baja</option>
+          </select>
+        </div>
+
+        <div class="form-grupo">
+          <label for="recibidoDevolucionPor">Recibido / gestionado por</label>
+          <input type="text" id="recibidoDevolucionPor" placeholder="Ej. Soporte IT">
+        </div>
+
+        <div class="form-grupo form-grupo-full">
+          <label for="observacionCambioEstado">Observación del cambio</label>
+          <textarea id="observacionCambioEstado" placeholder="Ej. Equipo devuelto por la sucursal, vuelve a stock backup."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-backup-acciones">
+        <button type="button" class="btn-guardar-backup" onclick="guardarCambioEstadoBackup()">
+          Guardar cambio
+        </button>
+
+        <button type="button" class="btn-limpiar-backup" onclick="cerrarModalCambioEstado()">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/registro_backup.js"></script>
+</body>
+</html>
