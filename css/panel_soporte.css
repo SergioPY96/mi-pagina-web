@@ -1018,3 +1018,40 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* MARCA CORPORATIVA LA PLATA */
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 950;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+}
+
+.sidebar-brand h3 {
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.sidebar-brand p {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
+}

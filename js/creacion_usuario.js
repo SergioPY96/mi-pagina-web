@@ -423,3 +423,12 @@ window.addEventListener("load", () => {
   controlarTipoDependencia();
   cargarUsuarios();
 });
+
+
+  function cerrarSesionAdmin() {
+    localStorage.removeItem("soporteActivo");
+    localStorage.removeItem("soporteNombreActivo");
+    localStorage.removeItem("soporteTipoActivo");
+
+    window.location.href = "login_admin.html";
+  }
