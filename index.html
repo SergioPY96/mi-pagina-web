@@ -3,201 +3,246 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inicio - Soporte IT</title>
+  <title>La Plata - Panel de Soporte IT</title>
+
+  <link rel="stylesheet" href="css/panel_soporte.css">
   <link rel="stylesheet" href="css/styles.css">
+
+  <script>
+    const soporteActivo = localStorage.getItem("soporteActivo");
+    const soporteTipoActivo = localStorage.getItem("soporteTipoActivo");
+
+    if (!soporteActivo || soporteTipoActivo !== "Soporte IT") {
+      window.location.href = "login_admin.html";
+    }
+  </script>
 </head>
 <body>
 
   <!-- SIDEBAR -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
-      <h3>Menú</h3>
+      <h3>La Plata</h3>
       <button id="closeBtn" class="sidebar-close">✖</button>
     </div>
 
     <nav class="sidebar-nav">
-      <a href="index.html" class="activo">🏠 Inicio</a>
-      <a href="equipos.html">🛠 Mantenimiento Impresora</a>
-      <a href="mantenimiento_cpu.html">🖥️ Mantenimiento CPU</a>
-      <a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
-      <a href="historial_tickets.html">🗂️ Historial de Tickets</a>
-      <a href="registro_backup.html">📦 Equipos Backup</a>
-      <a href="creacion_usuario.html">👥 Creación de Usuarios</a>
-      <a href="#servicios">🧰 Servicios</a>
-      <a href="#contacto">📩 Contacto</a>
+      <a href="index.html" class="activo">Inicio</a>
+      <a href="panel_soporte.html">Tickets Recibidos</a>
+      <a href="historial_tickets.html">Historial de Tickets</a>
+      <a href="registro_backup.html">Equipos Backup</a>
+      <a href="creacion_usuario.html">Creación de Usuarios</a>
+      <a href="equipos.html">Mantenimiento Impresora</a>
+      <a href="mantenimiento_cpu.html">Mantenimiento CPU</a>
     </nav>
   </aside>
 
   <div id="overlay" class="overlay"></div>
 
   <!-- TOPBAR -->
-  <header class="topbar">
+  <header class="topbar index-topbar">
     <div class="topbar-left">
       <button id="openBtn" class="menu-btn">☰</button>
 
-      <div>
-        <h1>Soporte IT</h1>
-        <p>Panel principal de Administrador Soporte IT</p>
+      <div class="brand-header">
+        <div class="brand-logo">LP</div>
+
+        <div>
+          <h1>Panel de Soporte IT</h1>
+          <p>La Plata · Centro de administración tecnológica</p>
+        </div>
       </div>
     </div>
 
     <div class="topbar-right">
-      <span class="badge-soporte">LA PLATA SRL.</span>
+      <div class="session-box">
+        <span>Sesión activa</span>
+        <strong id="nombreSoporteHeader">Soporte IT</strong>
+      </div>
+
+      <button type="button" class="btn-salir-admin" onclick="cerrarSesionAdmin()">
+        Cerrar sesión
+      </button>
     </div>
   </header>
 
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="main-content">
+  <!-- CONTENIDO -->
+  <main class="main-content index-main">
 
     <!-- HERO -->
-    <section class="hero-panel">
-      <div class="hero-texto">
-        <span class="hero-tag">Portal interno</span>
-        <h2>Bienvenido al centro de soporte técnico</h2>
-        <p>
-          Administra tickets, consulta el historial de solicitudes y accede rápidamente
-          a las herramientas de mantenimiento de equipos.
-        </p>
+    <section class="hero-soporte">
+      <div class="hero-content">
+        <span class="hero-tag">Mesa de ayuda corporativa</span>
 
-      <div class="hero-card">
-        <div class="hero-card-icon">🎟️</div>
-        <h3>Gestión de Tickets</h3>
-        <p>Seguimiento de solicitudes pendientes, reabiertas y finalizadas.</p>
+        <h2>Bienvenido al centro de soporte de La Plata</h2>
+
+        <p id="textoBienvenidaSoporte">
+          Desde este panel puede gestionar tickets, usuarios, historial operativo y movimientos de equipos backup.
+        </p>
+      </div>
+
+      <div class="hero-status">
+        <span>Estado del sistema</span>
+        <strong>Operativo</strong>
       </div>
     </section>
 
+    <!-- INDICADORES -->
+    <section class="metricas-grid">
+      <div class="metrica-card">
+        <span>Tickets activos</span>
+        <strong id="metricaTicketsActivos">0</strong>
+        <p>Casos abiertos o en proceso</p>
+      </div>
 
-    <!-- ACCESOS RÁPIDOS -->
-    <section class="panel-seccion">
-      <div class="panel-header">
+      <div class="metrica-card">
+        <span>Por confirmar</span>
+        <strong id="metricaPorConfirmar">0</strong>
+        <p>Pendientes de conformidad</p>
+      </div>
+
+      <div class="metrica-card">
+        <span>Reabiertos</span>
+        <strong id="metricaReabiertos">0</strong>
+        <p>Casos devueltos por usuarios</p>
+      </div>
+
+      <div class="metrica-card">
+        <span>Equipos backup</span>
+        <strong id="metricaBackupUso">0</strong>
+        <p>Actualmente en uso</p>
+      </div>
+    </section>
+
+    <!-- MÓDULOS -->
+    <section class="panel-corporativo">
+      <div class="panel-corporativo-header">
         <div>
-          <h2>Accesos rápidos</h2>
-          <p>Herramientas principales del área de soporte técnico.</p>
+          <h2>Módulos de administración</h2>
+          <p>Seleccione el área que desea gestionar dentro del sistema de soporte.</p>
         </div>
       </div>
 
-      <div class="grid-accesos">
-        <a href="panel_soporte.html" class="acceso-card">
-          <div class="acceso-icon">🎟️</div>
-          <h3>Tickets recibidos</h3>
-          <p>Visualiza y responde solicitudes activas de usuarios.</p>
+      <div class="modulos-grid">
+
+        <a href="panel_soporte.html" class="modulo-card modulo-principal">
+          <div class="modulo-icon">TR</div>
+          <div>
+            <h3>Tickets Recibidos</h3>
+            <p>Gestione solicitudes activas de sucursales y dependencias.</p>
+          </div>
         </a>
 
-        <a href="historial_tickets.html" class="acceso-card">
-          <div class="acceso-icon">🗂️</div>
-          <h3>Historial de tickets</h3>
-          <p>Consulta solicitudes finalizadas por sucursal.</p>
+        <a href="historial_tickets.html" class="modulo-card">
+          <div class="modulo-icon">HT</div>
+          <div>
+            <h3>Historial de Tickets</h3>
+            <p>Consulte tickets finalizados por sucursal o dependencia.</p>
+          </div>
         </a>
 
-        <a href="equipos.html" class="acceso-card">
-          <div class="acceso-icon">🛠️</div>
-          <h3>Mantenimiento Impresora</h3>
-          <p>Registro y control de mantenimiento de impresoras.</p>
+        <a href="registro_backup.html" class="modulo-card">
+          <div class="modulo-icon">EB</div>
+          <div>
+            <h3>Equipos Backup</h3>
+            <p>Controle equipos temporales enviados a sucursales.</p>
+          </div>
         </a>
 
-        <a href="mantenimiento_cpu.html" class="acceso-card">
-          <div class="acceso-icon">🖥️</div>
-          <h3>Mantenimiento CPU</h3>
-          <p>Control de revisión, limpieza y mantenimiento de equipos.</p>
+        <a href="creacion_usuario.html" class="modulo-card">
+          <div class="modulo-icon">CU</div>
+          <div>
+            <h3>Creación de Usuarios</h3>
+            <p>Administre usuarios, sucursales, roles y estados.</p>
+          </div>
         </a>
-      </div>
-    </section>
 
-    <!-- SERVICIOS -->
-    <section class="panel-seccion" id="servicios">
-      <div class="panel-header">
-        <div>
-          <h2>Servicios IT</h2>
-          <p>Áreas principales de asistencia técnica.</p>
-        </div>
-      </div>
-
-      <div class="servicios-grid">
-        <div class="servicio-item">
-          <span>🖥️</span>
-          <p>Mantenimiento de computadoras</p>
-        </div>
-
-        <div class="servicio-item">
-          <span>💾</span>
-          <p>Backup y recuperación de datos</p>
-        </div>
-
-        <div class="servicio-item">
-          <span>🛠️</span>
-          <p>Instalación de Windows y programas</p>
-        </div>
-
-        <div class="servicio-item">
-          <span>🌐</span>
-          <p>Configuración de redes y Wi-Fi</p>
-        </div>
-
-        <div class="servicio-item">
-          <span>🎞️</span>
-          <p>Ensamblaje de computadoras</p>
-        </div>
-
-        <div class="servicio-item">
-          <span>🔧</span>
-          <p>Limpieza física y optimización del equipo</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- SOBRE MÍ / CONTACTO -->
-    <section class="info-grid">
-      <div class="panel-seccion" id="sobre-mi">
-        <div class="panel-header">
+        <a href="equipos.html" class="modulo-card">
+          <div class="modulo-icon">MI</div>
           <div>
-            <h2>Sobre mí</h2>
-            <p>Perfil técnico</p>
+            <h3>Mantenimiento Impresora</h3>
+            <p>Acceda al módulo de mantenimiento de impresoras.</p>
           </div>
-        </div>
+        </a>
 
-        <p class="texto-info">
-          Hola, soy <strong>Sergio Cardozo</strong>, técnico de soporte IT con experiencia
-          en mantenimiento de equipos, redes y asistencia informática para empresas y usuarios particulares.
-        </p>
-
-        <p class="texto-info">
-          Mi objetivo es ofrecer un servicio rápido, confiable y transparente.
-        </p>
-      </div>
-
-      <div class="panel-seccion" id="contacto">
-        <div class="panel-header">
+        <a href="mantenimiento_cpu.html" class="modulo-card">
+          <div class="modulo-icon">MC</div>
           <div>
-            <h2>Contacto</h2>
-            <p>Canales de comunicación</p>
+            <h3>Mantenimiento CPU</h3>
+            <p>Acceda al módulo de mantenimiento de equipos informáticos.</p>
           </div>
-        </div>
+        </a>
 
-        <div class="contacto-item">
-          <span>📧</span>
-          <div>
-            <small>Email</small>
-            <strong>sergio.cardozo@laplata.com.py</strong>
-          </div>
-        </div>
-
-        <div class="contacto-item">
-          <span>📱</span>
-          <div>
-            <small>WhatsApp</small>
-            <strong>+595 972 240 511</strong>
-          </div>
-        </div>
       </div>
     </section>
 
   </main>
 
-  <footer class="footer">
-    © 2025 Soporte IT - Sergio Cardozo
-  </footer>
-
   <script>
+    function cerrarSesionAdmin() {
+      localStorage.removeItem("soporteActivo");
+      localStorage.removeItem("soporteNombreActivo");
+      localStorage.removeItem("soporteTipoActivo");
+
+      window.location.href = "login_admin.html";
+    }
+
+    function obtenerTickets() {
+      return JSON.parse(localStorage.getItem("tickets")) || [];
+    }
+
+    function obtenerMovimientosBackup() {
+      return JSON.parse(localStorage.getItem("movimientosEquiposBackup")) || [];
+    }
+
+    function mostrarDatosSoporte() {
+      const soporteNombre = localStorage.getItem("soporteNombreActivo");
+      const soporteUsuario = localStorage.getItem("soporteActivo");
+
+      const nombreHeader = document.getElementById("nombreSoporteHeader");
+      const textoBienvenida = document.getElementById("textoBienvenidaSoporte");
+
+      const nombreVisible = soporteNombre || soporteUsuario || "Soporte IT";
+
+      if (nombreHeader) {
+        nombreHeader.textContent = nombreVisible;
+      }
+
+      if (textoBienvenida) {
+        textoBienvenida.textContent =
+          `Sesión iniciada como ${nombreVisible}. Desde este panel puede gestionar tickets, usuarios, historial operativo y movimientos de equipos backup.`;
+      }
+    }
+
+    function cargarMetricasInicio() {
+      const tickets = obtenerTickets();
+      const movimientosBackup = obtenerMovimientosBackup();
+
+      const ticketsActivos = tickets.filter(ticket =>
+        ticket.estado !== "Finalizado"
+      ).length;
+
+      const porConfirmar = tickets.filter(ticket =>
+        ticket.estado === "Pendiente de conformidad"
+      ).length;
+
+      const reabiertos = tickets.filter(ticket =>
+        ticket.estado === "Reabierto"
+      ).length;
+
+      const backupEnUso = movimientosBackup.filter(movimiento =>
+        movimiento.estado === "En uso" ||
+        movimiento.estado === "Preparado para envío" ||
+        movimiento.estado === "Retirado por logística" ||
+        movimiento.estado === "Entregado en destino"
+      ).length;
+
+      document.getElementById("metricaTicketsActivos").textContent = ticketsActivos;
+      document.getElementById("metricaPorConfirmar").textContent = porConfirmar;
+      document.getElementById("metricaReabiertos").textContent = reabiertos;
+      document.getElementById("metricaBackupUso").textContent = backupEnUso;
+    }
+
     const sidebar = document.getElementById("sidebar");
     const openBtn = document.getElementById("openBtn");
     const closeBtn = document.getElementById("closeBtn");
@@ -224,6 +269,10 @@
       };
     }
 
+    window.addEventListener("load", () => {
+      mostrarDatosSoporte();
+      cargarMetricasInicio();
+    });
   </script>
 
 </body>
