@@ -940,3 +940,181 @@ body {
     width: 100%;
   }
 }
+
+/* UBICACIÓN DEL USUARIO EN TOPBAR */
+
+.usuario-panel {
+  min-width: 0;
+  max-width: 560px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 7px 9px 7px 12px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.usuario-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 220px;
+}
+
+.usuario-label {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  line-height: 1.2;
+}
+
+#usuarioLogueado {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dependencia-topbar {
+  min-width: 145px;
+  max-width: 190px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dependencia-topbar span {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.dependencia-topbar strong {
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* COMPATIBILIDAD RESUMEN */
+
+.resumen-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 9px 10px;
+}
+
+.resumen-card span {
+  display: block;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.resumen-card strong {
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+/* DATOS DE CREACIÓN DE USUARIO */
+
+.bloque-creacion-usuario {
+  grid-column: 1 / -1;
+  background: #f8fafc;
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 4px;
+}
+
+.bloque-creacion-header {
+  margin-bottom: 14px;
+}
+
+.bloque-creacion-header h4 {
+  font-size: 15px;
+  font-weight: 900;
+  color: #1e3a8a;
+  margin-bottom: 4px;
+}
+
+.bloque-creacion-header p {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.form-grid-creacion-usuario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.detalle-datos-creacion {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.detalle-datos-creacion p {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.detalle-datos-creacion strong {
+  color: #0f172a;
+}
+
+/* RESPONSIVE EXTRA */
+
+@media (max-width: 1100px) {
+  .usuario-panel {
+    max-width: none;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dependencia-topbar {
+    min-width: 140px;
+  }
+}
+
+@media (max-width: 768px) {
+  .usuario-panel {
+    width: 100%;
+  }
+
+  .dependencia-topbar {
+    width: 100%;
+    max-width: none;
+    padding-left: 0;
+    padding-top: 8px;
+    margin-top: 4px;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .dependencia-topbar strong {
+    white-space: normal;
+  }
+
+  .form-grid-creacion-usuario {
+    grid-template-columns: 1fr;
+  }
+}

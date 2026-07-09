@@ -18,61 +18,72 @@
 <body>
 
   <!-- MODAL DETALLE TICKET -->
-  <div id="modal" class="modal">
-    <div class="modal-contenido">
-      <div class="modal-header">
-        <div>
-          <h3>Detalle del Ticket</h3>
-          <p>Información completa de la solicitud recibida</p>
-        </div>
-
-        <button type="button" class="btn-cerrar-modal" onclick="cerrarModal()">✖</button>
+<div id="modal" class="modal">
+  <div class="modal-contenido">
+    <div class="modal-header">
+      <div>
+        <h3>Detalle del Ticket</h3>
+        <p>Información completa de la solicitud recibida</p>
       </div>
 
-      <div class="detalle-ticket">
-        <div class="detalle-grid">
-          <p><strong>ID:</strong> <span id="detalleId"></span></p>
-          <p><strong>Solicitante:</strong> <span id="detalleUsuario"></span></p>
-          <p><strong>Tipo de dependencia:</strong> <span id="detalleTipoDependencia"></span></p>
-          <p><strong>Dependencia:</strong> <span id="detalleDependencia"></span></p>
-          <p><strong>Asistencia en:</strong> <span id="detalleAsistenciaEn"></span></p>
-          <p><strong>Tipo de asistencia:</strong> <span id="detalleTipoAsistencia"></span></p>
-          <p><strong id="detalleCodigoLabel">Código:</strong> <span id="detalleCodigoReferencia"></span></p>
-          <p><strong>Fecha:</strong> <span id="detalleFecha"></span></p>
-          <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
-        </div>
+      <button type="button" class="btn-cerrar-modal" onclick="cerrarModal()">✖</button>
+    </div>
 
-        <div class="detalle-bloque">
-          <label><strong>Descripción inicial</strong></label>
-          <div id="detalleDescripcion" class="detalle-texto"></div>
-        </div>
+    <div class="detalle-ticket">
+      <div class="detalle-grid">
+        <p><strong>ID:</strong> <span id="detalleId"></span></p>
+        <p><strong>Solicitante:</strong> <span id="detalleUsuario"></span></p>
+        <p><strong>Tipo de dependencia:</strong> <span id="detalleTipoDependencia"></span></p>
+        <p><strong>Dependencia:</strong> <span id="detalleDependencia"></span></p>
+        <p><strong>Asistencia en:</strong> <span id="detalleAsistenciaEn"></span></p>
+        <p><strong>Tipo de asistencia:</strong> <span id="detalleTipoAsistencia"></span></p>
+        <p><strong id="detalleCodigoLabel">Código:</strong> <span id="detalleCodigoReferencia"></span></p>
+        <p><strong>Fecha:</strong> <span id="detalleFecha"></span></p>
+        <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
+      </div>
 
-        <div class="detalle-bloque" id="bloqueComentarioUsuario" style="display:none;">
-          <label><strong>Comentario del usuario / No conforme</strong></label>
-          <div id="detalleComentarioUsuario" class="detalle-texto"></div>
-          <small id="detalleFechaNoConforme"></small>
-        </div>
+      <div id="bloqueDetalleCreacionUsuarioSoporte" class="detalle-bloque" style="display:none;">
+        <label><strong>Datos del usuario solicitado</strong></label>
 
-        <div class="detalle-bloque" id="bloqueHistorialNoConforme" style="display:none;">
-          <label><strong>Historial de no conformidad</strong></label>
-          <div id="detalleHistorialNoConforme" class="detalle-texto"></div>
-        </div>
-
-        <div class="detalle-bloque">
-          <label for="solucion"><strong>Observación de soporte</strong></label>
-          <textarea id="solucion" placeholder="Ej. Se realizó revisión del equipo, mantenimiento correspondiente y se verificó el funcionamiento."></textarea>
-          <small class="ayuda-soporte">
-            Al guardar una observación, el ticket pasará a pendiente de conformidad para que el usuario confirme la solución.
-          </small>
+        <div class="detalle-datos-creacion">
+          <p><strong>N° CI:</strong> <span id="detalleSoporteCiNuevoUsuario"></span></p>
+          <p><strong>Nombre y apellido:</strong> <span id="detalleSoporteNombreNuevoUsuario"></span></p>
+          <p><strong>Departamento:</strong> <span id="detalleSoporteDepartamentoNuevoUsuario"></span></p>
+          <p><strong>Cargo:</strong> <span id="detalleSoporteCargoNuevoUsuario"></span></p>
         </div>
       </div>
 
-      <div class="modal-acciones">
-        <button type="button" class="btn-guardar" onclick="guardarSolucion()">Guardar observación</button>
-        <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+      <div class="detalle-bloque">
+        <label><strong>Descripción inicial</strong></label>
+        <div id="detalleDescripcion" class="detalle-texto"></div>
+      </div>
+
+      <div class="detalle-bloque" id="bloqueComentarioUsuario" style="display:none;">
+        <label><strong>Comentario del usuario / No conforme</strong></label>
+        <div id="detalleComentarioUsuario" class="detalle-texto"></div>
+        <small id="detalleFechaNoConforme"></small>
+      </div>
+
+      <div class="detalle-bloque" id="bloqueHistorialNoConforme" style="display:none;">
+        <label><strong>Historial de no conformidad</strong></label>
+        <div id="detalleHistorialNoConforme" class="detalle-texto"></div>
+      </div>
+
+      <div class="detalle-bloque">
+        <label for="solucion"><strong>Observación de soporte</strong></label>
+        <textarea id="solucion" placeholder="Ej. Se realizó revisión del equipo, mantenimiento correspondiente y se verificó el funcionamiento."></textarea>
+        <small class="ayuda-soporte">
+          Al guardar una observación, el ticket pasará a pendiente de conformidad para que el usuario confirme la solución.
+        </small>
       </div>
     </div>
+
+    <div class="modal-acciones">
+      <button type="button" class="btn-guardar" onclick="guardarSolucion()">Guardar observación</button>
+      <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+    </div>
   </div>
+</div>
 
   <!-- SIDEBAR -->
   <aside id="sidebar" class="sidebar">
@@ -292,15 +303,15 @@
     }
 
     function obtenerSolicitanteVisible(ticket) {
-      const cedula = ticket.usuarioCreador || ticket.usuario || "-";
-      const nombre = ticket.usuarioCreadorNombre || obtenerNombreUsuario(cedula);
+  const cedula = ticket.usuarioCreador || ticket.usuario || "-";
+  const nombre = ticket.usuarioCreadorNombre || obtenerNombreUsuario(cedula);
 
-      if (nombre && nombre !== cedula) {
-        return `${nombre} (${cedula})`;
-      }
+  if (nombre && nombre !== cedula) {
+    return `${nombre} (${cedula})`;
+  }
 
-      return cedula;
-    }
+  return cedula;
+}
 
     function obtenerTipoDependenciaTicket(ticket) {
       if (ticket.tipoDependencia) return ticket.tipoDependencia;
@@ -474,106 +485,140 @@
     }
 
     function abrirModal(id) {
-      ticketSeleccionado = id;
+  ticketSeleccionado = id;
 
-      const tickets = obtenerTickets();
-      const ticket = tickets.find(t => Number(t.id) === Number(id));
+  const tickets = obtenerTickets();
+  const ticket = tickets.find(t => Number(t.id) === Number(id));
 
-      if (!ticket) return;
+  if (!ticket) return;
 
-      const solicitante = obtenerSolicitanteVisible(ticket);
-      const tipoDependencia = obtenerTipoDependenciaTicket(ticket);
-      const dependenciaVisible = obtenerDependenciaVisibleTicket(ticket);
-      const asistenciaEn = obtenerAsistenciaEn(ticket);
-      const tipoAsistencia = obtenerTipoAsistencia(ticket);
-      const tipoCodigoReferencia = obtenerTipoCodigoReferencia(ticket);
-      const codigoReferencia = obtenerCodigoReferencia(ticket);
+  const solicitante = obtenerSolicitanteVisible(ticket);
+  const tipoDependencia = obtenerTipoDependenciaTicket(ticket);
+  const dependenciaVisible = obtenerDependenciaVisibleTicket(ticket);
+  const asistenciaEn = obtenerAsistenciaEn(ticket);
+  const tipoAsistencia = obtenerTipoAsistencia(ticket);
+  const tipoCodigoReferencia = obtenerTipoCodigoReferencia(ticket);
+  const codigoReferencia = obtenerCodigoReferencia(ticket);
 
-      document.getElementById("detalleId").textContent = ticket.id || "-";
-      document.getElementById("detalleUsuario").textContent = solicitante;
-      document.getElementById("detalleTipoDependencia").textContent = tipoDependencia;
-      document.getElementById("detalleDependencia").textContent = dependenciaVisible;
-      document.getElementById("detalleAsistenciaEn").textContent = asistenciaEn;
-      document.getElementById("detalleTipoAsistencia").textContent = tipoAsistencia;
-      document.getElementById("detalleCodigoLabel").textContent = `${tipoCodigoReferencia}:`;
-      document.getElementById("detalleCodigoReferencia").textContent = codigoReferencia;
-      document.getElementById("detalleFecha").textContent = ticket.fecha || "-";
-      document.getElementById("detalleEstado").innerHTML = badgeEstadoTexto(ticket.estado);
-      document.getElementById("detalleDescripcion").textContent = ticket.descripcion || "-";
+  document.getElementById("detalleId").textContent = ticket.id || "-";
+  document.getElementById("detalleUsuario").textContent = solicitante;
+  document.getElementById("detalleTipoDependencia").textContent = tipoDependencia;
+  document.getElementById("detalleDependencia").textContent = dependenciaVisible;
+  document.getElementById("detalleAsistenciaEn").textContent = asistenciaEn;
+  document.getElementById("detalleTipoAsistencia").textContent = tipoAsistencia;
+  document.getElementById("detalleCodigoLabel").textContent = `${tipoCodigoReferencia}:`;
+  document.getElementById("detalleCodigoReferencia").textContent = codigoReferencia;
+  document.getElementById("detalleFecha").textContent = ticket.fecha || "-";
+  document.getElementById("detalleEstado").innerHTML = badgeEstadoTexto(ticket.estado);
+  document.getElementById("detalleDescripcion").textContent = ticket.descripcion || "-";
 
-      const bloqueComentarioUsuario = document.getElementById("bloqueComentarioUsuario");
-      const detalleComentarioUsuario = document.getElementById("detalleComentarioUsuario");
-      const detalleFechaNoConforme = document.getElementById("detalleFechaNoConforme");
+  const bloqueDetalleCreacionUsuarioSoporte = document.getElementById("bloqueDetalleCreacionUsuarioSoporte");
+  const detalleSoporteCiNuevoUsuario = document.getElementById("detalleSoporteCiNuevoUsuario");
+  const detalleSoporteNombreNuevoUsuario = document.getElementById("detalleSoporteNombreNuevoUsuario");
+  const detalleSoporteDepartamentoNuevoUsuario = document.getElementById("detalleSoporteDepartamentoNuevoUsuario");
+  const detalleSoporteCargoNuevoUsuario = document.getElementById("detalleSoporteCargoNuevoUsuario");
 
-      if (ticket.comentarioUsuario && ticket.comentarioUsuario.trim() !== "") {
-        bloqueComentarioUsuario.style.display = "block";
-        detalleComentarioUsuario.textContent = ticket.comentarioUsuario;
+  if (ticket.datosCreacionUsuario) {
+    bloqueDetalleCreacionUsuarioSoporte.style.display = "block";
 
-        if (ticket.fechaNoConforme) {
-          detalleFechaNoConforme.textContent = "Fecha: " + ticket.fechaNoConforme;
-        } else {
-          detalleFechaNoConforme.textContent = "";
-        }
-      } else {
-        bloqueComentarioUsuario.style.display = "none";
-        detalleComentarioUsuario.textContent = "";
-        detalleFechaNoConforme.textContent = "";
-      }
+    detalleSoporteCiNuevoUsuario.textContent = ticket.datosCreacionUsuario.ci || "-";
+    detalleSoporteNombreNuevoUsuario.textContent = ticket.datosCreacionUsuario.nombreApellido || "-";
+    detalleSoporteDepartamentoNuevoUsuario.textContent = ticket.datosCreacionUsuario.departamento || "-";
+    detalleSoporteCargoNuevoUsuario.textContent = ticket.datosCreacionUsuario.cargo || "-";
+  } else {
+    bloqueDetalleCreacionUsuarioSoporte.style.display = "none";
 
-      const bloqueHistorialNoConforme = document.getElementById("bloqueHistorialNoConforme");
-      const detalleHistorialNoConforme = document.getElementById("detalleHistorialNoConforme");
+    detalleSoporteCiNuevoUsuario.textContent = "";
+    detalleSoporteNombreNuevoUsuario.textContent = "";
+    detalleSoporteDepartamentoNuevoUsuario.textContent = "";
+    detalleSoporteCargoNuevoUsuario.textContent = "";
+  }
 
-      if (
-        Array.isArray(ticket.comentariosNoConforme) &&
-        ticket.comentariosNoConforme.length > 0
-      ) {
-        bloqueHistorialNoConforme.style.display = "block";
+  const bloqueComentarioUsuario = document.getElementById("bloqueComentarioUsuario");
+  const detalleComentarioUsuario = document.getElementById("detalleComentarioUsuario");
+  const detalleFechaNoConforme = document.getElementById("detalleFechaNoConforme");
 
-        detalleHistorialNoConforme.innerHTML = ticket.comentariosNoConforme.map((item, index) => {
-          return `
-            <div class="item-no-conforme">
-              <strong>No conforme ${index + 1}</strong>
-              <span>${escaparHTML(item.comentario || "-")}</span>
-              <small>${escaparHTML(item.fecha || "")}</small>
-            </div>
-          `;
-        }).join("");
-      } else {
-        bloqueHistorialNoConforme.style.display = "none";
-        detalleHistorialNoConforme.innerHTML = "";
-      }
+  if (ticket.comentarioUsuario && ticket.comentarioUsuario.trim() !== "") {
+    bloqueComentarioUsuario.style.display = "block";
+    detalleComentarioUsuario.textContent = ticket.comentarioUsuario;
 
-      document.getElementById("solucion").value = ticket.respuesta || "";
-
-      document.getElementById("modal").classList.add("activo");
+    if (ticket.fechaNoConforme) {
+      detalleFechaNoConforme.textContent = "Fecha: " + ticket.fechaNoConforme;
+    } else {
+      detalleFechaNoConforme.textContent = "";
     }
+  } else {
+    bloqueComentarioUsuario.style.display = "none";
+    detalleComentarioUsuario.textContent = "";
+    detalleFechaNoConforme.textContent = "";
+  }
+
+  const bloqueHistorialNoConforme = document.getElementById("bloqueHistorialNoConforme");
+  const detalleHistorialNoConforme = document.getElementById("detalleHistorialNoConforme");
+
+  if (Array.isArray(ticket.comentariosNoConforme) && ticket.comentariosNoConforme.length > 0) {
+    bloqueHistorialNoConforme.style.display = "block";
+
+    detalleHistorialNoConforme.innerHTML = ticket.comentariosNoConforme.map((item, index) => {
+      return `
+        <div class="item-no-conforme">
+          <strong>No conforme ${index + 1}</strong>
+          <span>${escaparHTML(item.comentario || "-")}</span>
+          <small>${escaparHTML(item.fecha || "")}</small>
+        </div>
+      `;
+    }).join("");
+  } else {
+    bloqueHistorialNoConforme.style.display = "none";
+    detalleHistorialNoConforme.innerHTML = "";
+  }
+
+  document.getElementById("solucion").value = ticket.respuesta || "";
+
+  document.getElementById("modal").classList.add("activo");
+}
 
     function cerrarModal() {
-      document.getElementById("modal").classList.remove("activo");
+  document.getElementById("modal").classList.remove("activo");
 
-      document.getElementById("detalleId").textContent = "";
-      document.getElementById("detalleUsuario").textContent = "";
-      document.getElementById("detalleTipoDependencia").textContent = "";
-      document.getElementById("detalleDependencia").textContent = "";
-      document.getElementById("detalleAsistenciaEn").textContent = "";
-      document.getElementById("detalleTipoAsistencia").textContent = "";
-      document.getElementById("detalleCodigoLabel").textContent = "Código:";
-      document.getElementById("detalleCodigoReferencia").textContent = "";
-      document.getElementById("detalleFecha").textContent = "";
-      document.getElementById("detalleEstado").innerHTML = "";
-      document.getElementById("detalleDescripcion").textContent = "";
+  document.getElementById("detalleId").textContent = "";
+  document.getElementById("detalleUsuario").textContent = "";
+  document.getElementById("detalleTipoDependencia").textContent = "";
+  document.getElementById("detalleDependencia").textContent = "";
+  document.getElementById("detalleAsistenciaEn").textContent = "";
+  document.getElementById("detalleTipoAsistencia").textContent = "";
+  document.getElementById("detalleCodigoLabel").textContent = "Código:";
+  document.getElementById("detalleCodigoReferencia").textContent = "";
+  document.getElementById("detalleFecha").textContent = "";
+  document.getElementById("detalleEstado").innerHTML = "";
+  document.getElementById("detalleDescripcion").textContent = "";
 
-      document.getElementById("bloqueComentarioUsuario").style.display = "none";
-      document.getElementById("detalleComentarioUsuario").textContent = "";
-      document.getElementById("detalleFechaNoConforme").textContent = "";
+  const bloqueDetalleCreacionUsuarioSoporte = document.getElementById("bloqueDetalleCreacionUsuarioSoporte");
+  const detalleSoporteCiNuevoUsuario = document.getElementById("detalleSoporteCiNuevoUsuario");
+  const detalleSoporteNombreNuevoUsuario = document.getElementById("detalleSoporteNombreNuevoUsuario");
+  const detalleSoporteDepartamentoNuevoUsuario = document.getElementById("detalleSoporteDepartamentoNuevoUsuario");
+  const detalleSoporteCargoNuevoUsuario = document.getElementById("detalleSoporteCargoNuevoUsuario");
 
-      document.getElementById("bloqueHistorialNoConforme").style.display = "none";
-      document.getElementById("detalleHistorialNoConforme").innerHTML = "";
+  if (bloqueDetalleCreacionUsuarioSoporte) {
+    bloqueDetalleCreacionUsuarioSoporte.style.display = "none";
+  }
 
-      document.getElementById("solucion").value = "";
+  if (detalleSoporteCiNuevoUsuario) detalleSoporteCiNuevoUsuario.textContent = "";
+  if (detalleSoporteNombreNuevoUsuario) detalleSoporteNombreNuevoUsuario.textContent = "";
+  if (detalleSoporteDepartamentoNuevoUsuario) detalleSoporteDepartamentoNuevoUsuario.textContent = "";
+  if (detalleSoporteCargoNuevoUsuario) detalleSoporteCargoNuevoUsuario.textContent = "";
 
-      ticketSeleccionado = null;
-    }
+  document.getElementById("bloqueComentarioUsuario").style.display = "none";
+  document.getElementById("detalleComentarioUsuario").textContent = "";
+  document.getElementById("detalleFechaNoConforme").textContent = "";
+
+  document.getElementById("bloqueHistorialNoConforme").style.display = "none";
+  document.getElementById("detalleHistorialNoConforme").innerHTML = "";
+
+  document.getElementById("solucion").value = "";
+
+  ticketSeleccionado = null;
+}
 
     function guardarSolucion() {
       const solucion = document.getElementById("solucion").value.trim();
