@@ -379,11 +379,25 @@ function cargarTiposAsistencia() {
 function requiereCodigoBienUso(asistenciaEn, tipoAsistencia) {
   return (
     asistenciaEn === "Reparación de equipo informático" &&
-    tipoAsistencia === "Equipo bien de uso"
+    (
+      tipoAsistencia === "Equipo bien de uso" ||
+      tipoAsistencia === "Equipo a la venta" ||
+      tipoAsistencia === "Equipo empeñado o retirado"
+    )
   );
 }
 
 function obtenerTextoCodigoReferencia(tipoAsistencia) {
+  if (
+    tipoAsistencia === "Equipo a la venta" ||
+    tipoAsistencia === "Equipo empeñado o retirado"
+  ) {
+    return {
+      label: "Código del artículo",
+      placeholder: "Ej. código del artículo"
+    };
+  }
+
   if (tipoAsistencia === "Equipo bien de uso") {
     return {
       label: "Código de bien de uso",
@@ -405,11 +419,11 @@ function controlarBienUso() {
   const input = document.getElementById("bienUso");
   const label = document.getElementById("labelCodigoReferencia");
 
-  const textoCodigo = obtenerTextoCodigoReferencia(tipoAsistencia);
-
   if (!bloque || !input || !label) {
     return;
   }
+
+  const textoCodigo = obtenerTextoCodigoReferencia(tipoAsistencia);
 
   if (requiereCodigoBienUso(asistenciaEn, tipoAsistencia)) {
     bloque.style.display = "flex";
@@ -420,7 +434,7 @@ function controlarBienUso() {
   }
 
   bloque.style.display = "none";
-  label.textContent = "Código de bien de uso";
+  label.textContent = "Código";
   input.value = "";
   input.disabled = true;
   input.placeholder = "No aplica para este tipo de asistencia";
@@ -625,20 +639,23 @@ function limpiarFormularioTicket() {
   document.getElementById("tipoAsistencia").innerHTML = `<option value="">Seleccione primero asistencia en</option>`;
 
   const bienUso = document.getElementById("bienUso");
-const bloqueCodigoReferencia = document.getElementById("bloqueCodigoReferencia");
+  const bloqueCodigoReferencia = document.getElementById("bloqueCodigoReferencia");
 
-bienUso.value = "";
-bienUso.disabled = true;
-bienUso.placeholder = "No aplica para este tipo de asistencia";
+  if (bienUso) {
+    bienUso.value = "";
+    bienUso.disabled = true;
+    bienUso.placeholder = "No aplica para este tipo de asistencia";
+  }
 
-if (bloqueCodigoReferencia) {
-  bloqueCodigoReferencia.style.display = "none";
-}
+  if (bloqueCodigoReferencia) {
+    bloqueCodigoReferencia.style.display = "none";
+  }
 
-const labelCodigo = document.getElementById("labelCodigoReferencia");
-if (labelCodigo) {
-  labelCodigo.textContent = "Código de bien de uso";
-}
+  const labelCodigo = document.getElementById("labelCodigoReferencia");
+
+  if (labelCodigo) {
+    labelCodigo.textContent = "Código";
+  }
 
   document.getElementById("descripcion").value = "";
 

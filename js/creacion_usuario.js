@@ -150,6 +150,10 @@ function cancelarEdicion() {
   limpiarFormulario();
 }
 
+function usuarioDebeCambiarPassword(tipoUsuario) {
+  return tipoUsuario === "Usuario";
+}
+
 function guardarUsuario() {
   const usuarioEditandoId = document.getElementById("usuarioEditandoId").value;
   const cedula = document.getElementById("cedula").value.trim();
@@ -182,6 +186,11 @@ function guardarUsuario() {
   if (usuarioEditandoId) {
     usuarios = usuarios.map(usuario => {
       if (Number(usuario.id) === Number(usuarioEditandoId)) {
+        const passwordAnterior = usuario.password || "";
+        const tipoUsuarioAnterior = usuario.tipoUsuario || "";
+        const cambioPassword = String(passwordAnterior) !== String(password);
+        const cambioAUsuarioNormal = tipoUsuarioAnterior !== "Usuario" && tipoUsuario === "Usuario";
+
         usuario.cedula = cedula;
         usuario.nombre = nombre;
         usuario.tipoDependencia = tipoDependencia;
@@ -192,6 +201,25 @@ function guardarUsuario() {
         usuario.password = password;
         usuario.estado = estado;
         usuario.fechaModificacion = fechaActual.toLocaleString("es-PY");
+
+        /*
+          Si es Usuario normal y Soporte modifica/asigna una contraseña,
+          debe cambiarla en el próximo ingreso.
+        */
+        if (tipoUsuario === "Usuario" && (cambioPassword || cambioAUsuarioNormal)) {
+          usuario.passwordTemporal = true;
+          usuario.requiereCambioPassword = true;
+          usuario.fechaPasswordTemporal = fechaActual.toLocaleString("es-PY");
+        }
+
+        /*
+          Si es Soporte IT, no se obliga al cambio de contraseña inicial
+          desde el login de usuarios normales.
+        */
+        if (tipoUsuario === "Soporte IT") {
+          usuario.passwordTemporal = false;
+          usuario.requiereCambioPassword = false;
+        }
       }
 
       return usuario;
@@ -215,6 +243,18 @@ function guardarUsuario() {
     oficina: tipoDependencia === "Oficina Central" ? dependencia : "",
     tipoUsuario,
     password,
+
+    /*
+      NUEVO:
+      Los usuarios normales creados por Soporte IT deben cambiar
+      la contraseña inicial en el primer ingreso.
+    */
+    passwordTemporal: usuarioDebeCambiarPassword(tipoUsuario),
+    requiereCambioPassword: usuarioDebeCambiarPassword(tipoUsuario),
+    fechaPasswordTemporal: usuarioDebeCambiarPassword(tipoUsuario)
+      ? fechaActual.toLocaleString("es-PY")
+      : "",
+
     estado,
     fechaCreacion: fechaActual.toLocaleString("es-PY"),
     fechaModificacion: ""
@@ -224,7 +264,11 @@ function guardarUsuario() {
   limpiarFormulario();
   cargarUsuarios();
 
-  alert("Usuario creado correctamente.");
+  if (tipoUsuario === "Usuario") {
+    alert("Usuario creado correctamente. Deberá cambiar la contraseña en el primer ingreso.");
+  } else {
+    alert("Usuario creado correctamente.");
+  }
 }
 
 function coincideBusqueda(usuario, busqueda) {
@@ -265,6 +309,23 @@ function badgeTipo(tipoUsuario) {
   }
 
   return `<span class="badge">${escaparHTML(tipoUsuario || "-")}</span>`;
+}
+
+function badgePassword(usuario) {
+  if (usuario.tipoUsuario !== "Usuario") {
+    return `<span class="badge">No aplica</span>`;
+  }
+
+  if (
+    usuario.requiereCambioPassword === true ||
+    usuario.requiereCambioPassword === "true" ||
+    usuario.passwordTemporal === true ||
+    usuario.passwordTemporal === "true"
+  ) {
+    return `<span class="badge badge-inactivo">Cambio pendiente</span>`;
+  }
+
+  return `<span class="badge badge-activo">Actualizada</span>`;
 }
 
 function cargarUsuarios() {
@@ -424,11 +485,10 @@ window.addEventListener("load", () => {
   cargarUsuarios();
 });
 
+function cerrarSesionAdmin() {
+  localStorage.removeItem("soporteActivo");
+  localStorage.removeItem("soporteNombreActivo");
+  localStorage.removeItem("soporteTipoActivo");
 
-  function cerrarSesionAdmin() {
-    localStorage.removeItem("soporteActivo");
-    localStorage.removeItem("soporteNombreActivo");
-    localStorage.removeItem("soporteTipoActivo");
-
-    window.location.href = "login_admin.html";
-  }
+  window.location.href = "login_admin.html";
+}

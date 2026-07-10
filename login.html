@@ -3,50 +3,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>La Plata Portal de Tickets - Login</title>
+  <title>La Plata Portal de tickets - Login</title>
   <link rel="stylesheet" href="css/login.css">
 </head>
 <body>
 
-  <main class="login-page">
+  <main class="login-wrapper">
+
     <section class="login-card">
 
       <div class="login-brand">
         <div class="logo-box">LP</div>
+
         <div>
-          <h1>La Plata Portal de Tickets</h1>
-          <p>Acceso al portal de solicitudes</p>
+          <h1>La Plata Portal de tickets</h1>
+          <p>Acceso de usuarios</p>
         </div>
       </div>
 
-      <div class="login-header">
-        <h2>Iniciar sesión</h2>
-        <p>Ingrese su usuario y contraseña para continuar.</p>
-      </div>
-
-      <div class="form-login">
-        <div class="form-grupo">
-          <label for="usuario">Usuario / Cédula</label>
-          <input type="text" id="usuario" placeholder="Ingrese su usuario o cédula">
+      <!-- BLOQUE LOGIN NORMAL -->
+      <div id="bloqueLogin" class="bloque-login">
+        <div class="login-header">
+          <h2>Iniciar sesión</h2>
+          <p>Ingrese con su usuario y contraseña asignada.</p>
         </div>
 
-        <div class="form-grupo">
-          <label for="password">Contraseña</label>
-          <input type="password" id="password" placeholder="Ingrese su contraseña">
+        <form onsubmit="iniciarSesion(event)">
+          <div class="form-grupo">
+            <label for="usuario">Usuario / Cédula</label>
+            <input 
+              type="text" 
+              id="usuario" 
+              placeholder="Ingrese su usuario o cédula"
+              autocomplete="username">
+          </div>
+
+          <div class="form-grupo">
+            <label for="password">Contraseña</label>
+            <input 
+              type="password" 
+              id="password" 
+              placeholder="Ingrese su contraseña"
+              autocomplete="current-password">
+          </div>
+
+          <button type="submit" class="btn-login">
+            Ingresar
+          </button>
+        </form>
+
+        <div class="login-footer">
+          <p>Si no cuenta con acceso, solicítelo a Soporte IT.</p>
         </div>
 
-        <button type="button" class="btn-login" onclick="iniciarSesion()">
-          Ingresar
-        </button>
-
-        <p id="mensajeError" class="mensaje-error"></p>
+        <div class="login-admin-link">
+          <button type="button" onclick="window.location.href='login_admin.html'">
+            Acceso Soporte IT
+          </button>
+        </div>
       </div>
 
-      <div class="login-ayuda">
-        <p>Si no tiene usuario, solicite la creación a Soporte IT.</p>
+      <!-- BLOQUE CAMBIO DE CONTRASEÑA INICIAL -->
+      <div id="bloqueCambioPassword" class="bloque-cambio-password" style="display:none;">
+        <div class="login-header">
+          <h2>Cambiar contraseña inicial</h2>
+          <p>
+            Por seguridad, debe cambiar la contraseña temporal antes de ingresar al portal.
+          </p>
+        </div>
+
+        <div class="aviso-password-temporal">
+          <strong>Primer ingreso detectado</strong>
+          <span>
+            Solo se modificará la contraseña. El usuario/cédula no puede cambiarse.
+          </span>
+        </div>
+
+        <form onsubmit="guardarNuevaPassword(event)">
+          <div class="form-grupo">
+            <label for="usuarioCambio">Usuario / Cédula</label>
+            <input 
+              type="text" 
+              id="usuarioCambio" 
+              readonly>
+          </div>
+
+          <div class="form-grupo">
+            <label for="nuevaPassword">Nueva contraseña</label>
+            <input 
+              type="password" 
+              id="nuevaPassword" 
+              placeholder="Ingrese una nueva contraseña"
+              autocomplete="new-password">
+          </div>
+
+          <div class="form-grupo">
+            <label for="confirmarPassword">Confirmar nueva contraseña</label>
+            <input 
+              type="password" 
+              id="confirmarPassword" 
+              placeholder="Repita la nueva contraseña"
+              autocomplete="new-password">
+          </div>
+
+          <button type="submit" class="btn-login">
+            Guardar nueva contraseña
+          </button>
+
+          <button 
+            type="button" 
+            class="btn-cancelar-cambio"
+            onclick="cancelarCambioPassword()">
+            Cancelar
+          </button>
+        </form>
       </div>
 
     </section>
+
   </main>
 
   <script src="js/auth.js"></script>

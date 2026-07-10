@@ -6,6 +6,10 @@ function guardarBienesUso(bienes) {
   localStorage.setItem("bienesUsoRegistrados", JSON.stringify(bienes));
 }
 
+function obtenerUsuariosSistema() {
+  return JSON.parse(localStorage.getItem("usuariosSistema")) || [];
+}
+
 function escaparHTML(valor) {
   if (valor === null || valor === undefined) return "";
 
@@ -49,64 +53,133 @@ function cerrarSesion() {
   window.location.href = "login.html";
 }
 
-function mostrarUsuario() {
-  const usuario = localStorage.getItem("usuarioActivo");
-  const usuarioLogueado = document.getElementById("usuarioLogueado");
-
-  if (usuarioLogueado) {
-    usuarioLogueado.textContent = usuario || "Usuario";
-  }
-}
-
-function obtenerDependenciaUsuarioActivo() {
-  let tipoDependencia = localStorage.getItem("tipoDependenciaActivo");
-  let dependencia = localStorage.getItem("dependenciaActivo");
-
-  if (tipoDependencia && dependencia) {
-    return {
-      tipoDependencia,
-      dependencia
-    };
-  }
-
+function obtenerUsuarioActivoActual() {
   const usuarioActivo = localStorage.getItem("usuarioActivo");
-  const usuarios = JSON.parse(localStorage.getItem("usuariosSistema")) || [];
+  const usuarios = obtenerUsuariosSistema();
 
   const usuarioEncontrado = usuarios.find(usuario =>
     String(usuario.cedula).toLowerCase() === String(usuarioActivo).toLowerCase()
   );
 
-  if (!usuarioEncontrado) {
+  if (usuarioEncontrado) {
+    const tipoDependencia = usuarioEncontrado.tipoDependencia || "Sucursal";
+
+    const dependencia =
+      usuarioEncontrado.dependencia ||
+      usuarioEncontrado.sucursal ||
+      usuarioEncontrado.oficina ||
+      "";
+
+    localStorage.setItem("nombreActivo", usuarioEncontrado.nombre || "");
+    localStorage.setItem("tipoDependenciaActivo", tipoDependencia);
+    localStorage.setItem("dependenciaActivo", dependencia);
+
+    if (tipoDependencia === "Oficina Central") {
+      localStorage.setItem("sucursalActivo", `Oficina Central - ${dependencia}`);
+    } else {
+      localStorage.setItem("sucursalActivo", dependencia);
+    }
+
     return {
-      tipoDependencia: "",
-      dependencia: ""
+      cedula: usuarioEncontrado.cedula || usuarioActivo,
+      nombre: usuarioEncontrado.nombre || "",
+      tipoDependencia,
+      dependencia
     };
   }
 
-  tipoDependencia = usuarioEncontrado.tipoDependencia || "Sucursal";
-  dependencia = usuarioEncontrado.dependencia || usuarioEncontrado.sucursal || usuarioEncontrado.oficina || "";
+  return {
+    cedula: usuarioActivo,
+    nombre: localStorage.getItem("nombreActivo") || "",
+    tipoDependencia: localStorage.getItem("tipoDependenciaActivo") || "Sucursal",
+    dependencia:
+      localStorage.getItem("dependenciaActivo") ||
+      localStorage.getItem("sucursalActivo") ||
+      ""
+  };
+}
 
-  localStorage.setItem("tipoDependenciaActivo", tipoDependencia);
-  localStorage.setItem("dependenciaActivo", dependencia);
+function mostrarUsuario() {
+  const usuarioActual = obtenerUsuarioActivoActual();
+  const usuarioLogueado = document.getElementById("usuarioLogueado");
 
-  if (tipoDependencia === "Oficina Central") {
-    localStorage.setItem("sucursalActivo", `Oficina Central - ${dependencia}`);
-  } else {
-    localStorage.setItem("sucursalActivo", dependencia);
+  if (!usuarioLogueado) {
+    return;
   }
 
+  if (usuarioActual.nombre) {
+    usuarioLogueado.textContent = `${usuarioActual.nombre} (${usuarioActual.cedula})`;
+  } else {
+    usuarioLogueado.textContent = usuarioActual.cedula || "Usuario";
+  }
+}
+
+function obtenerDependenciaUsuarioActivo() {
+  const usuarioActual = obtenerUsuarioActivoActual();
+
   return {
-    tipoDependencia,
-    dependencia
+    tipoDependencia: usuarioActual.tipoDependencia || "Sucursal",
+    dependencia: usuarioActual.dependencia || ""
   };
 }
 
 function obtenerDependenciaVisible(tipoDependencia, dependencia) {
+  if (!dependencia) {
+    return "";
+  }
+
   if (tipoDependencia === "Oficina Central") {
+    const texto = String(dependencia);
+
+    if (texto.toLowerCase().startsWith("oficina central")) {
+      return texto;
+    }
+
     return `Oficina Central - ${dependencia}`;
   }
 
   return dependencia;
+}
+
+function mostrarDependenciaUsuario() {
+  const datos = obtenerDependenciaUsuarioActivo();
+
+  const tipoDependencia = datos.tipoDependencia || "";
+  const dependencia = datos.dependencia || "";
+  const dependenciaVisible = obtenerDependenciaVisible(tipoDependencia, dependencia);
+
+  const tipoHeader = document.getElementById("tipoDependenciaUsuarioHeader");
+  const dependenciaHeader = document.getElementById("dependenciaUsuarioHeader");
+
+  if (tipoHeader) {
+    if (tipoDependencia === "Oficina Central") {
+      tipoHeader.textContent = "Oficina asignada";
+    } else {
+      tipoHeader.textContent = "Sucursal asignada";
+    }
+  }
+
+  if (dependenciaHeader) {
+    dependenciaHeader.textContent = dependenciaVisible || "Sin asignar";
+  }
+
+  /*
+    Compatibilidad:
+    Si alguna versión anterior todavía tiene estos campos en el formulario,
+    también se completan. Si ya no existen, no genera error.
+  */
+  const label = document.getElementById("labelDependenciaRegistro");
+  const input = document.getElementById("dependenciaRegistro");
+
+  if (label && input) {
+    if (tipoDependencia === "Oficina Central") {
+      label.textContent = "Oficina asignada";
+    } else {
+      label.textContent = "Sucursal asignada";
+    }
+
+    input.value = dependenciaVisible || "";
+  }
 }
 
 function obtenerClaveDependencia(tipoDependencia, dependencia, dependenciaVisible) {
@@ -161,22 +234,6 @@ function obtenerClaveDependenciaBien(bien) {
   );
 }
 
-function mostrarDependenciaUsuario() {
-  const datos = obtenerDependenciaUsuarioActivo();
-  const label = document.getElementById("labelDependenciaRegistro");
-  const input = document.getElementById("dependenciaRegistro");
-
-  if (!label || !input) return;
-
-  if (datos.tipoDependencia === "Oficina Central") {
-    label.textContent = "Oficina asignada";
-  } else {
-    label.textContent = "Sucursal asignada";
-  }
-
-  input.value = obtenerDependenciaVisible(datos.tipoDependencia, datos.dependencia);
-}
-
 function limpiarFormulario() {
   document.getElementById("codigoBienUso").value = "";
   document.getElementById("tipoEquipo").value = "";
@@ -185,7 +242,7 @@ function limpiarFormulario() {
 }
 
 function guardarBienUso() {
-  const usuario = localStorage.getItem("usuarioActivo");
+  const usuarioActual = obtenerUsuarioActivoActual();
   const datosDependencia = obtenerDependenciaUsuarioActivo();
 
   const tipoDependencia = datosDependencia.tipoDependencia;
@@ -203,8 +260,18 @@ function guardarBienUso() {
     return;
   }
 
-  if (!codigoBienUso || !tipoEquipo || !descripcionEquipo) {
-    alert("Completa el código de bien de uso, tipo de equipo y descripción.");
+  if (!codigoBienUso) {
+    alert("Debe ingresar el código de bien de uso.");
+    return;
+  }
+
+  if (!tipoEquipo) {
+    alert("Debe seleccionar el tipo de equipo.");
+    return;
+  }
+
+  if (!descripcionEquipo) {
+    alert("Debe ingresar la descripción del equipo.");
     return;
   }
 
@@ -232,13 +299,14 @@ function guardarBienUso() {
       El usuario queda solo como referencia de quién realizó el registro.
       El bien NO pertenece al usuario.
     */
-    usuarioRegistro: usuario,
+    usuarioRegistro: usuarioActual.cedula,
+    usuarioRegistroNombre: usuarioActual.nombre,
 
     /*
       Se conserva usuario por compatibilidad con datos anteriores,
       pero ya no se usa para filtrar los bienes.
     */
-    usuario,
+    usuario: usuarioActual.cedula,
 
     /*
       Estos campos son los que determinan a qué sucursal/dependencia pertenece el bien.
@@ -320,7 +388,7 @@ function obtenerBienesDeDependenciaActual() {
 
 function cargarBienesUso() {
   const contenedor = document.getElementById("listaBienesUso");
-  const busqueda = (document.getElementById("busquedaBienUso")?.value || "").trim().toLowerCase();
+  const busqueda = normalizarTexto(document.getElementById("busquedaBienUso")?.value || "");
 
   if (!contenedor) return;
 
@@ -330,14 +398,14 @@ function cargarBienesUso() {
 
   if (busqueda) {
     bienesDependencia = bienesDependencia.filter(bien => {
-      const texto = `
+      const texto = normalizarTexto(`
         ${bien.codigoBienUso || ""}
         ${bien.tipoEquipo || ""}
         ${bien.descripcionEquipo || ""}
         ${bien.dependenciaVisible || ""}
         ${bien.sucursal || ""}
         ${bien.observacion || ""}
-      `.toLowerCase();
+      `);
 
       return texto.includes(busqueda);
     });
@@ -356,6 +424,10 @@ function cargarBienesUso() {
   contenedor.innerHTML = "";
 
   bienesDependencia.forEach(bien => {
+    const registradoPor = bien.usuarioRegistroNombre
+      ? `${bien.usuarioRegistroNombre} (${bien.usuarioRegistro || "-"})`
+      : bien.usuarioRegistro || bien.usuario || "-";
+
     contenedor.innerHTML += `
       <div class="bien-card">
         <h4>${escaparHTML(bien.codigoBienUso)}</h4>
@@ -375,14 +447,29 @@ function cargarBienesUso() {
             <span>Fecha</span>
             ${escaparHTML(bien.fechaRegistro || "-")}
           </p>
+
+          <p>
+            <span>Registrado por</span>
+            ${escaparHTML(registradoPor)}
+          </p>
+
+          <p>
+            <span>Dependencia</span>
+            ${escaparHTML(bien.dependenciaVisible || bien.sucursal || "-")}
+          </p>
+
+          <p>
+            <span>Observación</span>
+            ${escaparHTML(bien.observacion || "Sin observación")}
+          </p>
         </div>
       </div>
     `;
   });
 }
 
-window.onload = () => {
+window.addEventListener("load", () => {
   mostrarUsuario();
   mostrarDependenciaUsuario();
   cargarBienesUso();
-};
+});
