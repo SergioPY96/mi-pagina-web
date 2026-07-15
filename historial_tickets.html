@@ -2,8 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Historial de Tickets - Soporte IT</title>
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+  <title>La Plata Soporte IT - Historial de Tickets</title>
 
   <link rel="stylesheet" href="css/panel_soporte.css">
   <link rel="stylesheet" href="css/historial_tickets.css">
@@ -17,147 +21,508 @@
     }
   </script>
 </head>
+
 <body>
 
-  <!-- MODAL DETALLE -->
-  <div id="modal" class="modal">
-    <div class="modal-contenido">
+  <!-- =====================================================
+       MODAL DE DETALLE
+  ====================================================== -->
+  <div
+    id="modal"
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalHistorial">
+
+    <div class="modal-contenido modal-historial">
+
       <div class="modal-header">
-        <div>
-          <h3>Detalle del Ticket Finalizado</h3>
-          <p>Información completa del ticket cerrado</p>
+
+        <div class="modal-titulo">
+          <span class="modal-eyebrow">
+            Registro histórico
+          </span>
+
+          <h3 id="tituloModalHistorial">
+            Detalle del ticket finalizado
+          </h3>
+
+          <p>
+            Información completa de la solicitud y su resolución.
+          </p>
         </div>
 
-        <button type="button" class="btn-cerrar-modal" onclick="cerrarModal()">✖</button>
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          aria-label="Cerrar detalle"
+          onclick="cerrarModal()">
+          ✕
+        </button>
+
       </div>
 
       <div class="detalle-ticket">
-        <div class="detalle-grid-historial">
-          <p><strong>ID:</strong> <span id="detalleId"></span></p>
-          <p><strong>Creado por:</strong> <span id="detalleUsuario"></span></p>
 
-          <p id="bloqueDetalleFinalizadoPor" class="detalle-finalizado-por" style="display:none;">
-            <strong>Finalizado por:</strong> <span id="detalleFinalizadoPor"></span>
-          </p>
+        <!-- INFORMACIÓN GENERAL -->
+        <section class="detalle-seccion">
 
-          <p><strong>Tipo de dependencia:</strong> <span id="detalleTipoDependencia"></span></p>
-          <p><strong>Dependencia:</strong> <span id="detalleDependencia"></span></p>
-          <p><strong>Asistencia en:</strong> <span id="detalleAsistenciaEn"></span></p>
-          <p><strong>Tipo de asistencia:</strong> <span id="detalleTipoAsistencia"></span></p>
-          <p><strong id="detalleCodigoLabel">Código:</strong> <span id="detalleCodigoReferencia"></span></p>
-          <p><strong>Fecha de creación:</strong> <span id="detalleFecha"></span></p>
-          <p><strong>Fecha de finalización:</strong> <span id="detalleFechaFinalizado"></span></p>
-          <p><strong>Estado:</strong> <span id="detalleEstado"></span></p>
-        </div>
+          <div class="detalle-seccion-header">
 
-        <div class="detalle-bloque">
-          <label><strong>Descripción inicial</strong></label>
-          <div id="detalleDescripcion" class="detalle-texto"></div>
-        </div>
+            <div>
+              <h4>Información general</h4>
+              <p>Datos principales del ticket finalizado.</p>
+            </div>
 
-        <div class="detalle-bloque" id="bloqueComentarioUsuario" style="display:none;">
-          <label><strong>Último comentario del usuario / No conforme</strong></label>
-          <div id="detalleComentarioUsuario" class="detalle-texto"></div>
+            <div
+              id="detalleEstado"
+              class="detalle-estado-superior">
+            </div>
+
+          </div>
+
+          <div class="detalle-grid detalle-grid-historial">
+
+            <div class="detalle-item">
+              <span class="detalle-label">ID del ticket</span>
+              <strong id="detalleId">-</strong>
+            </div>
+
+            <div class="detalle-item">
+              <span class="detalle-label">Fecha de creación</span>
+              <strong id="detalleFecha">-</strong>
+            </div>
+
+            <div class="detalle-item detalle-item-ancho">
+              <span class="detalle-label">Creado por</span>
+              <strong id="detalleUsuario">-</strong>
+            </div>
+
+            <div
+              id="bloqueDetalleFinalizadoPor"
+              class="detalle-item detalle-item-ancho detalle-finalizado-por"
+              style="display: none;">
+
+              <span class="detalle-label">Finalizado por</span>
+              <strong id="detalleFinalizadoPor">-</strong>
+            </div>
+
+            <div class="detalle-item">
+              <span class="detalle-label">Tipo de dependencia</span>
+              <strong id="detalleTipoDependencia">-</strong>
+            </div>
+
+            <div class="detalle-item">
+              <span class="detalle-label">Dependencia</span>
+              <strong id="detalleDependencia">-</strong>
+            </div>
+
+            <div class="detalle-item">
+              <span class="detalle-label">Asistencia en</span>
+              <strong id="detalleAsistenciaEn">-</strong>
+            </div>
+
+            <div class="detalle-item">
+              <span class="detalle-label">Tipo de asistencia</span>
+              <strong id="detalleTipoAsistencia">-</strong>
+            </div>
+
+            <div
+              id="detalleCodigoContenedor"
+              class="detalle-item detalle-item-ancho">
+
+              <span
+                id="detalleCodigoLabel"
+                class="detalle-label">
+                Código de referencia
+              </span>
+
+              <strong id="detalleCodigoReferencia">-</strong>
+            </div>
+
+            <div class="detalle-item detalle-item-ancho">
+              <span class="detalle-label">Fecha de finalización</span>
+              <strong id="detalleFechaFinalizado">-</strong>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- DESCRIPCIÓN -->
+        <section class="detalle-seccion">
+
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Descripción inicial</h4>
+              <p>Detalle registrado por el solicitante.</p>
+            </div>
+          </div>
+
+          <div
+            id="detalleDescripcion"
+            class="detalle-texto">
+            -
+          </div>
+
+        </section>
+
+        <!-- ÚLTIMA NO CONFORMIDAD -->
+        <section
+          id="bloqueComentarioUsuario"
+          class="detalle-seccion detalle-alerta"
+          style="display: none;">
+
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Última no conformidad</h4>
+              <p>Comentario registrado por el usuario.</p>
+            </div>
+          </div>
+
+          <div
+            id="detalleComentarioUsuario"
+            class="detalle-texto detalle-texto-alerta">
+          </div>
+
           <small id="detalleFechaNoConforme"></small>
-        </div>
 
-        <div class="detalle-bloque" id="bloqueHistorialNoConforme" style="display:none;">
-          <label><strong>Historial de no conformidad</strong></label>
-          <div id="detalleHistorialNoConforme" class="detalle-texto"></div>
-        </div>
+        </section>
 
-        <div class="detalle-bloque">
-          <label><strong>Última observación de soporte</strong></label>
-          <div id="detalleRespuesta" class="detalle-texto"></div>
-        </div>
+        <!-- HISTORIAL DE NO CONFORMIDAD -->
+        <section
+          id="bloqueHistorialNoConforme"
+          class="detalle-seccion"
+          style="display: none;">
 
-        <div class="detalle-bloque">
-          <label><strong>Observación de conformidad del usuario</strong></label>
-          <div id="detalleObservacionConforme" class="detalle-texto"></div>
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Historial de no conformidad</h4>
+              <p>Comentarios anteriores relacionados con la atención.</p>
+            </div>
+          </div>
+
+          <div
+            id="detalleHistorialNoConforme"
+            class="detalle-historial">
+          </div>
+
+        </section>
+
+        <!-- RESOLUCIÓN DE SOPORTE -->
+        <section class="detalle-seccion detalle-resolucion">
+
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Resolución de soporte</h4>
+              <p>Última observación registrada por Soporte IT.</p>
+            </div>
+          </div>
+
+          <div
+            id="detalleRespuesta"
+            class="detalle-texto">
+            -
+          </div>
+
+        </section>
+
+        <!-- CONFORMIDAD -->
+        <section class="detalle-seccion detalle-conformidad">
+
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Conformidad del usuario</h4>
+              <p>Observación registrada al finalizar el ticket.</p>
+            </div>
+          </div>
+
+          <div
+            id="detalleObservacionConforme"
+            class="detalle-texto">
+            -
+          </div>
+
           <small id="detalleFechaConforme"></small>
-        </div>
+
+        </section>
+
       </div>
 
       <div class="modal-acciones">
-        <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cerrar</button>
+
+        <button
+          type="button"
+          class="btn-cancelar"
+          onclick="cerrarModal()">
+          Cerrar
+        </button>
+
       </div>
+
     </div>
   </div>
 
-  <!-- SIDEBAR -->
-  <aside id="sidebar" class="sidebar">
+  <!-- =====================================================
+       SIDEBAR
+  ====================================================== -->
+  <aside
+    id="sidebar"
+    class="sidebar">
+
     <div class="sidebar-header">
-      <h3>Menú</h3>
-      <button id="closeBtn" class="sidebar-close">✖</button>
+
+      <div class="sidebar-brand">
+
+        <div class="sidebar-logo">
+          LP
+        </div>
+
+        <div>
+          <h3>La Plata</h3>
+          <p>Soporte IT</p>
+        </div>
+
+      </div>
+
+      <button
+        id="closeBtn"
+        type="button"
+        class="sidebar-close"
+        aria-label="Cerrar menú">
+        ✕
+      </button>
+
+    </div>
+
+    <div class="sidebar-label">
+      Administración
     </div>
 
     <nav class="sidebar-nav">
-      <a href="index.html">🏠 Inicio</a>
-      <a href="equipos.html">🛠 Mantenimiento Impresora</a>
-      <a href="mantenimiento_cpu.html">🖥️ Mantenimiento CPU</a>
-      <a href="panel_soporte.html">🎟️ Tickets Recibidos</a>
-      <a href="historial_tickets.html" class="activo">🗂️ Historial de Tickets</a>
-      <a href="creacion_usuario.html">👥 Creación de Usuarios</a>
+
+      <a href="index.html">
+        <span class="nav-icon">⌂</span>
+        <span>Inicio</span>
+      </a>
+
+      <a href="panel_soporte.html">
+        <span class="nav-icon">▣</span>
+        <span>Tickets recibidos</span>
+      </a>
+
+      <a
+        href="historial_tickets.html"
+        class="activo">
+        <span class="nav-icon">▤</span>
+        <span>Historial de tickets</span>
+      </a>
+
+      <a href="registro_backup.html">
+        <span class="nav-icon">▧</span>
+        <span>Equipos backup</span>
+      </a>
+
+      <a href="creacion_usuario.html">
+        <span class="nav-icon">♙</span>
+        <span>Creación de usuarios</span>
+      </a>
+
+      <a href="equipos.html">
+        <span class="nav-icon">⚙</span>
+        <span>Mantenimiento impresora</span>
+      </a>
+
+      <a href="mantenimiento_cpu.html">
+        <span class="nav-icon">▰</span>
+        <span>Mantenimiento CPU</span>
+      </a>
+
     </nav>
+
+    <div class="sidebar-footer">
+      <span>Sistema interno</span>
+      <strong>La Plata Empeños</strong>
+    </div>
+
   </aside>
 
-  <div id="overlay" class="overlay"></div>
+  <div
+    id="overlay"
+    class="overlay">
+  </div>
 
-  <!-- TOPBAR -->
+  <!-- =====================================================
+       TOPBAR
+  ====================================================== -->
   <header class="topbar">
-  <div class="topbar-left">
-    <button id="openBtn" class="menu-btn">☰</button>
 
-    <div class="brand-header">
-      <div class="brand-logo">LP</div>
+    <div class="topbar-left">
 
-      <div>
-        <h1>La Plata Soporte IT</h1>
-        <p>Consulta de tickets finalizados por sucursal o dependencia.</p>
+      <button
+        id="openBtn"
+        type="button"
+        class="menu-btn"
+        aria-label="Abrir menú">
+        ☰
+      </button>
+
+      <div class="brand-header">
+
+        <div class="brand-logo">
+          LP
+        </div>
+
+        <div class="brand-text">
+          <h1>La Plata Soporte IT</h1>
+          <p>Consulta y trazabilidad de solicitudes finalizadas</p>
+        </div>
+
       </div>
+
     </div>
-  </div>
 
-  <div class="topbar-right">
-    <span class="badge-soporte">Soporte IT</span>
-    <button type="button" class="btn-salir-admin" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
-  </div>
-</header>
+    <div class="topbar-right">
 
-  <!-- CONTENIDO -->
+      <div class="session-box">
+        <span>Sesión activa</span>
+        <strong id="nombreSoporteHeader">Soporte IT</strong>
+      </div>
+
+      <button
+        type="button"
+        class="btn-salir-admin"
+        onclick="cerrarSesionAdmin()">
+        Cerrar sesión
+      </button>
+
+    </div>
+
+  </header>
+
+  <!-- =====================================================
+       CONTENIDO PRINCIPAL
+  ====================================================== -->
   <main class="main-content">
+
     <section class="panel-tabla historial-panel">
+
+      <!-- CABECERA -->
       <div class="panel-header historial-header">
-        <div>
-          <h2>Tickets Finalizados</h2>
-          <p>Ingrese una sucursal o departamento para consultar todos los tickets cerrados de esa dependencia.</p>
+
+        <div class="panel-title-block">
+
+          <span class="panel-eyebrow">
+            Trazabilidad operativa
+          </span>
+
+          <h2>Historial de tickets</h2>
+
+          <p>
+            Consulte las solicitudes finalizadas de una sucursal,
+            departamento o dependencia de la empresa.
+          </p>
+
         </div>
+
+        <div class="historial-metricas">
+
+          <div class="historial-metrica">
+            <span>Total finalizados</span>
+            <strong id="totalTicketsFinalizados">0</strong>
+          </div>
+
+          <div class="historial-metrica">
+            <span>Resultados</span>
+            <strong id="totalResultadosHistorial">0</strong>
+          </div>
+
+        </div>
+
       </div>
 
-      <!-- FILTRO DE BÚSQUEDA -->
+      <!-- BUSCADOR -->
       <div class="filtro-historial">
-        <div class="filtro-grupo">
-          <label for="busquedaHistorial">Buscar por sucursal</label>
-          <input
-            type="text"
-            id="busquedaHistorial"
-            placeholder="Ej. 65, Sucursal 65 o Sucursal 065"
-            oninput="filtrarHistorial()"
-          >
+
+        <label
+          class="buscador-historial"
+          for="busquedaHistorial">
+
+          <span
+            class="buscador-historial-icono"
+            aria-hidden="true">
+            ⌕
+          </span>
+
+          <div class="buscador-historial-campo">
+
+            <span>
+              Sucursal o dependencia
+            </span>
+
+            <input
+              type="search"
+              id="busquedaHistorial"
+              placeholder="Ej.: 65, Sucursal 065, Tesorería o Recursos Humanos"
+              autocomplete="off">
+
+          </div>
+
+        </label>
+
+        <button
+          type="button"
+          id="btnLimpiarHistorial"
+          class="btn-limpiar-filtro">
+          Limpiar búsqueda
+        </button>
+
+      </div>
+
+      <!-- RESULTADO -->
+      <div class="resultado-filtro">
+
+        <div>
+
+          <strong id="textoResultadoFiltro">
+            Ingrese una sucursal o dependencia para consultar el historial.
+          </strong>
+
+          <span>
+            La tabla solo mostrará tickets que ya fueron finalizados.
+          </span>
+
         </div>
 
-        <button type="button" class="btn-limpiar-filtro" onclick="limpiarFiltroHistorial()">
-          Limpiar filtro
-        </button>
       </div>
 
-      <div class="resultado-filtro">
-        <span id="textoResultadoFiltro">Ingrese una sucursal para consultar el historial.</span>
+      <!-- ESTADO INICIAL -->
+      <div
+        id="estadoInicialHistorial"
+        class="estado-historial">
+
+        <div class="estado-historial-icono">
+          ▤
+        </div>
+
+        <h3>Busque una dependencia</h3>
+
+        <p>
+          Ingrese una sucursal, departamento u oficina para consultar
+          sus tickets finalizados.
+        </p>
+
       </div>
 
-      <!-- TABLA HISTORIAL -->
-      <div class="table-wrapper tabla-historial" id="contenedorTablaHistorial" style="display:none;">
-        <table id="tablaHistorial">
+      <!-- TABLA -->
+      <div
+        class="table-wrapper tabla-historial"
+        id="contenedorTablaHistorial"
+        style="display: none;">
+
+        <table
+          id="tablaHistorial"
+          aria-label="Historial de tickets finalizados">
+
           <thead>
             <tr>
               <th>ID</th>
@@ -165,30 +530,70 @@
               <th>Dependencia</th>
               <th>Asistencia en</th>
               <th>Tipo de asistencia</th>
-              <th>Fecha creación</th>
-              <th>Fecha cierre</th>
+              <th>Fecha de creación</th>
+              <th>Fecha de cierre</th>
               <th>Acción</th>
             </tr>
           </thead>
+
           <tbody></tbody>
+
         </table>
+
       </div>
+
     </section>
+
   </main>
 
   <script>
     let ticketSeleccionado = null;
 
+    /* =====================================================
+       ALMACENAMIENTO
+    ====================================================== */
+
     function obtenerTickets() {
-      return JSON.parse(localStorage.getItem("tickets")) || [];
+      try {
+        return JSON.parse(
+          localStorage.getItem("tickets")
+        ) || [];
+      } catch (error) {
+        console.error(
+          "No fue posible leer los tickets:",
+          error
+        );
+
+        return [];
+      }
     }
 
     function obtenerUsuariosSistema() {
-      return JSON.parse(localStorage.getItem("usuariosSistema")) || [];
+      try {
+        return JSON.parse(
+          localStorage.getItem("usuariosSistema")
+        ) || [];
+      } catch (error) {
+        console.error(
+          "No fue posible leer los usuarios:",
+          error
+        );
+
+        return [];
+      }
     }
 
+    /* =====================================================
+       UTILIDADES
+    ====================================================== */
+
     function escaparHTML(valor) {
-      if (valor === null || valor === undefined) return "";
+      if (
+        valor === null ||
+        valor === undefined
+      ) {
+        return "";
+      }
 
       return String(valor)
         .replaceAll("&", "&amp;")
@@ -214,27 +619,82 @@
       window.location.href = "login_admin.html";
     }
 
+    function mostrarDatosSoporte() {
+      const nombreSoporte =
+        localStorage.getItem("soporteNombreActivo") ||
+        localStorage.getItem("soporteActivo") ||
+        "Soporte IT";
+
+      const nombreHeader =
+        document.getElementById("nombreSoporteHeader");
+
+      if (nombreHeader) {
+        nombreHeader.textContent = nombreSoporte;
+      }
+    }
+
+    /* =====================================================
+       DATOS DEL TICKET
+    ====================================================== */
+
     function obtenerTicketsFinalizados() {
       return obtenerTickets()
-        .filter(ticket => ticket.estado === "Finalizado")
-        .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+        .filter(
+          ticket => ticket.estado === "Finalizado"
+        )
+        .sort((ticketA, ticketB) => {
+          const fechaA = obtenerFechaOrdenTicket(ticketA);
+          const fechaB = obtenerFechaOrdenTicket(ticketB);
+
+          return fechaB - fechaA;
+        });
+    }
+
+    function obtenerFechaOrdenTicket(ticket) {
+      const fechaFinalizado =
+        ticket.fechaFinalizado ||
+        ticket.fechaConforme ||
+        ticket.fecha ||
+        "";
+
+      const fecha = new Date(fechaFinalizado);
+
+      if (!isNaN(fecha.getTime())) {
+        return fecha;
+      }
+
+      return new Date(Number(ticket.id || 0));
     }
 
     function obtenerNombreUsuario(cedula) {
       const usuarios = obtenerUsuariosSistema();
 
-      const usuario = usuarios.find(item =>
-        String(item.cedula).toLowerCase() === String(cedula).toLowerCase()
+      const usuario = usuarios.find(
+        item =>
+          normalizarTexto(item.cedula) ===
+          normalizarTexto(cedula)
       );
 
-      return usuario ? usuario.nombre : "";
+      return usuario
+        ? usuario.nombre
+        : "";
     }
 
     function obtenerSolicitanteVisible(ticket) {
-      const cedula = ticket.usuarioCreador || ticket.usuario || "-";
-      const nombre = ticket.usuarioCreadorNombre || obtenerNombreUsuario(cedula);
+      const cedula =
+        ticket.usuarioCreador ||
+        ticket.usuario ||
+        "-";
 
-      if (nombre && nombre !== cedula) {
+      const nombre =
+        ticket.usuarioCreadorNombre ||
+        obtenerNombreUsuario(cedula);
+
+      if (
+        nombre &&
+        normalizarTexto(nombre) !==
+        normalizarTexto(cedula)
+      ) {
         return `${nombre} (${cedula})`;
       }
 
@@ -242,14 +702,22 @@
     }
 
     function obtenerFinalizadoPorVisible(ticket) {
-      const cedulaFinalizador = ticket.usuarioConforme || "";
-      const nombreFinalizador = ticket.usuarioConformeNombre || obtenerNombreUsuario(cedulaFinalizador);
+      const cedulaFinalizador =
+        ticket.usuarioConforme || "";
+
+      const nombreFinalizador =
+        ticket.usuarioConformeNombre ||
+        obtenerNombreUsuario(cedulaFinalizador);
 
       if (!cedulaFinalizador) {
         return "";
       }
 
-      if (nombreFinalizador && nombreFinalizador !== cedulaFinalizador) {
+      if (
+        nombreFinalizador &&
+        normalizarTexto(nombreFinalizador) !==
+        normalizarTexto(cedulaFinalizador)
+      ) {
         return `${nombreFinalizador} (${cedulaFinalizador})`;
       }
 
@@ -257,8 +725,16 @@
     }
 
     function debeMostrarFinalizadoPor(ticket) {
-      const creador = String(ticket.usuarioCreador || ticket.usuario || "").trim();
-      const finalizador = String(ticket.usuarioConforme || "").trim();
+      const creador = String(
+        ticket.usuarioCreador ||
+        ticket.usuario ||
+        ""
+      ).trim();
+
+      const finalizador = String(
+        ticket.usuarioConforme ||
+        ""
+      ).trim();
 
       if (!creador || !finalizador) {
         return false;
@@ -268,11 +744,14 @@
     }
 
     function obtenerTipoDependenciaTicket(ticket) {
-      if (ticket.tipoDependencia) return ticket.tipoDependencia;
+      if (ticket.tipoDependencia) {
+        return ticket.tipoDependencia;
+      }
 
       if (
         ticket.dependenciaVisible &&
-        String(ticket.dependenciaVisible).startsWith("Oficina Central")
+        String(ticket.dependenciaVisible)
+          .startsWith("Oficina Central")
       ) {
         return "Oficina Central";
       }
@@ -285,329 +764,886 @@
         return ticket.dependenciaVisible;
       }
 
-      if (ticket.tipoDependencia === "Oficina Central" && ticket.dependencia) {
+      if (
+        ticket.tipoDependencia === "Oficina Central" &&
+        ticket.dependencia
+      ) {
         return `Oficina Central - ${ticket.dependencia}`;
       }
 
-      return ticket.sucursal || ticket.dependencia || "-";
+      return (
+        ticket.sucursal ||
+        ticket.dependencia ||
+        "-"
+      );
     }
 
     function obtenerAsistenciaEn(ticket) {
-      return ticket.asistenciaEn || ticket.equipo || "-";
+      return (
+        ticket.asistenciaEn ||
+        ticket.equipo ||
+        "-"
+      );
     }
 
     function obtenerTipoAsistencia(ticket) {
-      if (ticket.tipoAsistencia) return ticket.tipoAsistencia;
+      if (ticket.tipoAsistencia) {
+        return ticket.tipoAsistencia;
+      }
 
-      if (ticket.asistenciaEn) return "Sin clasificar";
+      if (ticket.asistenciaEn) {
+        return "Sin clasificar";
+      }
 
-      return ticket.equipo || "Sin clasificar";
+      return (
+        ticket.equipo ||
+        "Sin clasificar"
+      );
     }
 
     function obtenerTipoCodigoReferencia(ticket) {
-      if (ticket.tipoCodigoReferencia) return ticket.tipoCodigoReferencia;
+      if (ticket.tipoCodigoReferencia) {
+        return ticket.tipoCodigoReferencia;
+      }
 
-      if (ticket.codigoReferencia && ticket.codigoReferencia !== "No aplica") {
+      if (
+        ticket.codigoReferencia &&
+        ticket.codigoReferencia !== "No aplica"
+      ) {
         return "Código";
       }
 
-      if (ticket.bienUso && ticket.bienUso !== "No aplica") {
+      if (
+        ticket.bienUso &&
+        ticket.bienUso !== "No aplica"
+      ) {
         return "Código de bien de uso";
       }
 
-      return "Código";
+      return "Código de referencia";
     }
 
     function obtenerCodigoReferencia(ticket) {
-      return ticket.codigoReferencia || ticket.bienUso || "No aplica";
+      return (
+        ticket.codigoReferencia ||
+        ticket.bienUso ||
+        "No aplica"
+      );
     }
 
-    function extraerNumeroSucursal(valor) {
-      const texto = String(valor || "");
-      const coincidencias = texto.match(/\d+/g);
+    /* =====================================================
+       BÚSQUEDA
+    ====================================================== */
 
-      if (!coincidencias || coincidencias.length === 0) {
+    function extraerNumeroSucursal(valor) {
+      const coincidencias =
+        String(valor || "").match(/\d+/g);
+
+      if (
+        !coincidencias ||
+        coincidencias.length === 0
+      ) {
         return "";
       }
 
-      const ultimoNumero = coincidencias[coincidencias.length - 1];
+      const ultimoNumero =
+        coincidencias[coincidencias.length - 1];
 
-      return String(parseInt(ultimoNumero, 10));
+      return String(
+        parseInt(ultimoNumero, 10)
+      );
     }
 
-    function coincideConSucursalODependencia(ticket, busqueda) {
-      const textoBusqueda = normalizarTexto(busqueda);
+    function coincideConSucursalODependencia(
+      ticket,
+      busqueda
+    ) {
+      const textoBusqueda =
+        normalizarTexto(busqueda);
 
       if (!textoBusqueda) {
         return false;
       }
 
-      const dependenciaVisible = obtenerDependenciaVisibleTicket(ticket);
+      const dependenciaVisible =
+        obtenerDependenciaVisibleTicket(ticket);
 
-      const textoDependencia = normalizarTexto(`
-        ${dependenciaVisible}
-        ${ticket.sucursal || ""}
-        ${ticket.dependencia || ""}
-      `);
+      const textoDependencia =
+        normalizarTexto(
+          [
+            dependenciaVisible,
+            ticket.sucursal,
+            ticket.dependencia,
+            ticket.tipoDependencia
+          ].join(" ")
+        );
 
-      const esBusquedaNumerica = /^\d+$/.test(textoBusqueda);
-      const numeroBusqueda = extraerNumeroSucursal(textoBusqueda);
-      const numeroTicket = extraerNumeroSucursal(textoDependencia);
-
-      if (esBusquedaNumerica || numeroBusqueda) {
-        return numeroTicket !== "" && numeroTicket === numeroBusqueda;
+      if (
+        textoDependencia.includes(textoBusqueda)
+      ) {
+        return true;
       }
 
-      return textoDependencia.includes(textoBusqueda);
+      const numeroBusqueda =
+        extraerNumeroSucursal(textoBusqueda);
+
+      const numeroDependencia =
+        extraerNumeroSucursal(textoDependencia);
+
+      return (
+        numeroBusqueda !== "" &&
+        numeroDependencia !== "" &&
+        numeroBusqueda === numeroDependencia
+      );
     }
 
     function filtrarHistorial() {
-      const busqueda = document.getElementById("busquedaHistorial").value;
+      const busqueda =
+        document.getElementById(
+          "busquedaHistorial"
+        ).value;
+
       cargarHistorialTickets(busqueda);
     }
 
     function limpiarFiltroHistorial() {
-      document.getElementById("busquedaHistorial").value = "";
+      document.getElementById(
+        "busquedaHistorial"
+      ).value = "";
+
       cargarHistorialTickets("");
+
+      document.getElementById(
+        "busquedaHistorial"
+      ).focus();
     }
 
-    function cargarHistorialTickets(busqueda = "") {
-      let tickets = obtenerTicketsFinalizados();
-      const tabla = document.querySelector("#tablaHistorial tbody");
-      const textoResultadoFiltro = document.getElementById("textoResultadoFiltro");
-      const contenedorTabla = document.getElementById("contenedorTablaHistorial");
+    /* =====================================================
+       TABLA
+    ====================================================== */
 
-      const textoBusqueda = busqueda.trim();
+    function cargarHistorialTickets(busqueda = "") {
+      const ticketsFinalizados =
+        obtenerTicketsFinalizados();
+
+      const tabla =
+        document.querySelector(
+          "#tablaHistorial tbody"
+        );
+
+      const textoResultado =
+        document.getElementById(
+          "textoResultadoFiltro"
+        );
+
+      const contenedorTabla =
+        document.getElementById(
+          "contenedorTablaHistorial"
+        );
+
+      const estadoInicial =
+        document.getElementById(
+          "estadoInicialHistorial"
+        );
+
+      const totalFinalizados =
+        document.getElementById(
+          "totalTicketsFinalizados"
+        );
+
+      const totalResultados =
+        document.getElementById(
+          "totalResultadosHistorial"
+        );
+
+      const textoBusqueda =
+        String(busqueda || "").trim();
 
       tabla.innerHTML = "";
 
+      totalFinalizados.textContent =
+        ticketsFinalizados.length;
+
       if (!textoBusqueda) {
         contenedorTabla.style.display = "none";
-        textoResultadoFiltro.textContent = "Ingrese una sucursal para consultar el historial.";
+        estadoInicial.style.display = "flex";
+
+        totalResultados.textContent = "0";
+
+        textoResultado.textContent =
+          "Ingrese una sucursal o dependencia para consultar el historial.";
+
         return;
       }
 
-      tickets = tickets.filter(ticket => coincideConSucursalODependencia(ticket, textoBusqueda));
+      const ticketsFiltrados =
+        ticketsFinalizados.filter(
+          ticket =>
+            coincideConSucursalODependencia(
+              ticket,
+              textoBusqueda
+            )
+        );
 
+      estadoInicial.style.display = "none";
       contenedorTabla.style.display = "block";
 
-      textoResultadoFiltro.textContent =
-        `Mostrando ${tickets.length} ticket(s) finalizado(s) para: "${textoBusqueda}".`;
+      totalResultados.textContent =
+        ticketsFiltrados.length;
 
-      if (tickets.length === 0) {
+      textoResultado.textContent =
+        `Mostrando ${ticketsFiltrados.length} ${
+          ticketsFiltrados.length === 1
+            ? "ticket finalizado"
+            : "tickets finalizados"
+        } para “${textoBusqueda}”.`;
+
+      if (ticketsFiltrados.length === 0) {
         tabla.innerHTML = `
           <tr>
-            <td colspan="8" class="sin-registros">
-              No hay tickets finalizados para la sucursal ingresada.
+            <td
+              colspan="8"
+              class="sin-registros">
+
+              <div class="sin-registros-contenido">
+                <div class="sin-registros-icono">⌕</div>
+
+                <strong>
+                  No se encontraron tickets finalizados
+                </strong>
+
+                <span>
+                  Compruebe la sucursal o dependencia ingresada.
+                </span>
+              </div>
+
             </td>
           </tr>
         `;
+
         return;
       }
 
-      tickets.forEach(ticket => {
+      ticketsFiltrados.forEach(ticket => {
         const fila = tabla.insertRow();
 
-        const solicitante = obtenerSolicitanteVisible(ticket);
-        const dependenciaVisible = obtenerDependenciaVisibleTicket(ticket);
-        const asistenciaEn = obtenerAsistenciaEn(ticket);
-        const tipoAsistencia = obtenerTipoAsistencia(ticket);
+        const solicitante =
+          obtenerSolicitanteVisible(ticket);
 
-        fila.insertCell(0).innerText = "#" + (ticket.id || "-");
-        fila.insertCell(1).innerText = solicitante;
-        fila.insertCell(2).innerText = dependenciaVisible;
-        fila.insertCell(3).innerText = asistenciaEn;
-        fila.insertCell(4).innerText = tipoAsistencia;
-        fila.insertCell(5).innerText = ticket.fecha || "-";
-        fila.insertCell(6).innerText = ticket.fechaFinalizado || "-";
+        const dependencia =
+          obtenerDependenciaVisibleTicket(ticket);
 
-        const celdaAccion = fila.insertCell(7);
+        const asistenciaEn =
+          obtenerAsistenciaEn(ticket);
+
+        const tipoAsistencia =
+          obtenerTipoAsistencia(ticket);
+
+        fila.classList.add("fila-historial");
+        fila.tabIndex = 0;
+        fila.title = "Abrir detalle del ticket";
+
+        fila.onclick = evento => {
+          if (
+            evento.target.closest(
+              ".btn-ver-detalle"
+            )
+          ) {
+            return;
+          }
+
+          abrirModal(ticket.id);
+        };
+
+        fila.onkeydown = evento => {
+          if (
+            evento.key === "Enter" ||
+            evento.key === " "
+          ) {
+            evento.preventDefault();
+            abrirModal(ticket.id);
+          }
+        };
+
+        const celdaId = fila.insertCell(0);
+
+        celdaId.innerHTML = `
+          <span class="ticket-id">
+            #${escaparHTML(ticket.id || "-")}
+          </span>
+        `;
+
+        const celdaSolicitante =
+          fila.insertCell(1);
+
+        celdaSolicitante.innerHTML = `
+          <div class="celda-principal">
+            <strong>
+              ${escaparHTML(solicitante)}
+            </strong>
+          </div>
+        `;
+
+        const celdaDependencia =
+          fila.insertCell(2);
+
+        celdaDependencia.innerHTML = `
+          <div class="celda-principal">
+            <strong>
+              ${escaparHTML(dependencia)}
+            </strong>
+          </div>
+        `;
+
+        const celdaAsistencia =
+          fila.insertCell(3);
+
+        celdaAsistencia.innerHTML = `
+          <span class="texto-secundario-tabla">
+            ${escaparHTML(asistenciaEn)}
+          </span>
+        `;
+
+        const celdaTipoAsistencia =
+          fila.insertCell(4);
+
+        celdaTipoAsistencia.innerHTML = `
+          <span class="texto-secundario-tabla">
+            ${escaparHTML(tipoAsistencia)}
+          </span>
+        `;
+
+        fila.insertCell(5).innerText =
+          ticket.fecha || "-";
+
+        fila.insertCell(6).innerText =
+          ticket.fechaFinalizado ||
+          ticket.fechaConforme ||
+          "-";
+
+        const celdaAccion =
+          fila.insertCell(7);
+
         celdaAccion.innerHTML = `
-          <button class="btn-ver-detalle" onclick="abrirModal(${Number(ticket.id)})">
+          <button
+            type="button"
+            class="btn-ver-detalle"
+            onclick="abrirModal(${Number(ticket.id)})">
             Ver detalle
           </button>
         `;
       });
     }
 
+    /* =====================================================
+       MODAL
+    ====================================================== */
+
     function abrirModal(id) {
       ticketSeleccionado = id;
 
-      const tickets = obtenerTickets();
-      const ticket = tickets.find(t => Number(t.id) === Number(id));
+      const ticket = obtenerTickets().find(
+        item =>
+          Number(item.id) === Number(id)
+      );
 
-      if (!ticket) return;
+      if (!ticket) {
+        alert(
+          "No se encontró el ticket seleccionado."
+        );
 
-      const solicitante = obtenerSolicitanteVisible(ticket);
-      const tipoDependencia = obtenerTipoDependenciaTicket(ticket);
-      const dependenciaVisible = obtenerDependenciaVisibleTicket(ticket);
-      const asistenciaEn = obtenerAsistenciaEn(ticket);
-      const tipoAsistencia = obtenerTipoAsistencia(ticket);
-      const tipoCodigoReferencia = obtenerTipoCodigoReferencia(ticket);
-      const codigoReferencia = obtenerCodigoReferencia(ticket);
-
-      document.getElementById("detalleId").textContent = "#" + (ticket.id || "-");
-      document.getElementById("detalleUsuario").textContent = solicitante;
-
-      const bloqueFinalizadoPor = document.getElementById("bloqueDetalleFinalizadoPor");
-      const detalleFinalizadoPor = document.getElementById("detalleFinalizadoPor");
-
-      if (debeMostrarFinalizadoPor(ticket)) {
-        bloqueFinalizadoPor.style.display = "block";
-        detalleFinalizadoPor.textContent = obtenerFinalizadoPorVisible(ticket);
-      } else {
-        bloqueFinalizadoPor.style.display = "none";
-        detalleFinalizadoPor.textContent = "";
+        return;
       }
 
-      document.getElementById("detalleTipoDependencia").textContent = tipoDependencia;
-      document.getElementById("detalleDependencia").textContent = dependenciaVisible;
-      document.getElementById("detalleAsistenciaEn").textContent = asistenciaEn;
-      document.getElementById("detalleTipoAsistencia").textContent = tipoAsistencia;
-      document.getElementById("detalleCodigoLabel").textContent = `${tipoCodigoReferencia}:`;
-      document.getElementById("detalleCodigoReferencia").textContent = codigoReferencia;
-      document.getElementById("detalleFecha").textContent = ticket.fecha || "-";
-      document.getElementById("detalleFechaFinalizado").textContent = ticket.fechaFinalizado || "-";
+      const solicitante =
+        obtenerSolicitanteVisible(ticket);
 
-      document.getElementById("detalleEstado").innerHTML = `
-        <span class="badge-estado badge-finalizado">Finalizado</span>
+      const tipoDependencia =
+        obtenerTipoDependenciaTicket(ticket);
+
+      const dependencia =
+        obtenerDependenciaVisibleTicket(ticket);
+
+      const asistenciaEn =
+        obtenerAsistenciaEn(ticket);
+
+      const tipoAsistencia =
+        obtenerTipoAsistencia(ticket);
+
+      const tipoCodigo =
+        obtenerTipoCodigoReferencia(ticket);
+
+      const codigoReferencia =
+        obtenerCodigoReferencia(ticket);
+
+      document.getElementById(
+        "detalleId"
+      ).textContent = `#${ticket.id || "-"}`;
+
+      document.getElementById(
+        "detalleUsuario"
+      ).textContent = solicitante;
+
+      document.getElementById(
+        "detalleTipoDependencia"
+      ).textContent = tipoDependencia;
+
+      document.getElementById(
+        "detalleDependencia"
+      ).textContent = dependencia;
+
+      document.getElementById(
+        "detalleAsistenciaEn"
+      ).textContent = asistenciaEn;
+
+      document.getElementById(
+        "detalleTipoAsistencia"
+      ).textContent = tipoAsistencia;
+
+      document.getElementById(
+        "detalleFecha"
+      ).textContent = ticket.fecha || "-";
+
+      document.getElementById(
+        "detalleFechaFinalizado"
+      ).textContent =
+        ticket.fechaFinalizado ||
+        ticket.fechaConforme ||
+        "-";
+
+      document.getElementById(
+        "detalleEstado"
+      ).innerHTML = `
+        <span class="badge-estado badge-finalizado">
+          Finalizado
+        </span>
       `;
 
-      document.getElementById("detalleDescripcion").textContent =
+      document.getElementById(
+        "detalleDescripcion"
+      ).textContent =
         ticket.descripcion || "-";
 
-      document.getElementById("detalleRespuesta").textContent =
-        ticket.respuesta || "Sin observación registrada.";
+      document.getElementById(
+        "detalleRespuesta"
+      ).textContent =
+        ticket.respuesta ||
+        "Sin observación de soporte registrada.";
 
-      document.getElementById("detalleObservacionConforme").textContent =
-        ticket.observacionConforme || "Sin observación de conformidad registrada.";
+      document.getElementById(
+        "detalleObservacionConforme"
+      ).textContent =
+        ticket.observacionConforme ||
+        "Sin observación de conformidad registrada.";
 
-      document.getElementById("detalleFechaConforme").textContent =
-        ticket.fechaConforme ? "Fecha de conformidad: " + ticket.fechaConforme : "";
+      document.getElementById(
+        "detalleFechaConforme"
+      ).textContent =
+        ticket.fechaConforme
+          ? `Fecha de conformidad: ${ticket.fechaConforme}`
+          : "";
+
+      configurarFinalizadoPor(ticket);
+      configurarCodigoReferencia(
+        tipoCodigo,
+        codigoReferencia
+      );
 
       mostrarComentarioNoConforme(ticket);
       mostrarHistorialNoConforme(ticket);
 
-      document.getElementById("modal").classList.add("activo");
+      document.getElementById(
+        "modal"
+      ).classList.add("activo");
+
+      document.body.classList.add(
+        "modal-abierto"
+      );
+    }
+
+    function configurarFinalizadoPor(ticket) {
+      const bloque =
+        document.getElementById(
+          "bloqueDetalleFinalizadoPor"
+        );
+
+      const detalle =
+        document.getElementById(
+          "detalleFinalizadoPor"
+        );
+
+      if (debeMostrarFinalizadoPor(ticket)) {
+        bloque.style.display = "flex";
+
+        detalle.textContent =
+          obtenerFinalizadoPorVisible(ticket);
+      } else {
+        bloque.style.display = "none";
+        detalle.textContent = "";
+      }
+    }
+
+    function configurarCodigoReferencia(
+      tipoCodigo,
+      codigoReferencia
+    ) {
+      const contenedor =
+        document.getElementById(
+          "detalleCodigoContenedor"
+        );
+
+      if (
+        codigoReferencia &&
+        codigoReferencia !== "No aplica"
+      ) {
+        contenedor.style.display = "flex";
+
+        document.getElementById(
+          "detalleCodigoLabel"
+        ).textContent = tipoCodigo;
+
+        document.getElementById(
+          "detalleCodigoReferencia"
+        ).textContent = codigoReferencia;
+      } else {
+        contenedor.style.display = "none";
+      }
     }
 
     function mostrarComentarioNoConforme(ticket) {
-      const bloqueComentarioUsuario = document.getElementById("bloqueComentarioUsuario");
-      const detalleComentarioUsuario = document.getElementById("detalleComentarioUsuario");
-      const detalleFechaNoConforme = document.getElementById("detalleFechaNoConforme");
+      const bloque =
+        document.getElementById(
+          "bloqueComentarioUsuario"
+        );
 
-      const comentario = ticket.comentarioUsuario
-        ? String(ticket.comentarioUsuario).trim()
-        : "";
+      const comentario =
+        document.getElementById(
+          "detalleComentarioUsuario"
+        );
 
-      if (comentario !== "") {
-        bloqueComentarioUsuario.style.display = "block";
-        detalleComentarioUsuario.textContent = comentario;
+      const fecha =
+        document.getElementById(
+          "detalleFechaNoConforme"
+        );
 
-        if (ticket.fechaNoConforme) {
-          detalleFechaNoConforme.textContent = "Fecha: " + ticket.fechaNoConforme;
-        } else {
-          detalleFechaNoConforme.textContent = "";
-        }
+      const textoComentario =
+        ticket.comentarioUsuario
+          ? String(
+              ticket.comentarioUsuario
+            ).trim()
+          : "";
+
+      if (textoComentario) {
+        bloque.style.display = "block";
+
+        comentario.textContent =
+          textoComentario;
+
+        fecha.textContent =
+          ticket.fechaNoConforme
+            ? `Registrado el ${ticket.fechaNoConforme}`
+            : "";
       } else {
-        bloqueComentarioUsuario.style.display = "none";
-        detalleComentarioUsuario.textContent = "";
-        detalleFechaNoConforme.textContent = "";
+        bloque.style.display = "none";
+        comentario.textContent = "";
+        fecha.textContent = "";
       }
     }
 
     function mostrarHistorialNoConforme(ticket) {
-      const bloqueHistorialNoConforme = document.getElementById("bloqueHistorialNoConforme");
-      const detalleHistorialNoConforme = document.getElementById("detalleHistorialNoConforme");
+      const bloque =
+        document.getElementById(
+          "bloqueHistorialNoConforme"
+        );
 
-      if (
-        Array.isArray(ticket.comentariosNoConforme) &&
-        ticket.comentariosNoConforme.length > 0
-      ) {
-        bloqueHistorialNoConforme.style.display = "block";
+      const contenedor =
+        document.getElementById(
+          "detalleHistorialNoConforme"
+        );
 
-        detalleHistorialNoConforme.innerHTML = ticket.comentariosNoConforme
-          .map((item, index) => {
-            const usuarioNoConforme = item.usuario
-              ? `Usuario: ${escaparHTML(item.nombre || item.usuario)}`
-              : "";
+      const historial =
+        Array.isArray(ticket.comentariosNoConforme)
+          ? ticket.comentariosNoConforme
+          : [];
 
-            return `
-              <div class="item-no-conforme">
-                <strong>No conforme ${index + 1}</strong>
-                <span>${escaparHTML(item.comentario || "-")}</span>
-                <small>${escaparHTML(item.fecha || "")}</small>
-                ${usuarioNoConforme ? `<small>${usuarioNoConforme}</small>` : ""}
-              </div>
-            `;
-          })
-          .join("");
-      } else {
-        bloqueHistorialNoConforme.style.display = "none";
-        detalleHistorialNoConforme.innerHTML = "";
+      if (historial.length === 0) {
+        bloque.style.display = "none";
+        contenedor.innerHTML = "";
+        return;
       }
+
+      bloque.style.display = "block";
+
+      contenedor.innerHTML = historial
+        .map((item, indice) => {
+          const usuario =
+            item.nombre ||
+            item.usuario ||
+            "";
+
+          return `
+            <article class="item-no-conforme">
+
+              <div class="item-no-conforme-header">
+
+                <strong>
+                  No conformidad ${indice + 1}
+                </strong>
+
+                <small>
+                  ${escaparHTML(item.fecha || "")}
+                </small>
+
+              </div>
+
+              <p>
+                ${escaparHTML(item.comentario || "-")}
+              </p>
+
+              ${
+                usuario
+                  ? `
+                    <span class="usuario-no-conforme">
+                      Registrado por ${escaparHTML(usuario)}
+                    </span>
+                  `
+                  : ""
+              }
+
+            </article>
+          `;
+        })
+        .join("");
     }
 
     function cerrarModal() {
-      document.getElementById("modal").classList.remove("activo");
+      document.getElementById(
+        "modal"
+      ).classList.remove("activo");
 
-      document.getElementById("detalleId").textContent = "";
-      document.getElementById("detalleUsuario").textContent = "";
-      document.getElementById("bloqueDetalleFinalizadoPor").style.display = "none";
-      document.getElementById("detalleFinalizadoPor").textContent = "";
-      document.getElementById("detalleTipoDependencia").textContent = "";
-      document.getElementById("detalleDependencia").textContent = "";
-      document.getElementById("detalleAsistenciaEn").textContent = "";
-      document.getElementById("detalleTipoAsistencia").textContent = "";
-      document.getElementById("detalleCodigoLabel").textContent = "Código:";
-      document.getElementById("detalleCodigoReferencia").textContent = "";
-      document.getElementById("detalleFecha").textContent = "";
-      document.getElementById("detalleFechaFinalizado").textContent = "";
-      document.getElementById("detalleEstado").innerHTML = "";
-      document.getElementById("detalleDescripcion").textContent = "";
-      document.getElementById("detalleRespuesta").textContent = "";
-      document.getElementById("detalleObservacionConforme").textContent = "";
-      document.getElementById("detalleFechaConforme").textContent = "";
+      document.body.classList.remove(
+        "modal-abierto"
+      );
 
-      document.getElementById("bloqueComentarioUsuario").style.display = "none";
-      document.getElementById("detalleComentarioUsuario").textContent = "";
-      document.getElementById("detalleFechaNoConforme").textContent = "";
+      document.getElementById(
+        "detalleId"
+      ).textContent = "-";
 
-      document.getElementById("bloqueHistorialNoConforme").style.display = "none";
-      document.getElementById("detalleHistorialNoConforme").innerHTML = "";
+      document.getElementById(
+        "detalleUsuario"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleTipoDependencia"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleDependencia"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleAsistenciaEn"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleTipoAsistencia"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleFecha"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleFechaFinalizado"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleEstado"
+      ).innerHTML = "";
+
+      document.getElementById(
+        "detalleDescripcion"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleRespuesta"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleObservacionConforme"
+      ).textContent = "-";
+
+      document.getElementById(
+        "detalleFechaConforme"
+      ).textContent = "";
+
+      document.getElementById(
+        "bloqueDetalleFinalizadoPor"
+      ).style.display = "none";
+
+      document.getElementById(
+        "detalleFinalizadoPor"
+      ).textContent = "";
+
+      document.getElementById(
+        "detalleCodigoContenedor"
+      ).style.display = "flex";
+
+      document.getElementById(
+        "detalleCodigoLabel"
+      ).textContent = "Código de referencia";
+
+      document.getElementById(
+        "detalleCodigoReferencia"
+      ).textContent = "-";
+
+      document.getElementById(
+        "bloqueComentarioUsuario"
+      ).style.display = "none";
+
+      document.getElementById(
+        "detalleComentarioUsuario"
+      ).textContent = "";
+
+      document.getElementById(
+        "detalleFechaNoConforme"
+      ).textContent = "";
+
+      document.getElementById(
+        "bloqueHistorialNoConforme"
+      ).style.display = "none";
+
+      document.getElementById(
+        "detalleHistorialNoConforme"
+      ).innerHTML = "";
 
       ticketSeleccionado = null;
     }
 
-    const sidebar = document.getElementById("sidebar");
-    const openBtn = document.getElementById("openBtn");
-    const closeBtn = document.getElementById("closeBtn");
-    const overlay = document.getElementById("overlay");
+    /* =====================================================
+       SIDEBAR
+    ====================================================== */
 
-    if (openBtn && sidebar && overlay) {
-      openBtn.onclick = () => {
+    function configurarSidebar() {
+      const sidebar =
+        document.getElementById("sidebar");
+
+      const openBtn =
+        document.getElementById("openBtn");
+
+      const closeBtn =
+        document.getElementById("closeBtn");
+
+      const overlay =
+        document.getElementById("overlay");
+
+      function abrirSidebar() {
         sidebar.classList.add("active");
         overlay.classList.add("active");
-      };
-    }
+      }
 
-    if (closeBtn && sidebar && overlay) {
-      closeBtn.onclick = () => {
+      function cerrarSidebar() {
         sidebar.classList.remove("active");
         overlay.classList.remove("active");
-      };
+      }
+
+      openBtn.addEventListener(
+        "click",
+        abrirSidebar
+      );
+
+      closeBtn.addEventListener(
+        "click",
+        cerrarSidebar
+      );
+
+      overlay.addEventListener(
+        "click",
+        cerrarSidebar
+      );
+
+      document.querySelectorAll(
+        ".sidebar-nav a"
+      ).forEach(enlace => {
+        enlace.addEventListener(
+          "click",
+          cerrarSidebar
+        );
+      });
     }
 
-    if (overlay && sidebar) {
-      overlay.onclick = () => {
-        sidebar.classList.remove("active");
-        overlay.classList.remove("active");
-      };
+    /* =====================================================
+       EVENTOS
+    ====================================================== */
+
+    function configurarEventos() {
+      const buscador =
+        document.getElementById(
+          "busquedaHistorial"
+        );
+
+      const botonLimpiar =
+        document.getElementById(
+          "btnLimpiarHistorial"
+        );
+
+      buscador.addEventListener(
+        "input",
+        filtrarHistorial
+      );
+
+      botonLimpiar.addEventListener(
+        "click",
+        limpiarFiltroHistorial
+      );
+
+      document.addEventListener(
+        "keydown",
+        evento => {
+          if (
+            evento.key === "Escape" &&
+            document
+              .getElementById("modal")
+              .classList.contains("activo")
+          ) {
+            cerrarModal();
+          }
+        }
+      );
+
+      document.getElementById(
+        "modal"
+      ).addEventListener(
+        "click",
+        evento => {
+          if (evento.target.id === "modal") {
+            cerrarModal();
+          }
+        }
+      );
+
+      window.addEventListener(
+        "storage",
+        evento => {
+          if (
+            evento.key === "tickets" ||
+            evento.key === "usuariosSistema"
+          ) {
+            filtrarHistorial();
+          }
+        }
+      );
     }
 
-    window.addEventListener("load", () => {
-      cargarHistorialTickets("");
-    });
+    window.addEventListener(
+      "load",
+      () => {
+        mostrarDatosSoporte();
+        configurarSidebar();
+        configurarEventos();
+        cargarHistorialTickets("");
+      }
+    );
   </script>
 
 </body>

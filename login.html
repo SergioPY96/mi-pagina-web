@@ -8,7 +8,7 @@
 </head>
 <body>
 
-  <main class="login-wrapper">
+  <main class="login-page">
 
     <section class="login-card">
 
@@ -28,7 +28,7 @@
           <p>Ingrese con su usuario y contraseña asignada.</p>
         </div>
 
-        <form onsubmit="iniciarSesion(event)">
+        <form class="form-login" onsubmit="iniciarSesion(event)">
           <div class="form-grupo">
             <label for="usuario">Usuario / Cédula</label>
             <input 
@@ -55,12 +55,6 @@
         <div class="login-footer">
           <p>Si no cuenta con acceso, solicítelo a Soporte IT.</p>
         </div>
-
-        <div class="login-admin-link">
-          <button type="button" onclick="window.location.href='login_admin.html'">
-            Acceso Soporte IT
-          </button>
-        </div>
       </div>
 
       <!-- BLOQUE CAMBIO DE CONTRASEÑA INICIAL -->
@@ -79,7 +73,7 @@
           </span>
         </div>
 
-        <form onsubmit="guardarNuevaPassword(event)">
+        <form class="form-login" onsubmit="guardarNuevaPassword(event)">
           <div class="form-grupo">
             <label for="usuarioCambio">Usuario / Cédula</label>
             <input 

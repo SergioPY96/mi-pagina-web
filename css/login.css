@@ -239,3 +239,79 @@ body {
   background: #e2e8f0;
   transform: translateY(-1px);
 }
+
+/* AJUSTES LOGIN FINAL */
+
+.login-page,
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.form-login {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.btn-login {
+  width: 100%;
+  margin-top: 4px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: white;
+  border: none;
+  padding: 13px 17px;
+  border-radius: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+  transition: 0.2s ease;
+}
+
+.btn-login:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 22px rgba(37, 99, 235, 0.28);
+}
+
+.login-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.login-footer p {
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.login-admin-link {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.login-admin-link button {
+  background: transparent;
+  border: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.login-admin-link button:hover {
+  color: #1e3a8a;
+  text-decoration: underline;
+}
+
+.form-grupo input[readonly] {
+  background: #e2e8f0;
+  color: #334155;
+  cursor: not-allowed;
+  font-weight: 900;
+}
