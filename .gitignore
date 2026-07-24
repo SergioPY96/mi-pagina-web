@@ -1,1 +1,41 @@
+# Dependencias
 node_modules/
+backend/node_modules/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Archivos temporales de autenticación
+backend/cookies.txt
+backend/cookies-usuario.txt
+cookies*.txt
+
+# Respaldos y archivos temporales
+*.bak
+*.dump
+*.tar.gz
+*.log
+*.tmp
+*.swp
+
+# Claves y certificados privados
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Resultados generados
+coverage/
+dist/
+build/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
