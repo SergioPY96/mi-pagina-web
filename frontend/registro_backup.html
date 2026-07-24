@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+  <title>La Plata Soporte IT - Equipos de respaldo</title>
+
+  <link rel="stylesheet" href="css/panel_soporte.css">
+  <link rel="stylesheet" href="css/registro_backup.css?v=2">
+
+  <script>
+    document.documentElement.style.visibility = "hidden";
+
+    (async () => {
+      try {
+        const respuesta = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          headers: {
+            "Accept": "application/json"
+          }
+        });
+
+        const datos = await respuesta.json().catch(() => ({}));
+        const rolesPermitidos = ["SOPORTE_IT", "ADMINISTRADOR"];
+
+        if (
+          !respuesta.ok ||
+          !datos.autenticado ||
+          !datos.usuario ||
+          !rolesPermitidos.includes(datos.usuario.rol)
+        ) {
+          localStorage.removeItem("soporteActivo");
+          localStorage.removeItem("soporteNombreActivo");
+          localStorage.removeItem("soporteTipoActivo");
+          localStorage.removeItem("soporteIdActivo");
+          localStorage.removeItem("soporteRolActivo");
+
+          window.location.replace("login_admin.html");
+          return;
+        }
+
+        window.usuarioSesion = datos.usuario;
+        document.documentElement.style.visibility = "";
+      } catch (error) {
+        console.error("No se pudo validar la sesión:", error);
+        window.location.replace("login_admin.html");
+      }
+    })();
+  </script>
+</head>
+
+<body>
+
+  <!-- =====================================================
+       SIDEBAR
+  ====================================================== -->
+  <aside
+    id="sidebar"
+    class="sidebar">
+
+    <div class="sidebar-header">
+
+      <div class="sidebar-brand">
+
+        <div class="sidebar-logo">
+          LP
+        </div>
+
+        <div>
+          <h3>La Plata</h3>
+          <p>Soporte IT</p>
+        </div>
+
+      </div>
+
+      <button
+        id="closeBtn"
+        type="button"
+        class="sidebar-close"
+        aria-label="Cerrar menú">
+        ✕
+      </button>
+
+    </div>
+
+    <div class="sidebar-label">
+      Administración
+    </div>
+
+    <nav class="sidebar-nav">
+
+      <a href="index.html">
+        <span class="nav-icon">⌂</span>
+        <span>Inicio</span>
+      </a>
+
+      <a href="panel_soporte.html">
+        <span class="nav-icon">▣</span>
+        <span>Tickets recibidos</span>
+      </a>
+
+      <a href="historial_tickets.html">
+        <span class="nav-icon">▤</span>
+        <span>Historial de tickets</span>
+      </a>
+
+      <a
+        href="registro_backup.html"
+        class="activo">
+        <span class="nav-icon">▧</span>
+        <span>Equipos de respaldo</span>
+      </a>
+
+      <a href="creacion_usuario.html">
+        <span class="nav-icon">♙</span>
+        <span>Creación de usuarios</span>
+      </a>
+
+      <a href="equipos.html">
+        <span class="nav-icon">⚙</span>
+        <span>Mantenimiento impresora</span>
+      </a>
+
+      <a href="mantenimiento_cpu.html">
+        <span class="nav-icon">▰</span>
+        <span>Mantenimiento CPU</span>
+      </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+      <span>Sistema interno</span>
+      <strong>La Plata Empeños</strong>
+    </div>
+
+  </aside>
+
+  <div
+    id="overlay"
+    class="overlay">
+  </div>
+
+  <!-- =====================================================
+       TOPBAR
+  ====================================================== -->
+  <header class="topbar">
+
+    <div class="topbar-left">
+
+      <button
+        id="openBtn"
+        type="button"
+        class="menu-btn"
+        aria-label="Abrir menú">
+        ☰
+      </button>
+
+      <div class="brand-header">
+
+        <div class="brand-logo">
+          LP
+        </div>
+
+        <div class="brand-text">
+          <h1>La Plata Soporte IT</h1>
+          <p>Inventario, envíos y trazabilidad de equipos</p>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="topbar-right">
+
+      <div class="session-box">
+        <span>Sesión activa</span>
+        <strong id="nombreSoporteHeader">Soporte IT</strong>
+      </div>
+
+      <button
+        type="button"
+        class="btn-salir-admin"
+        onclick="cerrarSesionAdmin()">
+        Cerrar sesión
+      </button>
+
+    </div>
+
+  </header>
+
+  <!-- =====================================================
+       CONTENIDO PRINCIPAL
+  ====================================================== -->
+  <main class="main-content">
+
+    <!-- HERO -->
+    <section class="backup-hero">
+
+      <div class="backup-hero-content">
+
+        <span class="backup-hero-tag">
+          Inventario operativo
+        </span>
+
+        <h2>Gestión de equipos de respaldo</h2>
+
+        <p>
+          Registre los equipos disponibles en Soporte IT y controle sus
+          envíos, transferencias, devoluciones y ubicación actual.
+        </p>
+
+      </div>
+
+      <div class="backup-hero-status">
+
+        <div class="backup-status-icon">
+          ▧
+        </div>
+
+        <div>
+          <span>Control patrimonial</span>
+          <strong>Trazabilidad activa</strong>
+          <p>Código de bien de uso obligatorio para cada equipo.</p>
+        </div>
+
+      </div>
+
+    </section>
+
+    <section class="layout-backup">
+
+      <!-- REGISTRO DEL EQUIPO -->
+      <div class="panel-backup panel-formulario-backup">
+
+        <div class="panel-backup-header">
+
+          <div>
+            <span class="panel-backup-eyebrow">
+              Alta de inventario
+            </span>
+
+            <h3>Registrar equipo</h3>
+
+            <p>
+              El equipo quedará inicialmente disponible en Soporte IT.
+            </p>
+          </div>
+
+          <span class="tag-panel">
+            Disponible
+          </span>
+
+        </div>
+
+        <div class="formulario-aviso">
+
+          <span class="formulario-aviso-icono">
+            i
+          </span>
+
+          <p>
+            El código de bien de uso es obligatorio y no puede repetirse.
+            El destino se seleccionará posteriormente desde “Enviar equipo”.
+          </p>
+
+        </div>
+
+        <div class="form-grid-backup">
+
+          <div class="form-seccion-titulo">
+            <span>01</span>
+
+            <div>
+              <strong>Identificación patrimonial</strong>
+              <small>Datos únicos del equipo.</small>
+            </div>
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="codigoBienUso">
+              Código de bien de uso *
+            </label>
+
+            <input
+              type="text"
+              id="codigoBienUso"
+              placeholder="Ej.: BU-000123"
+              autocomplete="off">
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="tipoEquipo">
+              Tipo de equipo *
+            </label>
+
+            <select id="tipoEquipo">
+              <option value="">Seleccionar</option>
+              <option value="Impresora">Impresora</option>
+              <option value="Notebook">Notebook</option>
+              <option value="PC">PC</option>
+              <option value="Monitor">Monitor</option>
+              <option value="Otro">Otro</option>
+            </select>
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="marcaEquipo">
+              Marca *
+            </label>
+
+            <input
+              type="text"
+              id="marcaEquipo"
+              placeholder="Ej.: HP">
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="modeloEquipo">
+              Modelo *
+            </label>
+
+            <input
+              type="text"
+              id="modeloEquipo"
+              placeholder="Ej.: LaserJet M404">
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="numeroSerie">
+              Número de serie
+            </label>
+
+            <input
+              type="text"
+              id="numeroSerie"
+              placeholder="Opcional">
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="estadoFisico">
+              Estado físico *
+            </label>
+
+            <select id="estadoFisico">
+              <option value="">Seleccionar</option>
+              <option value="Bueno">Bueno</option>
+              <option value="Regular">Regular</option>
+              <option value="Requiere revisión">Requiere revisión</option>
+            </select>
+
+          </div>
+
+          <div class="form-seccion-titulo">
+            <span>02</span>
+
+            <div>
+              <strong>Información inicial</strong>
+              <small>Ubicación y observaciones al registrar.</small>
+            </div>
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="ubicacionInicial">
+              Ubicación inicial
+            </label>
+
+            <input
+              type="text"
+              id="ubicacionInicial"
+              value="Oficina Central - Soporte IT"
+              readonly>
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="estadoInicial">
+              Estado inicial
+            </label>
+
+            <input
+              type="text"
+              id="estadoInicial"
+              value="Disponible"
+              readonly>
+
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+
+            <label for="observacionRegistro">
+              Observación
+            </label>
+
+            <textarea
+              id="observacionRegistro"
+              placeholder="Estado general, accesorios incluidos u otra información relevante.">
+            </textarea>
+
+          </div>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+          <button
+            type="button"
+            class="btn-limpiar-backup"
+            onclick="limpiarFormularioEquipo()">
+            Limpiar
+          </button>
+
+          <button
+            type="button"
+            class="btn-guardar-backup"
+            onclick="registrarEquipoBackup()">
+            Registrar equipo
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- INVENTARIO -->
+      <div class="panel-backup panel-listado-backup">
+
+        <div class="panel-backup-header listado-header">
+
+          <div>
+            <span class="panel-backup-eyebrow">
+              Control operativo
+            </span>
+
+            <h3>Inventario de equipos</h3>
+
+            <p>
+              Consulte la ubicación y gestione el envío de cada equipo.
+            </p>
+          </div>
+
+          <div class="listado-status">
+            <span>Inventario central</span>
+            <strong>Actualizado</strong>
+          </div>
+
+        </div>
+
+        <div
+          id="resumenBackup"
+          class="resumen-backup">
+        </div>
+
+        <div class="filtros-backup">
+
+          <label
+            class="buscador-backup"
+            for="busquedaBackup">
+
+            <span class="buscador-backup-icono">
+              ⌕
+            </span>
+
+            <div class="buscador-backup-campo">
+
+              <span>Buscar equipo</span>
+
+              <input
+                type="search"
+                id="busquedaBackup"
+                placeholder="Bien de uso, serie, equipo o ubicación"
+                autocomplete="off"
+                oninput="cargarInventarioBackup()">
+
+            </div>
+
+          </label>
+
+          <div class="form-grupo filtro-backup-grupo">
+
+            <label for="filtroEstadoBackup">
+              Estado
+            </label>
+
+            <select
+              id="filtroEstadoBackup"
+              onchange="cargarInventarioBackup()">
+
+              <option value="">Todos los estados</option>
+              <option value="Disponible">Disponible</option>
+              <option value="Enviado">Enviado</option>
+              <option value="En reparación">En reparación</option>
+              <option value="Baja">Baja</option>
+
+            </select>
+
+          </div>
+
+          <div class="form-grupo filtro-backup-grupo">
+
+            <label for="filtroTipoBackup">
+              Tipo
+            </label>
+
+            <select
+              id="filtroTipoBackup"
+              onchange="cargarInventarioBackup()">
+
+              <option value="">Todos los tipos</option>
+              <option value="Impresora">Impresora</option>
+              <option value="Notebook">Notebook</option>
+              <option value="PC">PC</option>
+              <option value="Monitor">Monitor</option>
+              <option value="Otro">Otro</option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <div class="ayuda-listado-backup">
+
+          <span>
+            “Enviar equipo” permite asignarlo o transferirlo a otra sucursal.
+          </span>
+
+          <span>
+            “Ver detalle” muestra todo el historial de movimientos.
+          </span>
+
+        </div>
+
+        <div class="table-wrapper tabla-backup">
+
+          <table
+            id="tablaBackup"
+            aria-label="Inventario de equipos de respaldo">
+
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Bien de uso</th>
+                <th>Equipo</th>
+                <th>Marca / Modelo</th>
+                <th>Ubicación actual</th>
+                <th>Estado</th>
+                <th>Último movimiento</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody></tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL DE ENVÍO O TRANSFERENCIA -->
+  <div
+    id="modalEnvioBackup"
+    class="modal-backup"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalEnvio">
+
+    <div class="modal-backup-contenido modal-cambio-estado">
+
+      <div class="modal-backup-header">
+
+        <div>
+          <span class="modal-backup-eyebrow">
+            Movimiento del equipo
+          </span>
+
+          <h3 id="tituloModalEnvio">
+            Enviar equipo
+          </h3>
+
+          <p id="descripcionModalEnvio">
+            Seleccione el destino y los datos de recepción.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          aria-label="Cerrar envío"
+          onclick="cerrarModalEnvioBackup()">
+          ✕
+        </button>
+
+      </div>
+
+      <div class="modal-backup-body">
+
+        <input type="hidden" id="equipoEnvioId">
+
+        <div class="form-grid-backup">
+
+          <div class="form-grupo form-grupo-full">
+            <label>Equipo seleccionado</label>
+            <strong id="equipoEnvioResumen">-</strong>
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="tipoDependenciaDestino">
+              Tipo de destino *
+            </label>
+
+            <select
+              id="tipoDependenciaDestino"
+              onchange="controlarDestinoBackup()">
+
+              <option value="">Seleccionar</option>
+              <option value="Sucursal">Sucursal</option>
+              <option value="Oficina Central">Oficina Central</option>
+
+            </select>
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label
+              id="labelDestinoBackup"
+              for="dependenciaDestino">
+              Destino *
+            </label>
+
+            <select id="dependenciaDestino">
+              <option value="">
+                Seleccione primero el tipo de destino
+              </option>
+            </select>
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="ticketRelacionado">
+              Ticket relacionado
+            </label>
+
+            <input
+              type="text"
+              id="ticketRelacionado"
+              placeholder="Ej.: 25 o LP-20260718-0001">
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="recibidoPor">
+              Recibido por *
+            </label>
+
+            <input
+              type="text"
+              id="recibidoPor"
+              placeholder="Nombre de quien recibe">
+
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+
+            <label for="motivoEnvio">
+              Motivo del envío o transferencia *
+            </label>
+
+            <textarea
+              id="motivoEnvio"
+              placeholder="Describa por qué se envía el equipo.">
+            </textarea>
+
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+
+            <label for="observacionEnvio">
+              Observación adicional
+            </label>
+
+            <textarea
+              id="observacionEnvio"
+              placeholder="Información adicional para el seguimiento.">
+            </textarea>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="modal-backup-acciones">
+
+        <button
+          type="button"
+          class="btn-limpiar-backup"
+          onclick="cerrarModalEnvioBackup()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="btn-guardar-backup"
+          onclick="guardarEnvioEquipo()">
+          Confirmar envío
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- MODAL DE DETALLE -->
+  <div
+    id="modalDetalleBackup"
+    class="modal-backup"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalDetalleBackup">
+
+    <div class="modal-backup-contenido">
+
+      <div class="modal-backup-header">
+
+        <div>
+          <span class="modal-backup-eyebrow">
+            Inventario y trazabilidad
+          </span>
+
+          <h3 id="tituloModalDetalleBackup">
+            Detalle del equipo
+          </h3>
+
+          <p>
+            Datos patrimoniales, ubicación e historial de movimientos.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          aria-label="Cerrar detalle"
+          onclick="cerrarModalDetalleBackup()">
+          ✕
+        </button>
+
+      </div>
+
+      <div class="modal-backup-body">
+
+        <section class="detalle-seccion-backup">
+
+          <div class="detalle-seccion-header-backup">
+
+            <div>
+              <h4>Información general</h4>
+              <p>Datos actuales del equipo.</p>
+            </div>
+
+            <div id="detalleEstado"></div>
+
+          </div>
+
+          <div class="detalle-backup-grid">
+
+            <div class="detalle-item-backup">
+              <span>ID</span>
+              <strong id="detalleId">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Código de bien de uso</span>
+              <strong id="detalleCodigoBienUso">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Tipo de equipo</span>
+              <strong id="detalleTipoEquipo">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Marca / Modelo</span>
+              <strong id="detalleMarcaModelo">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Número de serie</span>
+              <strong id="detalleNumeroSerie">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Estado físico</span>
+              <strong id="detalleEstadoFisico">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Ubicación actual</span>
+              <strong id="detalleUbicacionActual">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Fecha de registro</span>
+              <strong id="detalleFechaRegistro">-</strong>
+            </div>
+
+            <div class="detalle-item-backup detalle-item-backup-ancho">
+              <span>Registrado por</span>
+              <strong id="detalleRegistradoPor">-</strong>
+            </div>
+
+          </div>
+
+        </section>
+
+        <section class="detalle-seccion-backup">
+
+          <div class="detalle-seccion-header-backup">
+            <div>
+              <h4>Observación inicial</h4>
+              <p>Información registrada al incorporar el equipo.</p>
+            </div>
+          </div>
+
+          <div
+            id="detalleObservacion"
+            class="detalle-texto-backup">
+            -
+          </div>
+
+        </section>
+
+        <section
+          id="detalleEquiposReemplazadosBackup"
+          class="detalle-seccion-backup"
+          style="display: none;">
+
+          <div class="detalle-seccion-header-backup">
+            <div>
+              <h4>Equipos anteriores reemplazados</h4>
+              <p>
+                Equipos dados de baja que fueron sustituidos
+                por este equipo.
+              </p>
+            </div>
+          </div>
+
+          <div
+            id="detalleEquiposReemplazados"
+            class="detalle-texto-backup">
+            -
+          </div>
+
+        </section>
+
+        <section
+          id="detalleBajaBackup"
+          class="detalle-seccion-backup"
+          style="display: none;">
+
+          <div class="detalle-seccion-header-backup">
+            <div>
+              <h4>Información de baja definitiva</h4>
+              <p>
+                Datos técnicos y administrativos de la disposición
+                final del equipo.
+              </p>
+            </div>
+          </div>
+
+          <div class="detalle-grid-backup">
+
+            <div class="detalle-item-backup">
+              <span>Motivo de baja</span>
+              <strong id="detalleMotivoBaja">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Fecha de baja</span>
+              <strong id="detalleFechaBaja">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Autorizado por</span>
+              <strong id="detalleAutorizadoBaja">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Destino final</span>
+              <strong id="detalleDestinoFinalBaja">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Acta, ticket o documento</span>
+              <strong id="detalleDocumentoBaja">-</strong>
+            </div>
+
+            <div class="detalle-item-backup">
+              <span>Borrado seguro de datos</span>
+              <strong id="detalleBorradoSeguroBaja">-</strong>
+            </div>
+
+            <div class="detalle-item-backup detalle-item-backup-ancho">
+              <span>Equipo de reemplazo</span>
+              <strong id="detalleEquipoReemplazo">-</strong>
+            </div>
+
+            <div class="detalle-item-backup detalle-item-backup-ancho">
+              <span>Diagnóstico técnico</span>
+              <strong id="detalleDiagnosticoBaja">-</strong>
+            </div>
+
+          </div>
+
+        </section>
+
+
+
+      </div>
+
+      <div
+        class="modal-backup-acciones"
+        id="accionesDetalleBackup">
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- MODAL INDEPENDIENTE DE HISTORIAL -->
+  <div
+    id="modalHistorialBackup"
+    class="modal-backup"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalHistorialBackup">
+
+    <div class="modal-backup-contenido">
+
+      <div class="modal-backup-header">
+
+        <div>
+          <span class="modal-backup-eyebrow">
+            Trazabilidad del equipo
+          </span>
+
+          <h3 id="tituloModalHistorialBackup">
+            Historial de movimientos
+          </h3>
+
+          <p id="equipoHistorialResumen">
+            Registro cronológico de todas las operaciones.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          aria-label="Cerrar historial"
+          onclick="cerrarModalHistorialBackup()">
+          ✕
+        </button>
+
+      </div>
+
+      <div class="modal-backup-body">
+
+        <label
+          class="buscador-backup buscador-historial-backup"
+          for="busquedaHistorialBackup">
+
+          <span class="buscador-backup-icono">
+            ⌕
+          </span>
+
+          <div class="buscador-backup-campo">
+
+            <span>Buscar en el historial</span>
+
+            <input
+              type="search"
+              id="busquedaHistorialBackup"
+              placeholder="Sucursal, estado, ticket, receptor, fecha u observación"
+              autocomplete="off"
+              oninput="filtrarHistorialBackup()">
+
+          </div>
+
+        </label>
+
+        <section
+          class="detalle-seccion-backup"
+          id="bloqueHistorialEstados">
+
+          <div class="detalle-seccion-header-backup">
+
+            <div>
+              <h4>Movimientos registrados</h4>
+
+              <p>
+                Envíos, transferencias, devoluciones y cambios
+                de estado.
+              </p>
+            </div>
+
+          </div>
+
+          <div
+            id="detalleHistorialEstados"
+            class="detalle-historial-backup">
+          </div>
+
+        </section>
+
+      </div>
+
+      <div class="modal-backup-acciones">
+
+        <button
+          type="button"
+          class="btn-limpiar-backup"
+          onclick="cerrarModalHistorialBackup()">
+          Cerrar
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- MODAL DE CAMBIO DE ESTADO -->
+  <div
+    id="modalCambioEstadoBackup"
+    class="modal-backup"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalCambioEstado">
+
+    <div class="modal-backup-contenido modal-cambio-estado">
+
+      <div class="modal-backup-header">
+
+        <div>
+          <span class="modal-backup-eyebrow">
+            Actualización operativa
+          </span>
+
+          <h3 id="tituloModalCambioEstado">
+            Cambiar estado del equipo
+          </h3>
+
+          <p>
+            Registre una devolución, reparación o baja.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          aria-label="Cerrar cambio de estado"
+          onclick="cerrarModalCambioEstado()">
+          ✕
+        </button>
+
+      </div>
+
+      <div class="modal-backup-body">
+
+        <input type="hidden" id="equipoCambioId">
+
+        <div class="form-grid-backup">
+
+          <div class="form-grupo">
+
+            <label for="nuevoEstadoBackup">
+              Nuevo estado *
+            </label>
+
+            <select
+              id="nuevoEstadoBackup"
+              onchange="controlarCamposBaja()">
+              <option value="">Seleccionar</option>
+              <option value="Disponible">Devuelto a Soporte IT</option>
+              <option value="En reparación">En reparación</option>
+              <option value="Baja">Baja</option>
+            </select>
+
+          </div>
+
+          <div class="form-grupo">
+
+            <label for="gestionadoPor">
+              Recibido o gestionado por *
+            </label>
+
+            <input
+              type="text"
+              id="gestionadoPor"
+              placeholder="Ej.: Soporte IT">
+
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+
+            <label for="observacionCambioEstado">
+              Observación del cambio *
+            </label>
+
+            <textarea
+              id="observacionCambioEstado"
+              placeholder="Describa la devolución o el cambio realizado.">
+            </textarea>
+
+          </div>
+
+          <div
+            id="camposBajaBackup"
+            class="form-grupo form-grupo-full"
+            style="display: none;">
+
+            <div class="form-grid-backup">
+
+              <div class="form-grupo">
+
+                <label for="motivoBaja">
+                  Motivo de baja *
+                </label>
+
+                <select id="motivoBaja">
+                  <option value="">Seleccionar</option>
+                  <option value="Daño irreparable">
+                    Daño irreparable
+                  </option>
+                  <option value="Obsolescencia">
+                    Obsolescencia
+                  </option>
+                  <option value="Reparación no rentable">
+                    Reparación no rentable
+                  </option>
+                  <option value="Pérdida o robo">
+                    Pérdida o robo
+                  </option>
+                  <option value="Daño eléctrico">
+                    Daño eléctrico
+                  </option>
+                  <option value="Otro">
+                    Otro
+                  </option>
+                </select>
+
+              </div>
+
+              <div class="form-grupo">
+
+                <label for="destinoFinalBaja">
+                  Destino final *
+                </label>
+
+                <select id="destinoFinalBaja">
+                  <option value="">Seleccionar</option>
+                  <option value="Residuos electrónicos">
+                    Residuos electrónicos
+                  </option>
+                  <option value="Entregado a proveedor">
+                    Entregado a proveedor
+                  </option>
+                  <option value="Utilizado para repuestos">
+                    Utilizado para repuestos
+                  </option>
+                  <option value="Donado">
+                    Donado
+                  </option>
+                  <option value="Vendido">
+                    Vendido
+                  </option>
+                  <option value="Destruido">
+                    Destruido
+                  </option>
+                  <option value="Almacenado pendiente de disposición">
+                    Almacenado pendiente de disposición
+                  </option>
+                </select>
+
+              </div>
+
+              <div class="form-grupo form-grupo-full">
+
+                <label for="diagnosticoBaja">
+                  Diagnóstico técnico *
+                </label>
+
+                <textarea
+                  id="diagnosticoBaja"
+                  placeholder="Describa la falla y por qué el equipo no continuará en servicio.">
+                </textarea>
+
+              </div>
+
+              <div class="form-grupo">
+
+                <label for="autorizadoPorBaja">
+                  Baja autorizada por *
+                </label>
+
+                <input
+                  type="text"
+                  id="autorizadoPorBaja"
+                  placeholder="Nombre del responsable">
+
+              </div>
+
+              <div class="form-grupo">
+
+                <label for="borradoSeguroBaja">
+                  Borrado seguro de datos *
+                </label>
+
+                <select id="borradoSeguroBaja">
+                  <option value="">Seleccionar</option>
+                  <option value="Sí">Sí</option>
+                  <option value="No">No</option>
+                  <option value="No aplica">No aplica</option>
+                </select>
+
+              </div>
+
+              <div class="form-grupo">
+
+                <label for="documentoBaja">
+                  Acta, ticket o documento
+                </label>
+
+                <input
+                  type="text"
+                  id="documentoBaja"
+                  placeholder="Ej.: GLPI-1234 o ACTA-2026-001">
+
+              </div>
+
+              <div class="form-grupo">
+
+                <label for="equipoReemplazoId">
+                  Este equipo será reemplazado por
+                </label>
+
+                <small>
+                  Seleccione el equipo nuevo que continuará
+                  prestando el servicio.
+                </small>
+
+                <select id="equipoReemplazoId">
+                  <option value="">
+                    Sin equipo de reemplazo
+                  </option>
+                </select>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="modal-backup-acciones">
+
+        <button
+          type="button"
+          class="btn-limpiar-backup"
+          onclick="cerrarModalCambioEstado()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="btn-guardar-backup"
+          onclick="guardarCambioEstadoBackup()">
+          Guardar cambio
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script src="js/registro_backup_api.js?v=4"></script>
+
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const nombreSoporte =
+        localStorage.getItem("soporteNombreActivo") ||
+        localStorage.getItem("soporteActivo") ||
+        "Soporte IT";
+
+      const nombreHeader =
+        document.getElementById("nombreSoporteHeader");
+
+      if (nombreHeader) {
+        nombreHeader.textContent = nombreSoporte;
+      }
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,1701 @@
+const API_EQUIPOS = "/api/equipos-respaldo";
+
+let equiposApi = [];
+let movimientosHistorialActual = [];
+let equipoHistorialActualId = null;
+let operacionEnCurso = false;
+
+function escaparHTML(valor) {
+  return String(valor ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function normalizarTexto(valor) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function formatearFecha(valor) {
+  if (!valor) return "-";
+
+  const fecha = new Date(valor);
+
+  if (Number.isNaN(fecha.getTime())) {
+    return String(valor);
+  }
+
+  return fecha.toLocaleString("es-PY");
+}
+
+async function solicitarApi(url, opciones = {}) {
+  const respuesta = await fetch(url, {
+    credentials: "same-origin",
+    headers: {
+      Accept: "application/json",
+      ...(opciones.body
+        ? { "Content-Type": "application/json" }
+        : {}),
+      ...(opciones.headers || {})
+    },
+    ...opciones
+  });
+
+  const datos = await respuesta
+    .json()
+    .catch(() => ({}));
+
+  if (respuesta.status === 401) {
+    window.location.replace("login_admin.html");
+
+    throw new Error(
+      "La sesión administrativa ha finalizado."
+    );
+  }
+
+  if (!respuesta.ok) {
+    throw new Error(
+      datos.error ||
+      "La operación no pudo completarse."
+    );
+  }
+
+  return datos;
+}
+
+async function cerrarSesionAdmin() {
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json"
+      }
+    });
+  } catch (error) {
+    console.error(
+      "No fue posible cerrar la sesión:",
+      error
+    );
+  } finally {
+    [
+      "soporteActivo",
+      "soporteNombreActivo",
+      "soporteTipoActivo",
+      "soporteIdActivo",
+      "soporteRolActivo"
+    ].forEach(clave => localStorage.removeItem(clave));
+
+    window.location.replace("login_admin.html");
+  }
+}
+
+function generarOpcionesSucursales() {
+  let opciones =
+    '<option value="">Seleccionar sucursal</option>';
+
+  for (let numero = 1; numero <= 100; numero++) {
+    const sucursal =
+      String(numero).padStart(2, "0");
+
+    opciones += `
+      <option value="Sucursal ${sucursal}">
+        Sucursal ${sucursal}
+      </option>
+    `;
+  }
+
+  return opciones;
+}
+
+function generarOpcionesOficina() {
+  return `
+    <option value="">Seleccionar oficina o área</option>
+    <option value="Soporte IT">Soporte IT</option>
+    <option value="Administración">Administración</option>
+    <option value="Gerencia">Gerencia</option>
+    <option value="Depósito Central">Depósito Central</option>
+    <option value="Sistemas">Sistemas</option>
+    <option value="Auditoría">Auditoría</option>
+    <option value="Marketing">Marketing</option>
+    <option value="Oficina Central">Oficina Central</option>
+  `;
+}
+
+function controlarDestinoBackup() {
+  const tipoDestino =
+    document.getElementById(
+      "tipoDependenciaDestino"
+    )?.value || "";
+
+  const etiqueta =
+    document.getElementById(
+      "labelDestinoBackup"
+    );
+
+  const destino =
+    document.getElementById(
+      "dependenciaDestino"
+    );
+
+  if (!etiqueta || !destino) return;
+
+  if (tipoDestino === "Sucursal") {
+    etiqueta.textContent =
+      "Sucursal destino *";
+
+    destino.innerHTML =
+      generarOpcionesSucursales();
+
+    return;
+  }
+
+  if (tipoDestino === "Oficina Central") {
+    etiqueta.textContent =
+      "Oficina / Área destino *";
+
+    destino.innerHTML =
+      generarOpcionesOficina();
+
+    return;
+  }
+
+  etiqueta.textContent = "Destino *";
+
+  destino.innerHTML = `
+    <option value="">
+      Seleccione primero el tipo de destino
+    </option>
+  `;
+}
+
+function limpiarFormularioEquipo() {
+  document.getElementById(
+    "codigoBienUso"
+  ).value = "";
+
+  document.getElementById(
+    "tipoEquipo"
+  ).value = "";
+
+  document.getElementById(
+    "marcaEquipo"
+  ).value = "";
+
+  document.getElementById(
+    "modeloEquipo"
+  ).value = "";
+
+  document.getElementById(
+    "numeroSerie"
+  ).value = "";
+
+  document.getElementById(
+    "estadoFisico"
+  ).value = "";
+
+  document.getElementById(
+    "observacionRegistro"
+  ).value = "";
+}
+
+async function registrarEquipoBackup() {
+  if (operacionEnCurso) return;
+
+  const codigoBienUso =
+    document.getElementById(
+      "codigoBienUso"
+    ).value.trim();
+
+  const tipoEquipo =
+    document.getElementById(
+      "tipoEquipo"
+    ).value;
+
+  const marcaEquipo =
+    document.getElementById(
+      "marcaEquipo"
+    ).value.trim();
+
+  const modeloEquipo =
+    document.getElementById(
+      "modeloEquipo"
+    ).value.trim();
+
+  const numeroSerie =
+    document.getElementById(
+      "numeroSerie"
+    ).value.trim();
+
+  const estadoFisico =
+    document.getElementById(
+      "estadoFisico"
+    ).value;
+
+  const observacionRegistro =
+    document.getElementById(
+      "observacionRegistro"
+    ).value.trim();
+
+  if (
+    !codigoBienUso ||
+    !tipoEquipo ||
+    !marcaEquipo ||
+    !modeloEquipo ||
+    !estadoFisico
+  ) {
+    alert(
+      "Completa los campos obligatorios: código de bien de uso, tipo, marca, modelo y estado físico."
+    );
+
+    return;
+  }
+
+  try {
+    operacionEnCurso = true;
+
+    const datos = await solicitarApi(
+      API_EQUIPOS,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          codigoBienUso,
+          tipoEquipo,
+          marcaEquipo,
+          modeloEquipo,
+          numeroSerie,
+          estadoFisico,
+          observacionRegistro
+        })
+      }
+    );
+
+    limpiarFormularioEquipo();
+
+    await cargarInventarioBackup(true);
+
+    alert(
+      datos.mensaje ||
+      "Equipo registrado correctamente."
+    );
+  } catch (error) {
+    console.error(
+      "Error al registrar equipo:",
+      error
+    );
+
+    alert(error.message);
+  } finally {
+    operacionEnCurso = false;
+  }
+}
+
+function badgeEstadoBackup(estado) {
+  if (estado === "Disponible") {
+    return `
+      <span class="badge-backup badge-devuelto">
+        Disponible
+      </span>
+    `;
+  }
+
+  if (estado === "Enviado") {
+    return `
+      <span class="badge-backup badge-en-uso">
+        Enviado
+      </span>
+    `;
+  }
+
+  if (estado === "En reparación") {
+    return `
+      <span class="badge-backup badge-retirado">
+        En reparación
+      </span>
+    `;
+  }
+
+  if (estado === "Baja") {
+    return `
+      <span class="badge-backup badge-baja">
+        Baja
+      </span>
+    `;
+  }
+
+  return `
+    <span class="badge-backup">
+      ${escaparHTML(estado || "-")}
+    </span>
+  `;
+}
+
+function actualizarResumenBackup(equipos) {
+  const resumen =
+    document.getElementById(
+      "resumenBackup"
+    );
+
+  if (!resumen) return;
+
+  const disponibles = equipos.filter(
+    equipo => equipo.estado === "Disponible"
+  ).length;
+
+  const enviados = equipos.filter(
+    equipo => equipo.estado === "Enviado"
+  ).length;
+
+  const reparacion = equipos.filter(
+    equipo =>
+      equipo.estado === "En reparación"
+  ).length;
+
+  const bajas = equipos.filter(
+    equipo => equipo.estado === "Baja"
+  ).length;
+
+  resumen.innerHTML = `
+    <div class="resumen-item-backup">
+      <span>Disponibles</span>
+      <strong>${disponibles}</strong>
+    </div>
+
+    <div class="resumen-item-backup">
+      <span>Enviados</span>
+      <strong>${enviados}</strong>
+    </div>
+
+    <div class="resumen-item-backup">
+      <span>En reparación</span>
+      <strong>${reparacion}</strong>
+    </div>
+
+    <div class="resumen-item-backup">
+      <span>Baja</span>
+      <strong>${bajas}</strong>
+    </div>
+  `;
+}
+
+function buscarEquipoPorId(id) {
+  return equiposApi.find(
+    equipo =>
+      Number(equipo.id) === Number(id)
+  );
+}
+
+function renderizarInventarioBackup() {
+  const cuerpoTabla =
+    document.querySelector(
+      "#tablaBackup tbody"
+    );
+
+  if (!cuerpoTabla) return;
+
+  const busqueda = normalizarTexto(
+    document.getElementById(
+      "busquedaBackup"
+    )?.value || ""
+  );
+
+  const estadoFiltro =
+    document.getElementById(
+      "filtroEstadoBackup"
+    )?.value || "";
+
+  const tipoFiltro =
+    document.getElementById(
+      "filtroTipoBackup"
+    )?.value || "";
+
+  actualizarResumenBackup(equiposApi);
+
+  let equipos = [...equiposApi];
+
+  if (estadoFiltro) {
+    equipos = equipos.filter(
+      equipo =>
+        equipo.estado === estadoFiltro
+    );
+  }
+
+  if (tipoFiltro) {
+    equipos = equipos.filter(
+      equipo =>
+        equipo.tipoEquipo === tipoFiltro
+    );
+  }
+
+  if (busqueda) {
+    equipos = equipos.filter(equipo => {
+      const texto = normalizarTexto(`
+        ${equipo.id || ""}
+        ${equipo.codigoBienUso || ""}
+        ${equipo.tipoEquipo || ""}
+        ${equipo.marcaEquipo || ""}
+        ${equipo.modeloEquipo || ""}
+        ${equipo.numeroSerie || ""}
+        ${equipo.ubicacionActual || ""}
+        ${equipo.estado || ""}
+      `);
+
+      return texto.includes(busqueda);
+    });
+  }
+
+  cuerpoTabla.innerHTML = "";
+
+  if (equipos.length === 0) {
+    cuerpoTabla.innerHTML = `
+      <tr>
+        <td
+          colspan="8"
+          class="sin-registros">
+          No hay equipos de respaldo registrados.
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  equipos.forEach(equipo => {
+    const fila = cuerpoTabla.insertRow();
+
+    fila.insertCell(0).textContent =
+      `#${equipo.id || "-"}`;
+
+    fila.insertCell(1).textContent =
+      equipo.codigoBienUso || "-";
+
+    fila.insertCell(2).textContent =
+      equipo.tipoEquipo || "-";
+
+    fila.insertCell(3).textContent =
+      `${equipo.marcaEquipo || ""} ${equipo.modeloEquipo || ""}`.trim() ||
+      "-";
+
+    fila.insertCell(4).textContent =
+      equipo.ubicacionActual || "-";
+
+    fila.insertCell(5).innerHTML =
+      badgeEstadoBackup(equipo.estado);
+
+    fila.insertCell(6).textContent =
+      formatearFecha(
+        equipo.ultimoMovimiento
+      );
+
+    const acciones = fila.insertCell(7);
+
+    let botonEnvio = "";
+
+    if (
+      equipo.estado === "Disponible" ||
+      equipo.estado === "Enviado"
+    ) {
+      botonEnvio = `
+        <button
+          type="button"
+          class="btn-estado-backup"
+          onclick="abrirModalEnvioBackup(${Number(equipo.id)})">
+          ${
+            equipo.estado === "Enviado"
+              ? "Transferir"
+              : "Enviar equipo"
+          }
+        </button>
+      `;
+    }
+
+    let botonEstado = "";
+
+    if (equipo.estado !== "Baja") {
+      botonEstado = `
+        <button
+          type="button"
+          class="btn-estado-backup"
+          onclick="abrirModalCambioEstado(${Number(equipo.id)})">
+          Cambiar estado
+        </button>
+      `;
+    }
+
+    acciones.innerHTML = `
+      <button
+        type="button"
+        class="btn-detalle-backup"
+        onclick="abrirModalDetalleBackup(${Number(equipo.id)})">
+        Ver detalle
+      </button>
+
+      <button
+        type="button"
+        class="btn-detalle-backup"
+        onclick="abrirModalHistorialBackup(${Number(equipo.id)})">
+        Historial
+      </button>
+
+      ${botonEnvio}
+      ${botonEstado}
+    `;
+  });
+}
+
+async function cargarInventarioBackup(
+  recargarApi = false
+) {
+  const cuerpoTabla =
+    document.querySelector(
+      "#tablaBackup tbody"
+    );
+
+  if (
+    !recargarApi &&
+    equiposApi.length > 0
+  ) {
+    renderizarInventarioBackup();
+    return;
+  }
+
+  if (recargarApi && cuerpoTabla) {
+    cuerpoTabla.innerHTML = `
+      <tr>
+        <td
+          colspan="8"
+          class="sin-registros">
+          Cargando inventario...
+        </td>
+      </tr>
+    `;
+  }
+
+  try {
+    const datos = await solicitarApi(
+      API_EQUIPOS
+    );
+
+    equiposApi = Array.isArray(
+      datos.equipos
+    )
+      ? datos.equipos
+      : [];
+
+    renderizarInventarioBackup();
+  } catch (error) {
+    console.error(
+      "Error al cargar inventario:",
+      error
+    );
+
+    if (cuerpoTabla) {
+      cuerpoTabla.innerHTML = `
+        <tr>
+          <td
+            colspan="8"
+            class="sin-registros">
+            ${escaparHTML(error.message)}
+          </td>
+        </tr>
+      `;
+    }
+  }
+}
+
+function limpiarFormularioEnvio() {
+  document.getElementById(
+    "equipoEnvioId"
+  ).value = "";
+
+  document.getElementById(
+    "equipoEnvioResumen"
+  ).textContent = "-";
+
+  document.getElementById(
+    "tipoDependenciaDestino"
+  ).value = "";
+
+  document.getElementById(
+    "dependenciaDestino"
+  ).innerHTML = `
+    <option value="">
+      Seleccione primero el tipo de destino
+    </option>
+  `;
+
+  document.getElementById(
+    "labelDestinoBackup"
+  ).textContent = "Destino *";
+
+  document.getElementById(
+    "ticketRelacionado"
+  ).value = "";
+
+  document.getElementById(
+    "recibidoPor"
+  ).value = "";
+
+  document.getElementById(
+    "motivoEnvio"
+  ).value = "";
+
+  document.getElementById(
+    "observacionEnvio"
+  ).value = "";
+}
+
+function abrirModalEnvioBackup(id) {
+  const equipo = buscarEquipoPorId(id);
+
+  if (!equipo) return;
+
+  if (
+    equipo.estado === "Baja" ||
+    equipo.estado === "En reparación"
+  ) {
+    alert(
+      "El equipo no está disponible para envío en su estado actual."
+    );
+
+    return;
+  }
+
+  cerrarModalDetalleBackup();
+  limpiarFormularioEnvio();
+
+  document.getElementById(
+    "equipoEnvioId"
+  ).value = equipo.id;
+
+  document.getElementById(
+    "equipoEnvioResumen"
+  ).textContent =
+    `${equipo.codigoBienUso} - ` +
+    `${equipo.tipoEquipo} - ` +
+    `${equipo.marcaEquipo} ` +
+    `${equipo.modeloEquipo}`;
+
+  document.getElementById(
+    "tituloModalEnvio"
+  ).textContent =
+    equipo.estado === "Enviado"
+      ? "Transferir equipo"
+      : "Enviar equipo";
+
+  document.getElementById(
+    "descripcionModalEnvio"
+  ).textContent =
+    equipo.estado === "Enviado"
+      ? `Ubicación actual: ${equipo.ubicacionActual}`
+      : "Seleccione el destino y los datos de recepción.";
+
+  document.getElementById(
+    "modalEnvioBackup"
+  ).classList.add("activo");
+}
+
+function cerrarModalEnvioBackup() {
+  document.getElementById(
+    "modalEnvioBackup"
+  )?.classList.remove("activo");
+
+  limpiarFormularioEnvio();
+}
+
+function normalizarTicketRelacionado(valor) {
+  return String(valor || "")
+    .trim()
+    .replace(/^#/, "")
+    .trim();
+}
+
+async function guardarEnvioEquipo() {
+  if (operacionEnCurso) return;
+
+  const id =
+    document.getElementById(
+      "equipoEnvioId"
+    ).value;
+
+  const tipoDependenciaDestino =
+    document.getElementById(
+      "tipoDependenciaDestino"
+    ).value;
+
+  const dependenciaDestino =
+    document.getElementById(
+      "dependenciaDestino"
+    ).value;
+
+  const ticketRelacionado =
+    normalizarTicketRelacionado(
+      document.getElementById(
+        "ticketRelacionado"
+      ).value
+    );
+
+  const recibidoPor =
+    document.getElementById(
+      "recibidoPor"
+    ).value.trim();
+
+  const motivoEnvio =
+    document.getElementById(
+      "motivoEnvio"
+    ).value.trim();
+
+  const observacionEnvio =
+    document.getElementById(
+      "observacionEnvio"
+    ).value.trim();
+
+  if (
+    !id ||
+    !tipoDependenciaDestino ||
+    !dependenciaDestino ||
+    !recibidoPor ||
+    !motivoEnvio
+  ) {
+    alert(
+      "Completa el destino, recibido por y motivo del envío."
+    );
+
+    return;
+  }
+
+  try {
+    operacionEnCurso = true;
+
+    const datos = await solicitarApi(
+      `${API_EQUIPOS}/${id}/enviar`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          tipoDependenciaDestino,
+          dependenciaDestino,
+          ticketRelacionado,
+          recibidoPor,
+          motivoEnvio,
+          observacionEnvio
+        })
+      }
+    );
+
+    cerrarModalEnvioBackup();
+
+    await cargarInventarioBackup(true);
+
+    alert(
+      datos.mensaje ||
+      "Movimiento registrado correctamente."
+    );
+  } catch (error) {
+    console.error(
+      "Error al enviar equipo:",
+      error
+    );
+
+    alert(error.message);
+  } finally {
+    operacionEnCurso = false;
+  }
+}
+
+async function abrirModalHistorialBackup(id) {
+  const equipo = buscarEquipoPorId(id);
+
+  if (!equipo) return;
+
+  equipoHistorialActualId =
+    Number(equipo.id);
+
+  movimientosHistorialActual = [];
+
+  const buscador =
+    document.getElementById(
+      "busquedaHistorialBackup"
+    );
+
+  if (buscador) {
+    buscador.value = "";
+  }
+
+  cerrarModalDetalleBackup();
+
+  document.getElementById(
+    "tituloModalHistorialBackup"
+  ).textContent =
+    `Historial · ${equipo.codigoBienUso || "Equipo"}`;
+
+  document.getElementById(
+    "equipoHistorialResumen"
+  ).textContent =
+    `${equipo.tipoEquipo || "Equipo"} · ` +
+    `${equipo.marcaEquipo || ""} ` +
+    `${equipo.modeloEquipo || ""}`.trim();
+
+  const contenedor =
+    document.getElementById(
+      "detalleHistorialEstados"
+    );
+
+  contenedor.innerHTML = `
+    <div class="historial-sin-resultados">
+      Cargando historial...
+    </div>
+  `;
+
+  document.getElementById(
+    "modalHistorialBackup"
+  ).classList.add("activo");
+
+  try {
+    const datos = await solicitarApi(
+      `${API_EQUIPOS}/${equipo.id}/movimientos`
+    );
+
+    movimientosHistorialActual =
+      Array.isArray(datos.movimientos)
+        ? datos.movimientos
+        : [];
+
+    mostrarHistorialMovimientos(
+      movimientosHistorialActual
+    );
+  } catch (error) {
+    console.error(
+      "Error al cargar historial:",
+      error
+    );
+
+    contenedor.innerHTML = `
+      <div class="historial-sin-resultados">
+        ${escaparHTML(error.message)}
+      </div>
+    `;
+  }
+}
+
+function cerrarModalHistorialBackup() {
+  document.getElementById(
+    "modalHistorialBackup"
+  )?.classList.remove("activo");
+
+  equipoHistorialActualId = null;
+  movimientosHistorialActual = [];
+
+  const buscador =
+    document.getElementById(
+      "busquedaHistorialBackup"
+    );
+
+  if (buscador) {
+    buscador.value = "";
+  }
+}
+
+function filtrarHistorialBackup() {
+  const filtro =
+    document.getElementById(
+      "busquedaHistorialBackup"
+    )?.value || "";
+
+  mostrarHistorialMovimientos(
+    movimientosHistorialActual,
+    filtro
+  );
+}
+
+function mostrarHistorialMovimientos(
+  movimientos,
+  filtro = ""
+) {
+  const bloque =
+    document.getElementById(
+      "bloqueHistorialEstados"
+    );
+
+  const contenedor =
+    document.getElementById(
+      "detalleHistorialEstados"
+    );
+
+  const historial =
+    Array.isArray(movimientos)
+      ? movimientos
+      : [];
+
+  bloque.style.display = "block";
+
+  if (historial.length === 0) {
+    contenedor.innerHTML = `
+      <div class="historial-sin-resultados">
+        Este equipo todavía no tiene movimientos registrados.
+      </div>
+    `;
+
+    return;
+  }
+
+  const filtroNormalizado =
+    normalizarTexto(filtro);
+
+  const historialFiltrado =
+    filtroNormalizado
+      ? historial.filter(movimiento => {
+          const texto = normalizarTexto(`
+            ${movimiento.tipo || ""}
+            ${movimiento.estadoAnterior || ""}
+            ${movimiento.estadoNuevo || ""}
+            ${movimiento.ubicacionAnterior || ""}
+            ${movimiento.ubicacionNueva || ""}
+            ${movimiento.ticketRelacionado || ""}
+            ${movimiento.recibidoPor || ""}
+            ${movimiento.usuarioNombre || ""}
+            ${movimiento.usuarioCedula || ""}
+            ${movimiento.fecha || ""}
+            ${movimiento.motivo || ""}
+            ${movimiento.observacion || ""}
+          `);
+
+          return texto.includes(
+            filtroNormalizado
+          );
+        })
+      : historial;
+
+  if (historialFiltrado.length === 0) {
+    contenedor.innerHTML = `
+      <div class="historial-sin-resultados">
+        No se encontraron movimientos que coincidan con la búsqueda.
+      </div>
+    `;
+
+    return;
+  }
+
+  contenedor.innerHTML =
+    historialFiltrado
+      .map(movimiento => {
+        const cambioUbicacion =
+          movimiento.ubicacionNueva
+            ? `
+              <span>
+                ${escaparHTML(
+                  movimiento.ubicacionAnterior ||
+                  "Sin ubicación"
+                )}
+                →
+                ${escaparHTML(
+                  movimiento.ubicacionNueva
+                )}
+              </span>
+            `
+            : "";
+
+        const ticket =
+          movimiento.ticketRelacionado
+            ? `
+              <small>
+                Ticket:
+                ${escaparHTML(
+                  movimiento.ticketRelacionado
+                )}
+              </small>
+            `
+            : "";
+
+        const receptor =
+          movimiento.recibidoPor
+            ? `
+              <small>
+                Recibido por:
+                ${escaparHTML(
+                  movimiento.recibidoPor
+                )}
+              </small>
+            `
+            : "";
+
+        const usuario =
+          movimiento.usuarioNombre ||
+          movimiento.usuarioCedula ||
+          "-";
+
+        return `
+          <div class="historial-item-backup">
+
+            <strong>
+              ${escaparHTML(
+                movimiento.tipo ||
+                "Movimiento"
+              )}
+              ·
+              ${escaparHTML(
+                movimiento.estadoAnterior ||
+                "Inicio"
+              )}
+              →
+              ${escaparHTML(
+                movimiento.estadoNuevo ||
+                "-"
+              )}
+            </strong>
+
+            ${cambioUbicacion}
+
+            <span>
+              ${escaparHTML(
+                movimiento.motivo ||
+                movimiento.observacion ||
+                "-"
+              )}
+            </span>
+
+            ${ticket}
+            ${receptor}
+
+            <small>
+              ${escaparHTML(
+                formatearFecha(
+                  movimiento.fecha
+                )
+              )}
+            </small>
+
+            <small>
+              Usuario:
+              ${escaparHTML(usuario)}
+              ${
+                movimiento.usuarioCedula
+                  ? `(${escaparHTML(
+                      movimiento.usuarioCedula
+                    )})`
+                  : ""
+              }
+            </small>
+
+          </div>
+        `;
+      })
+      .join("");
+}
+
+function abrirModalDetalleBackup(id) {
+  const equipo = buscarEquipoPorId(id);
+
+  if (!equipo) return;
+
+  document.getElementById(
+    "detalleId"
+  ).textContent =
+    `#${equipo.id || "-"}`;
+
+  document.getElementById(
+    "detalleEstado"
+  ).innerHTML =
+    badgeEstadoBackup(equipo.estado);
+
+  document.getElementById(
+    "detalleCodigoBienUso"
+  ).textContent =
+    equipo.codigoBienUso || "-";
+
+  document.getElementById(
+    "detalleTipoEquipo"
+  ).textContent =
+    equipo.tipoEquipo || "-";
+
+  document.getElementById(
+    "detalleMarcaModelo"
+  ).textContent =
+    `${equipo.marcaEquipo || ""} ${equipo.modeloEquipo || ""}`.trim() ||
+    "-";
+
+  document.getElementById(
+    "detalleNumeroSerie"
+  ).textContent =
+    equipo.numeroSerie || "-";
+
+  document.getElementById(
+    "detalleEstadoFisico"
+  ).textContent =
+    equipo.estadoFisico || "-";
+
+  document.getElementById(
+    "detalleUbicacionActual"
+  ).textContent =
+    equipo.ubicacionActual || "-";
+
+  document.getElementById(
+    "detalleFechaRegistro"
+  ).textContent =
+    formatearFecha(
+      equipo.fechaRegistro
+    );
+
+  document.getElementById(
+    "detalleRegistradoPor"
+  ).textContent =
+    equipo.registradoPorNombre
+      ? `${equipo.registradoPorNombre}${
+          equipo.registradoPorCedula
+            ? ` (${equipo.registradoPorCedula})`
+            : ""
+        }`
+      : "-";
+
+  document.getElementById(
+    "detalleObservacion"
+  ).textContent =
+    equipo.observacionRegistro ||
+    "Sin observación.";
+
+  const seccionEquiposReemplazados =
+    document.getElementById(
+      "detalleEquiposReemplazadosBackup"
+    );
+
+  const detalleEquiposReemplazados =
+    document.getElementById(
+      "detalleEquiposReemplazados"
+    );
+
+  const equiposReemplazados =
+    Array.isArray(equipo.equiposReemplazados)
+      ? equipo.equiposReemplazados
+      : [];
+
+  if (seccionEquiposReemplazados) {
+    seccionEquiposReemplazados.style.display =
+      equiposReemplazados.length > 0
+        ? "block"
+        : "none";
+  }
+
+  if (
+    detalleEquiposReemplazados &&
+    equiposReemplazados.length > 0
+  ) {
+    detalleEquiposReemplazados.innerHTML =
+      equiposReemplazados
+        .map(equipoAnterior => `
+          <div class="historial-item-backup">
+            <strong>
+              ${escaparHTML(
+                equipoAnterior.codigoBienUso || "-"
+              )}
+            </strong>
+
+            <span>
+              ${escaparHTML(
+                equipoAnterior.tipoEquipo || "Equipo"
+              )}
+              ·
+              ${escaparHTML(
+                equipoAnterior.marcaEquipo || ""
+              )}
+              ${escaparHTML(
+                equipoAnterior.modeloEquipo || ""
+              )}
+            </span>
+
+            <small>
+              Estado histórico: Baja
+            </small>
+          </div>
+        `)
+        .join("");
+  }
+
+  const seccionBaja =
+    document.getElementById(
+      "detalleBajaBackup"
+    );
+
+  const esEquipoDeBaja =
+    equipo.estado === "Baja";
+
+  if (seccionBaja) {
+    seccionBaja.style.display =
+      esEquipoDeBaja
+        ? "block"
+        : "none";
+  }
+
+  if (esEquipoDeBaja) {
+    const equipoReemplazo =
+      equipo.equipoReemplazoId
+        ? buscarEquipoPorId(
+            equipo.equipoReemplazoId
+          )
+        : null;
+
+    document.getElementById(
+      "detalleMotivoBaja"
+    ).textContent =
+      equipo.motivoBaja || "-";
+
+    document.getElementById(
+      "detalleFechaBaja"
+    ).textContent =
+      formatearFecha(equipo.fechaBaja);
+
+    document.getElementById(
+      "detalleAutorizadoBaja"
+    ).textContent =
+      equipo.autorizadoPorBaja || "-";
+
+    document.getElementById(
+      "detalleDestinoFinalBaja"
+    ).textContent =
+      equipo.destinoFinalBaja || "-";
+
+    document.getElementById(
+      "detalleDocumentoBaja"
+    ).textContent =
+      equipo.documentoBaja ||
+      "Sin documento registrado";
+
+    document.getElementById(
+      "detalleBorradoSeguroBaja"
+    ).textContent =
+      equipo.borradoSeguroBaja || "-";
+
+    document.getElementById(
+      "detalleDiagnosticoBaja"
+    ).textContent =
+      equipo.diagnosticoBaja || "-";
+
+    document.getElementById(
+      "detalleEquipoReemplazo"
+    ).textContent =
+      equipoReemplazo
+        ? `${equipoReemplazo.codigoBienUso} - ${equipoReemplazo.tipoEquipo} - ${equipoReemplazo.marcaEquipo} ${equipoReemplazo.modeloEquipo}`
+        : equipo.equipoReemplazoId
+          ? `Equipo #${equipo.equipoReemplazoId}`
+          : "Sin equipo de reemplazo";
+  }
+
+  const acciones =
+    document.getElementById(
+      "accionesDetalleBackup"
+    );
+
+  let botones = "";
+
+  if (
+    equipo.estado === "Disponible" ||
+    equipo.estado === "Enviado"
+  ) {
+    botones += `
+      <button
+        type="button"
+        class="btn-guardar-backup"
+        onclick="abrirModalEnvioBackup(${Number(equipo.id)})">
+        ${
+          equipo.estado === "Enviado"
+            ? "Transferir equipo"
+            : "Enviar equipo"
+        }
+      </button>
+    `;
+  }
+
+  if (equipo.estado !== "Baja") {
+    botones += `
+      <button
+        type="button"
+        class="btn-guardar-backup"
+        onclick="abrirModalCambioEstado(${Number(equipo.id)})">
+        Cambiar estado
+      </button>
+    `;
+  }
+
+  acciones.innerHTML = `
+    ${botones}
+
+    <button
+      type="button"
+      class="btn-guardar-backup"
+      onclick="abrirModalHistorialBackup(${Number(equipo.id)})">
+      Historial
+    </button>
+
+    <button
+      type="button"
+      class="btn-limpiar-backup"
+      onclick="cerrarModalDetalleBackup()">
+      Cerrar
+    </button>
+  `;
+
+  document.getElementById(
+    "modalDetalleBackup"
+  ).classList.add("activo");
+}
+
+function cerrarModalDetalleBackup() {
+  document.getElementById(
+    "modalDetalleBackup"
+  )?.classList.remove("activo");
+}
+
+function cargarOpcionesEquipoReemplazo(
+  equipoActualId
+) {
+  const selector =
+    document.getElementById(
+      "equipoReemplazoId"
+    );
+
+  if (!selector) return;
+
+  const disponibles = equiposApi.filter(
+    equipo =>
+      Number(equipo.id) !==
+        Number(equipoActualId) &&
+      equipo.estado !== "Baja"
+  );
+
+  selector.innerHTML = `
+    <option value="">
+      Sin equipo de reemplazo
+    </option>
+  `;
+
+  disponibles.forEach(equipo => {
+    const opcion =
+      document.createElement("option");
+
+    opcion.value = equipo.id;
+
+    opcion.textContent =
+      `${equipo.codigoBienUso} - ` +
+      `${equipo.tipoEquipo} - ` +
+      `${equipo.marcaEquipo} ` +
+      `${equipo.modeloEquipo}`;
+
+    selector.appendChild(opcion);
+  });
+}
+
+function controlarCamposBaja() {
+  const nuevoEstado =
+    document.getElementById(
+      "nuevoEstadoBackup"
+    )?.value || "";
+
+  const campos =
+    document.getElementById(
+      "camposBajaBackup"
+    );
+
+  if (!campos) return;
+
+  campos.style.display =
+    nuevoEstado === "Baja"
+      ? "block"
+      : "none";
+}
+
+function limpiarCamposBaja() {
+  [
+    "motivoBaja",
+    "diagnosticoBaja",
+    "autorizadoPorBaja",
+    "destinoFinalBaja",
+    "documentoBaja",
+    "borradoSeguroBaja",
+    "equipoReemplazoId"
+  ].forEach(id => {
+    const elemento =
+      document.getElementById(id);
+
+    if (elemento) {
+      elemento.value = "";
+    }
+  });
+
+  controlarCamposBaja();
+}
+
+function abrirModalCambioEstado(id) {
+  const equipo = buscarEquipoPorId(id);
+
+  if (
+    !equipo ||
+    equipo.estado === "Baja"
+  ) {
+    return;
+  }
+
+  cerrarModalDetalleBackup();
+
+  document.getElementById(
+    "equipoCambioId"
+  ).value = equipo.id;
+
+  document.getElementById(
+    "nuevoEstadoBackup"
+  ).value = "";
+
+  document.getElementById(
+    "gestionadoPor"
+  ).value = "";
+
+  document.getElementById(
+    "observacionCambioEstado"
+  ).value = "";
+
+  limpiarCamposBaja();
+
+  cargarOpcionesEquipoReemplazo(
+    equipo.id
+  );
+
+  document.getElementById(
+    "modalCambioEstadoBackup"
+  ).classList.add("activo");
+}
+
+function cerrarModalCambioEstado() {
+  document.getElementById(
+    "modalCambioEstadoBackup"
+  )?.classList.remove("activo");
+
+  document.getElementById(
+    "equipoCambioId"
+  ).value = "";
+
+  document.getElementById(
+    "nuevoEstadoBackup"
+  ).value = "";
+
+  document.getElementById(
+    "gestionadoPor"
+  ).value = "";
+
+  document.getElementById(
+    "observacionCambioEstado"
+  ).value = "";
+
+  limpiarCamposBaja();
+}
+
+async function guardarCambioEstadoBackup() {
+  if (operacionEnCurso) return;
+
+  const id =
+    document.getElementById(
+      "equipoCambioId"
+    ).value;
+
+  const nuevoEstado =
+    document.getElementById(
+      "nuevoEstadoBackup"
+    ).value;
+
+  const gestionadoPor =
+    document.getElementById(
+      "gestionadoPor"
+    ).value.trim();
+
+  const observacion =
+    document.getElementById(
+      "observacionCambioEstado"
+    ).value.trim();
+
+  const motivoBaja =
+    document.getElementById(
+      "motivoBaja"
+    )?.value || "";
+
+  const diagnosticoBaja =
+    document.getElementById(
+      "diagnosticoBaja"
+    )?.value.trim() || "";
+
+  const autorizadoPorBaja =
+    document.getElementById(
+      "autorizadoPorBaja"
+    )?.value.trim() || "";
+
+  const destinoFinalBaja =
+    document.getElementById(
+      "destinoFinalBaja"
+    )?.value || "";
+
+  const documentoBaja =
+    document.getElementById(
+      "documentoBaja"
+    )?.value.trim() || "";
+
+  const borradoSeguroBaja =
+    document.getElementById(
+      "borradoSeguroBaja"
+    )?.value || "";
+
+  const equipoReemplazoId =
+    document.getElementById(
+      "equipoReemplazoId"
+    )?.value || "";
+
+  if (
+    !id ||
+    !nuevoEstado ||
+    !gestionadoPor ||
+    !observacion
+  ) {
+    alert(
+      "Completa el nuevo estado, gestionado por y la observación."
+    );
+
+    return;
+  }
+
+  if (
+    nuevoEstado === "Baja" &&
+    (
+      !motivoBaja ||
+      !diagnosticoBaja ||
+      !autorizadoPorBaja ||
+      !destinoFinalBaja ||
+      !borradoSeguroBaja
+    )
+  ) {
+    alert(
+      "Para dar de baja el equipo completa el motivo, diagnóstico, autorización, destino final y borrado seguro."
+    );
+
+    return;
+  }
+
+  const mensajeConfirmacion =
+    nuevoEstado === "Baja"
+      ? "La baja será definitiva y el equipo ya no podrá enviarse ni modificarse. ¿Desea continuar?"
+      : "¿Desea guardar el cambio de estado?";
+
+  if (!window.confirm(mensajeConfirmacion)) {
+    return;
+  }
+
+  try {
+    operacionEnCurso = true;
+
+    const datos = await solicitarApi(
+      `${API_EQUIPOS}/${id}/estado`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          nuevoEstado,
+          gestionadoPor,
+          observacion,
+
+          motivoBaja:
+            nuevoEstado === "Baja"
+              ? motivoBaja
+              : null,
+
+          diagnosticoBaja:
+            nuevoEstado === "Baja"
+              ? diagnosticoBaja
+              : null,
+
+          autorizadoPorBaja:
+            nuevoEstado === "Baja"
+              ? autorizadoPorBaja
+              : null,
+
+          destinoFinalBaja:
+            nuevoEstado === "Baja"
+              ? destinoFinalBaja
+              : null,
+
+          documentoBaja:
+            nuevoEstado === "Baja"
+              ? documentoBaja
+              : null,
+
+          borradoSeguroBaja:
+            nuevoEstado === "Baja"
+              ? borradoSeguroBaja
+              : null,
+
+          equipoReemplazoId:
+            nuevoEstado === "Baja" &&
+            equipoReemplazoId
+              ? Number(equipoReemplazoId)
+              : null
+        })
+      }
+    );
+
+    cerrarModalCambioEstado();
+
+    await cargarInventarioBackup(true);
+
+    alert(
+      datos.mensaje ||
+      "Estado actualizado correctamente."
+    );
+  } catch (error) {
+    console.error(
+      "Error al cambiar estado:",
+      error
+    );
+
+    alert(error.message);
+  } finally {
+    operacionEnCurso = false;
+  }
+}
+
+const sidebar =
+  document.getElementById("sidebar");
+
+const openBtn =
+  document.getElementById("openBtn");
+
+const closeBtn =
+  document.getElementById("closeBtn");
+
+const overlay =
+  document.getElementById("overlay");
+
+if (openBtn && sidebar && overlay) {
+  openBtn.onclick = () => {
+    sidebar.classList.add("active");
+    overlay.classList.add("active");
+  };
+}
+
+if (closeBtn && sidebar && overlay) {
+  closeBtn.onclick = () => {
+    sidebar.classList.remove("active");
+    overlay.classList.remove("active");
+  };
+}
+
+if (overlay && sidebar) {
+  overlay.onclick = () => {
+    sidebar.classList.remove("active");
+    overlay.classList.remove("active");
+  };
+}
+
+window.addEventListener(
+  "DOMContentLoaded",
+  () => {
+    controlarDestinoBackup();
+    cargarInventarioBackup(true);
+  }
+);

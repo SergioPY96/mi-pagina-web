@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+  <title>La Plata Soporte IT - Panel Principal</title>
+
+  <!-- Diseño administrativo compartido -->
+  <link rel="stylesheet" href="css/panel_soporte.css">
+
+  <!-- Diseño específico del dashboard -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script>
+    document.documentElement.style.visibility = "hidden";
+
+    (async () => {
+      try {
+        const respuesta = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          headers: {
+            "Accept": "application/json"
+          }
+        });
+
+        const datos = await respuesta.json().catch(() => ({}));
+        const rolesPermitidos = ["SOPORTE_IT", "ADMINISTRADOR"];
+
+        if (
+          !respuesta.ok ||
+          !datos.autenticado ||
+          !datos.usuario ||
+          !rolesPermitidos.includes(datos.usuario.rol)
+        ) {
+          localStorage.removeItem("soporteActivo");
+          localStorage.removeItem("soporteTipoActivo");
+          window.location.replace("login_admin.html");
+          return;
+        }
+
+        window.usuarioSesion = datos.usuario;
+        document.documentElement.style.visibility = "";
+      } catch (error) {
+        console.error("No se pudo validar la sesión:", error);
+        window.location.replace("login_admin.html");
+      }
+    })();
+  </script>
+</head>
+
+<body>
+
+  <!-- =====================================================
+       SIDEBAR
+  ====================================================== -->
+  <aside
+    id="sidebar"
+    class="sidebar">
+
+    <div class="sidebar-header">
+
+      <div class="sidebar-brand">
+
+        <div class="sidebar-logo">
+          LP
+        </div>
+
+        <div>
+          <h3>La Plata</h3>
+          <p>Soporte IT</p>
+        </div>
+
+      </div>
+
+      <button
+        id="closeBtn"
+        type="button"
+        class="sidebar-close"
+        aria-label="Cerrar menú">
+        ✕
+      </button>
+
+    </div>
+
+    <div class="sidebar-label">
+      Administración
+    </div>
+
+    <nav class="sidebar-nav">
+
+      <a
+        href="index.html"
+        class="activo">
+        <span class="nav-icon">⌂</span>
+        <span>Inicio</span>
+      </a>
+
+      <a href="panel_soporte.html">
+        <span class="nav-icon">▣</span>
+        <span>Tickets recibidos</span>
+      </a>
+
+      <a href="historial_tickets.html">
+        <span class="nav-icon">▤</span>
+        <span>Historial de tickets</span>
+      </a>
+
+      <a href="registro_backup.html">
+        <span class="nav-icon">▧</span>
+        <span>Equipos backup</span>
+      </a>
+
+      <a href="creacion_usuario.html">
+        <span class="nav-icon">♙</span>
+        <span>Creación de usuarios</span>
+      </a>
+
+      <a href="equipos.html">
+        <span class="nav-icon">⚙</span>
+        <span>Mantenimiento impresora</span>
+      </a>
+
+      <a href="mantenimiento_cpu.html">
+        <span class="nav-icon">▰</span>
+        <span>Mantenimiento CPU</span>
+      </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+      <span>Sistema interno</span>
+      <strong>La Plata Empeños</strong>
+    </div>
+
+  </aside>
+
+  <div
+    id="overlay"
+    class="overlay">
+  </div>
+
+  <!-- =====================================================
+       TOPBAR
+  ====================================================== -->
+  <header class="topbar index-topbar">
+
+    <div class="topbar-left">
+
+      <button
+        id="openBtn"
+        type="button"
+        class="menu-btn"
+        aria-label="Abrir menú">
+        ☰
+      </button>
+
+      <div class="brand-header">
+
+        <div class="brand-logo">
+          LP
+        </div>
+
+        <div class="brand-text">
+          <h1>La Plata Soporte IT</h1>
+          <p>Centro operativo de soporte tecnológico</p>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="topbar-right">
+
+      <div class="session-box">
+        <span>Sesión activa</span>
+        <strong id="nombreSoporteHeader">Soporte IT</strong>
+      </div>
+
+      <button
+        type="button"
+        class="btn-salir-admin"
+        onclick="cerrarSesionAdmin()">
+        Cerrar sesión
+      </button>
+
+    </div>
+
+  </header>
+
+  <!-- =====================================================
+       CONTENIDO PRINCIPAL
+  ====================================================== -->
+  <main class="main-content index-main">
+
+    <!-- HERO -->
+    <section class="dashboard-hero">
+
+      <div class="hero-left">
+
+        <span class="hero-tag">
+          Centro interno de soporte tecnológico
+        </span>
+
+        <h2>Panel operativo de Soporte IT</h2>
+
+        <p id="textoBienvenidaSoporte">
+          Monitoree las solicitudes activas, administre usuarios,
+          consulte el historial operativo y controle los equipos temporales.
+        </p>
+
+        <div class="hero-actions">
+
+          <a
+            href="panel_soporte.html"
+            class="btn-hero-primary">
+            Ver tickets activos
+          </a>
+
+          <a
+            href="creacion_usuario.html"
+            class="btn-hero-secondary">
+            Crear usuario
+          </a>
+
+        </div>
+
+      </div>
+
+      <div class="hero-right">
+
+        <div
+          id="tarjetaEstadoSistema"
+          class="status-card">
+
+          <div class="status-card-header">
+
+            <div>
+              <span>Estado general</span>
+
+              <strong id="estadoSistemaTexto">
+                Operativo
+              </strong>
+            </div>
+
+            <div
+              id="indicadorEstadoSistema"
+              class="status-indicator operativo">
+            </div>
+
+          </div>
+
+          <p id="estadoSistemaDetalle">
+            Sin alertas críticas detectadas.
+          </p>
+
+        </div>
+
+        <div class="status-mini-grid">
+
+          <div class="status-mini-item">
+
+            <span>Pendientes</span>
+
+            <strong id="miniPendientes">
+              0
+            </strong>
+
+            <small>Sin atención inicial</small>
+
+          </div>
+
+          <div class="status-mini-item">
+
+            <span>Críticos</span>
+
+            <strong id="miniCriticos">
+              0
+            </strong>
+
+            <small>14 días o más</small>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- =================================================
+         MÉTRICAS
+    ================================================== -->
+    <section class="metricas-grid">
+
+      <article class="metrica-card metrica-blue">
+
+        <div class="metrica-icon">
+          ▣
+        </div>
+
+        <div class="metrica-contenido">
+
+          <span>Tickets activos</span>
+
+          <strong id="metricaTicketsActivos">
+            0
+          </strong>
+
+          <p>Solicitudes abiertas actualmente</p>
+
+        </div>
+
+      </article>
+
+      <article class="metrica-card metrica-yellow">
+
+        <div class="metrica-icon">
+          ◷
+        </div>
+
+        <div class="metrica-contenido">
+
+          <span>Pendientes</span>
+
+          <strong id="metricaPendientes">
+            0
+          </strong>
+
+          <p>Esperando atención inicial</p>
+
+        </div>
+
+      </article>
+
+      <article class="metrica-card metrica-green">
+
+        <div class="metrica-icon">
+          ✓
+        </div>
+
+        <div class="metrica-contenido">
+
+          <span>Por confirmar</span>
+
+          <strong id="metricaPorConfirmar">
+            0
+          </strong>
+
+          <p>Esperando conformidad del usuario</p>
+
+        </div>
+
+      </article>
+
+      <article class="metrica-card metrica-red">
+
+        <div class="metrica-icon">
+          ↻
+        </div>
+
+        <div class="metrica-contenido">
+
+          <span>Reabiertos</span>
+
+          <strong id="metricaReabiertos">
+            0
+          </strong>
+
+          <p>Devueltos para una nueva revisión</p>
+
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- =================================================
+         CONTENIDO DEL DASHBOARD
+    ================================================== -->
+    <section class="dashboard-grid">
+
+      <!-- ACCESOS RÁPIDOS -->
+      <div class="dashboard-panel panel-modulos">
+
+        <div class="dashboard-panel-header">
+
+          <div>
+
+            <span class="dashboard-eyebrow">
+              Herramientas administrativas
+            </span>
+
+            <h2>Accesos rápidos</h2>
+
+            <p>
+              Ingrese a los módulos operativos del sistema.
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="modulos-grid">
+
+          <a
+            href="panel_soporte.html"
+            class="modulo-card modulo-principal">
+
+            <div class="modulo-icon">
+              ▣
+            </div>
+
+            <div class="modulo-contenido">
+
+              <h3>Tickets recibidos</h3>
+
+              <p>
+                Atención y seguimiento de solicitudes activas.
+              </p>
+
+              <span class="modulo-enlace">
+                Abrir módulo →
+              </span>
+
+            </div>
+
+          </a>
+
+          <a
+            href="historial_tickets.html"
+            class="modulo-card">
+
+            <div class="modulo-icon">
+              ▤
+            </div>
+
+            <div class="modulo-contenido">
+
+              <h3>Historial de tickets</h3>
+
+              <p>
+                Consulte solicitudes finalizadas por dependencia.
+              </p>
+
+              <span class="modulo-enlace">
+                Consultar historial →
+              </span>
+
+            </div>
+
+          </a>
+
+          <a
+            href="registro_backup.html"
+            class="modulo-card">
+
+            <div class="modulo-icon">
+              ▧
+            </div>
+
+            <div class="modulo-contenido">
+
+              <h3>Equipos backup</h3>
+
+              <p>
+                Controle equipos temporales entregados a dependencias.
+              </p>
+
+              <span class="modulo-enlace">
+                Ver inventario →
+              </span>
+
+            </div>
+
+          </a>
+
+          <a
+            href="creacion_usuario.html"
+            class="modulo-card">
+
+            <div class="modulo-icon">
+              ♙
+            </div>
+
+            <div class="modulo-contenido">
+
+              <h3>Gestión de usuarios</h3>
+
+              <p>
+                Administre usuarios, roles, estados y dependencias.
+              </p>
+
+              <span class="modulo-enlace">
+                Administrar usuarios →
+              </span>
+
+            </div>
+
+          </a>
+
+          <a
+            href="equipos.html"
+            class="modulo-card">
+
+            <div class="modulo-icon">
+              ⚙
+            </div>
+
+            <div class="modulo-contenido">
+
+              <h3>Mantenimiento de impresoras</h3>
+
+              <p>
+                Registre y consulte mantenimientos de impresoras.
+              </p>
+
+              <span class="modulo-enlace">
+                Abrir mantenimiento →
+              </span>
+
+            </div>
+
+          </a>
+
+          <a
+            href="mantenimiento_cpu.html"
+            class="modulo-card">
+
+            <div class="modulo-icon">
+              ▰
+            </div>
+
+            <div class="modulo-contenido">
+
+              <h3>Mantenimiento de equipos</h3>
+
+              <p>
+                Controle intervenciones en CPU y equipos informáticos.
+              </p>
+
+              <span class="modulo-enlace">
+                Abrir mantenimiento →
+              </span>
+
+            </div>
+
+          </a>
+
+        </div>
+
+      </div>
+
+      <!-- COLUMNA DERECHA -->
+      <div class="dashboard-side">
+
+        <!-- RESUMEN OPERATIVO -->
+        <div class="dashboard-panel">
+
+          <div class="dashboard-panel-header">
+
+            <div>
+
+              <span class="dashboard-eyebrow">
+                Indicadores actuales
+              </span>
+
+              <h2>Resumen operativo</h2>
+
+              <p>
+                Estado actual de los principales servicios.
+              </p>
+
+            </div>
+
+          </div>
+
+          <div class="operacion-lista">
+
+            <div class="operacion-item">
+
+              <span class="operacion-dot dot-blue"></span>
+
+              <div>
+                <strong id="resumenActivos">
+                  0 tickets activos
+                </strong>
+
+                <p>
+                  Solicitudes disponibles para atención.
+                </p>
+              </div>
+
+            </div>
+
+            <div class="operacion-item">
+
+              <span class="operacion-dot dot-red"></span>
+
+              <div>
+                <strong id="resumenCriticos">
+                  0 tickets críticos
+                </strong>
+
+                <p>
+                  Tickets con una antigüedad de 14 días o más.
+                </p>
+              </div>
+
+            </div>
+
+            <div class="operacion-item">
+
+              <span class="operacion-dot dot-green"></span>
+
+              <div>
+                <strong id="resumenBackup">
+                  0 equipos backup en uso
+                </strong>
+
+                <p>
+                  Equipos temporales actualmente asignados.
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
+          <a
+            href="panel_soporte.html"
+            class="panel-link">
+            Consultar operación completa →
+          </a>
+
+        </div>
+
+        <!-- ÚLTIMOS TICKETS -->
+        <div class="dashboard-panel">
+
+          <div class="dashboard-panel-header">
+
+            <div>
+
+              <span class="dashboard-eyebrow">
+                Actividad reciente
+              </span>
+
+              <h2>Últimos tickets</h2>
+
+              <p>
+                Solicitudes registradas recientemente.
+              </p>
+
+            </div>
+
+            <a
+              href="panel_soporte.html"
+              class="header-link">
+              Ver todos
+            </a>
+
+          </div>
+
+          <div
+            id="ultimosTickets"
+            class="ultimos-tickets">
+
+            <div class="sin-actividad">
+
+              <div class="sin-actividad-icono">
+                ▣
+              </div>
+
+              <strong>No hay tickets recientes</strong>
+
+              <span>
+                Las solicitudes nuevas aparecerán en este espacio.
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    /* =====================================================
+       SESIÓN
+    ====================================================== */
+
+    async function cerrarSesionAdmin() {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Accept": "application/json"
+          }
+        });
+      } catch (error) {
+        console.error("No fue posible cerrar la sesión:", error);
+      } finally {
+        localStorage.removeItem("soporteActivo");
+        localStorage.removeItem("soporteNombreActivo");
+        localStorage.removeItem("soporteTipoActivo");
+        localStorage.removeItem("soporteIdActivo");
+        localStorage.removeItem("soporteRolActivo");
+
+        window.location.replace("login_admin.html");
+      }
+    }
+
+    /* =====================================================
+       ALMACENAMIENTO
+    ====================================================== */
+
+    let ticketsApi = [];
+
+    function obtenerTickets() {
+      return ticketsApi;
+    }
+
+    async function obtenerRespuestaJson(respuesta) {
+      try {
+        return await respuesta.json();
+      } catch {
+        return {};
+      }
+    }
+
+    function normalizarTicketApi(ticket) {
+      const nombreCreador =
+        ticket.usuario_creador || "Usuario";
+
+      return {
+        id: ticket.id,
+        numeroTicket: ticket.numero_ticket,
+        usuarioCreador: nombreCreador,
+        usuarioCreadorNombre: nombreCreador,
+        dependencia:
+          ticket.dependencia || "",
+        dependenciaVisible:
+          ticket.dependencia || "",
+        descripcion:
+          ticket.descripcion || "",
+        estado:
+          ticket.estado || "Pendiente",
+        respuesta:
+          ticket.respuesta_soporte || "",
+        fecha:
+          ticket.fecha_creacion
+            ? new Date(
+                ticket.fecha_creacion
+              ).toLocaleString("es-PY")
+            : "-",
+        fechaISO:
+          ticket.fecha_creacion || null
+      };
+    }
+
+    async function cargarTicketsDesdeApi() {
+      const respuesta = await fetch(
+        "/api/tickets",
+        {
+          credentials: "same-origin"
+        }
+      );
+
+      const datos =
+        await obtenerRespuestaJson(respuesta);
+
+      if (respuesta.status === 401) {
+        localStorage.removeItem("soporteActivo");
+        localStorage.removeItem(
+          "soporteNombreActivo"
+        );
+        localStorage.removeItem(
+          "soporteTipoActivo"
+        );
+
+        window.location.href =
+          "login_admin.html";
+
+        return [];
+      }
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos.error ||
+          "No fue posible consultar los tickets."
+        );
+      }
+
+      ticketsApi = Array.isArray(datos.tickets)
+        ? datos.tickets.map(normalizarTicketApi)
+        : [];
+
+      return ticketsApi;
+    }
+
+    function obtenerMovimientosBackup() {
+      try {
+        return JSON.parse(
+          localStorage.getItem("movimientosEquiposBackup")
+        ) || [];
+      } catch (error) {
+        console.error(
+          "No fue posible leer los movimientos backup:",
+          error
+        );
+
+        return [];
+      }
+    }
+
+    /* =====================================================
+       UTILIDADES
+    ====================================================== */
+
+    function escaparHTML(valor) {
+      if (
+        valor === null ||
+        valor === undefined
+      ) {
+        return "";
+      }
+
+      return String(valor)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function parsearFechaTicket(fechaTexto) {
+      if (!fechaTexto) {
+        return null;
+      }
+
+      const fechaDirecta = new Date(fechaTexto);
+
+      if (!isNaN(fechaDirecta.getTime())) {
+        return fechaDirecta;
+      }
+
+      const coincidencia = String(fechaTexto).match(
+        /^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?$/
+      );
+
+      if (!coincidencia) {
+        return null;
+      }
+
+      const dia = parseInt(coincidencia[1], 10);
+      const mes = parseInt(coincidencia[2], 10) - 1;
+      const anio = parseInt(coincidencia[3], 10);
+      const hora = parseInt(coincidencia[4], 10);
+      const minuto = parseInt(coincidencia[5], 10);
+      const segundo = parseInt(
+        coincidencia[6] || "0",
+        10
+      );
+
+      return new Date(
+        anio,
+        mes,
+        dia,
+        hora,
+        minuto,
+        segundo
+      );
+    }
+
+    function obtenerFechaTicket(ticket) {
+      if (ticket.fechaISO) {
+        const fechaISO = new Date(ticket.fechaISO);
+
+        if (!isNaN(fechaISO.getTime())) {
+          return fechaISO;
+        }
+      }
+
+      return parsearFechaTicket(ticket.fecha);
+    }
+
+    function obtenerDiasTranscurridos(ticket) {
+      const fecha = obtenerFechaTicket(ticket);
+
+      if (!fecha) {
+        return 0;
+      }
+
+      const diferencia =
+        new Date() - fecha;
+
+      return Math.max(
+        0,
+        Math.floor(
+          diferencia /
+          (1000 * 60 * 60 * 24)
+        )
+      );
+    }
+
+    function obtenerDependenciaTicket(ticket) {
+      return (
+        ticket.dependenciaVisible ||
+        ticket.sucursal ||
+        ticket.dependencia ||
+        "-"
+      );
+    }
+
+    function obtenerSolicitanteTicket(ticket) {
+      const cedula =
+        ticket.usuarioCreador ||
+        ticket.usuario ||
+        "-";
+
+      const nombre =
+        ticket.usuarioCreadorNombre ||
+        "";
+
+      if (
+        nombre &&
+        nombre !== cedula
+      ) {
+        return `${nombre} (${cedula})`;
+      }
+
+      return cedula;
+    }
+
+    function obtenerEstadoClass(estado) {
+      if (estado === "Pendiente") {
+        return "estado-pendiente";
+      }
+
+      if (estado === "En proceso") {
+        return "estado-proceso";
+      }
+
+      if (estado === "Pendiente de conformidad") {
+        return "estado-confirmar";
+      }
+
+      if (estado === "Reabierto") {
+        return "estado-reabierto";
+      }
+
+      if (estado === "Finalizado") {
+        return "estado-finalizado";
+      }
+
+      return "estado-generico";
+    }
+
+    function obtenerDescripcionBreve(descripcion) {
+      const texto =
+        String(
+          descripcion ||
+          "Solicitud de soporte"
+        ).trim();
+
+      if (texto.length <= 105) {
+        return texto;
+      }
+
+      return `${texto.slice(0, 105)}…`;
+    }
+
+    /* =====================================================
+       DATOS DE SOPORTE
+    ====================================================== */
+
+    function mostrarDatosSoporte() {
+      const soporteNombre =
+        localStorage.getItem("soporteNombreActivo");
+
+      const soporteUsuario =
+        localStorage.getItem("soporteActivo");
+
+      const nombreVisible =
+        soporteNombre ||
+        soporteUsuario ||
+        "Soporte IT";
+
+      const nombreHeader =
+        document.getElementById(
+          "nombreSoporteHeader"
+        );
+
+      const textoBienvenida =
+        document.getElementById(
+          "textoBienvenidaSoporte"
+        );
+
+      if (nombreHeader) {
+        nombreHeader.textContent =
+          nombreVisible;
+      }
+
+      if (textoBienvenida) {
+        textoBienvenida.textContent =
+          `Sesión iniciada como ${nombreVisible}. Desde este centro puede monitorear solicitudes, administrar usuarios, consultar el historial operativo y controlar equipos temporales.`;
+      }
+    }
+
+    /* =====================================================
+       MÉTRICAS
+    ====================================================== */
+
+    function cargarMetricasInicio() {
+      const tickets = obtenerTickets();
+
+      const movimientosBackup =
+        obtenerMovimientosBackup();
+
+      const ticketsActivos = tickets.filter(
+        ticket =>
+          ticket.estado !== "Finalizado"
+      );
+
+      const pendientes = ticketsActivos.filter(
+        ticket =>
+          ticket.estado === "Pendiente"
+      );
+
+      const porConfirmar = ticketsActivos.filter(
+        ticket =>
+          ticket.estado ===
+          "Pendiente de conformidad"
+      );
+
+      const reabiertos = ticketsActivos.filter(
+        ticket =>
+          ticket.estado === "Reabierto"
+      );
+
+      const criticos = ticketsActivos.filter(
+        ticket =>
+          obtenerDiasTranscurridos(ticket) >= 14
+      );
+
+      const estadosBackupActivos = [
+        "En uso",
+        "Preparado para envío",
+        "Retirado por logística",
+        "Entregado en destino"
+      ];
+
+      const backupEnUso =
+        movimientosBackup.filter(
+          movimiento =>
+            estadosBackupActivos.includes(
+              movimiento.estado
+            )
+        );
+
+      document.getElementById(
+        "metricaTicketsActivos"
+      ).textContent = ticketsActivos.length;
+
+      document.getElementById(
+        "metricaPendientes"
+      ).textContent = pendientes.length;
+
+      document.getElementById(
+        "metricaPorConfirmar"
+      ).textContent = porConfirmar.length;
+
+      document.getElementById(
+        "metricaReabiertos"
+      ).textContent = reabiertos.length;
+
+      document.getElementById(
+        "miniPendientes"
+      ).textContent = pendientes.length;
+
+      document.getElementById(
+        "miniCriticos"
+      ).textContent = criticos.length;
+
+      document.getElementById(
+        "resumenActivos"
+      ).textContent =
+        `${ticketsActivos.length} ${
+          ticketsActivos.length === 1
+            ? "ticket activo"
+            : "tickets activos"
+        }`;
+
+      document.getElementById(
+        "resumenCriticos"
+      ).textContent =
+        `${criticos.length} ${
+          criticos.length === 1
+            ? "ticket crítico"
+            : "tickets críticos"
+        }`;
+
+      document.getElementById(
+        "resumenBackup"
+      ).textContent =
+        `${backupEnUso.length} ${
+          backupEnUso.length === 1
+            ? "equipo backup en uso"
+            : "equipos backup en uso"
+        }`;
+
+      actualizarEstadoGeneral(
+        criticos.length,
+        reabiertos.length
+      );
+    }
+
+    function actualizarEstadoGeneral(
+      cantidadCriticos,
+      cantidadReabiertos
+    ) {
+      const estadoTexto =
+        document.getElementById(
+          "estadoSistemaTexto"
+        );
+
+      const estadoDetalle =
+        document.getElementById(
+          "estadoSistemaDetalle"
+        );
+
+      const tarjeta =
+        document.getElementById(
+          "tarjetaEstadoSistema"
+        );
+
+      const indicador =
+        document.getElementById(
+          "indicadorEstadoSistema"
+        );
+
+      tarjeta.classList.remove(
+        "requiere-atencion"
+      );
+
+      indicador.classList.remove(
+        "atencion"
+      );
+
+      indicador.classList.add(
+        "operativo"
+      );
+
+      if (
+        cantidadCriticos > 0 ||
+        cantidadReabiertos > 0
+      ) {
+        estadoTexto.textContent =
+          "Requiere atención";
+
+        estadoDetalle.textContent =
+          "Existen tickets reabiertos o con una antigüedad crítica.";
+
+        tarjeta.classList.add(
+          "requiere-atencion"
+        );
+
+        indicador.classList.remove(
+          "operativo"
+        );
+
+        indicador.classList.add(
+          "atencion"
+        );
+
+        return;
+      }
+
+      estadoTexto.textContent =
+        "Operativo";
+
+      estadoDetalle.textContent =
+        "Sin alertas críticas detectadas.";
+    }
+
+    /* =====================================================
+       ÚLTIMOS TICKETS
+    ====================================================== */
+
+    function cargarUltimosTickets() {
+      const contenedor =
+        document.getElementById(
+          "ultimosTickets"
+        );
+
+      if (!contenedor) {
+        return;
+      }
+
+      const tickets = obtenerTickets()
+        .sort((ticketA, ticketB) => {
+          const fechaA =
+            obtenerFechaTicket(ticketA) ||
+            new Date(Number(ticketA.id || 0));
+
+          const fechaB =
+            obtenerFechaTicket(ticketB) ||
+            new Date(Number(ticketB.id || 0));
+
+          return fechaB - fechaA;
+        })
+        .slice(0, 5);
+
+      if (tickets.length === 0) {
+        contenedor.innerHTML = `
+          <div class="sin-actividad">
+
+            <div class="sin-actividad-icono">
+              ▣
+            </div>
+
+            <strong>
+              No hay tickets recientes
+            </strong>
+
+            <span>
+              Las solicitudes nuevas aparecerán en este espacio.
+            </span>
+
+          </div>
+        `;
+
+        return;
+      }
+
+      contenedor.innerHTML = tickets
+        .map(ticket => {
+          const estado =
+            ticket.estado || "Sin estado";
+
+          const claseEstado =
+            obtenerEstadoClass(estado);
+
+          const fecha =
+            ticket.fecha || "Fecha no disponible";
+
+          return `
+            <a
+              href="panel_soporte.html"
+              class="ticket-mini">
+
+              <div class="ticket-mini-header">
+
+                <div>
+                  <span class="ticket-mini-label">
+                    Ticket
+                  </span>
+
+                  <strong>
+                    #${escaparHTML(ticket.id || "-")}
+                  </strong>
+                </div>
+
+                <span class="${claseEstado}">
+                  ${escaparHTML(estado)}
+                </span>
+
+              </div>
+
+              <p>
+                ${escaparHTML(
+                  obtenerDescripcionBreve(
+                    ticket.descripcion
+                  )
+                )}
+              </p>
+
+              <div class="ticket-mini-meta">
+
+                <span>
+                  <b>Solicitante:</b>
+                  ${escaparHTML(
+                    obtenerSolicitanteTicket(ticket)
+                  )}
+                </span>
+
+                <span>
+                  <b>Dependencia:</b>
+                  ${escaparHTML(
+                    obtenerDependenciaTicket(ticket)
+                  )}
+                </span>
+
+                <span>
+                  <b>Fecha:</b>
+                  ${escaparHTML(fecha)}
+                </span>
+
+              </div>
+
+            </a>
+          `;
+        })
+        .join("");
+    }
+
+    /* =====================================================
+       SIDEBAR
+    ====================================================== */
+
+    function configurarSidebar() {
+      const sidebar =
+        document.getElementById("sidebar");
+
+      const openBtn =
+        document.getElementById("openBtn");
+
+      const closeBtn =
+        document.getElementById("closeBtn");
+
+      const overlay =
+        document.getElementById("overlay");
+
+      function abrirSidebar() {
+        sidebar.classList.add("active");
+        overlay.classList.add("active");
+      }
+
+      function cerrarSidebar() {
+        sidebar.classList.remove("active");
+        overlay.classList.remove("active");
+      }
+
+      openBtn.addEventListener(
+        "click",
+        abrirSidebar
+      );
+
+      closeBtn.addEventListener(
+        "click",
+        cerrarSidebar
+      );
+
+      overlay.addEventListener(
+        "click",
+        cerrarSidebar
+      );
+
+      document.querySelectorAll(
+        ".sidebar-nav a"
+      ).forEach(enlace => {
+        enlace.addEventListener(
+          "click",
+          cerrarSidebar
+        );
+      });
+    }
+
+    /* =====================================================
+       EVENTOS
+    ====================================================== */
+
+    window.addEventListener(
+      "storage",
+      evento => {
+        if (
+          evento.key === "tickets" ||
+          evento.key ===
+          "movimientosEquiposBackup"
+        ) {
+          cargarMetricasInicio();
+          cargarUltimosTickets();
+        }
+      }
+    );
+
+    window.addEventListener(
+      "load",
+      async () => {
+        mostrarDatosSoporte();
+        configurarSidebar();
+
+        try {
+          await cargarTicketsDesdeApi();
+        } catch (error) {
+          console.error(
+            "Error al cargar tickets del inicio:",
+            error
+          );
+
+          alert(
+            error.message ||
+            "No fue posible cargar los tickets."
+          );
+        }
+
+        cargarMetricasInicio();
+        cargarUltimosTickets();
+      }
+    );
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>La Plata Portal de tickets</title>
+  <link rel="stylesheet" href="css/tickets.css?v=2">
+
+  <script>
+    const usuarioActivo = localStorage.getItem("usuarioActivo");
+    const tipoUsuarioActivo = localStorage.getItem("tipoUsuarioActivo");
+
+    if (!usuarioActivo || tipoUsuarioActivo !== "Usuario") {
+      window.location.href = "login.html";
+    }
+  </script>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-izquierda">
+      <div class="logo-box">LP</div>
+
+      <div class="titulo-header">
+        <h1>La Plata Portal de tickets</h1>
+        <p>Gestión de solicitudes de soporte técnico</p>
+      </div>
+    </div>
+
+    <div class="topbar-derecha">
+      <button 
+        type="button" 
+        class="btn-registro-bien-top"
+        onclick="window.location.href='registro_bien_uso.html'">
+        Registro de código bien de uso
+      </button>
+
+      <div class="usuario-panel">
+        <div class="usuario-info">
+          <span class="usuario-label">Usuario conectado</span>
+          <strong id="usuarioLogueado">Usuario</strong>
+        </div>
+
+        <div class="dependencia-topbar">
+          <span id="tipoDependenciaUsuarioHeader">Asignado a</span>
+          <strong id="dependenciaUsuarioHeader">Cargando...</strong>
+        </div>
+
+        <button type="button" class="btn-salir" onclick="cerrarSesion()">
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <main class="contenedor">
+
+    <section class="bienvenida">
+      <div class="bienvenida-texto">
+        <span class="bienvenida-tag">La Plata · Portal de tickets</span>
+        <h2>Gestión de solicitudes</h2>
+        <p>
+          Registre nuevos tickets y realice seguimiento de los casos activos asociados a su sucursal o dependencia.
+        </p>
+      </div>
+    </section>
+
+    <section class="layout-tickets">
+
+      <!-- FORMULARIO -->
+      <div class="panel panel-formulario">
+        <div class="panel-header">
+          <div>
+            <h3>Nuevo ticket</h3>
+            <p>Complete los datos de la solicitud</p>
+          </div>
+
+          <span class="panel-tag">Solicitud</span>
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-grupo">
+            <label for="asistenciaEn">Asistencia en</label>
+            <select id="asistenciaEn" onchange="cargarTiposAsistencia()">
+              <option value="">Seleccionar</option>
+              <option value="Perfil de usuario">Perfil de usuario</option>
+              <option value="Reparación de equipo informático">Reparación de equipo informático</option>
+              <option value="Soporte técnico">Soporte técnico</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label for="tipoAsistencia">Tipo de asistencia</label>
+            <select id="tipoAsistencia" onchange="controlarBienUso(); controlarCamposCreacionUsuario();">
+              <option value="">Seleccione primero asistencia en</option>
+            </select>
+          </div>
+
+          <div id="bloqueCodigoReferencia" class="form-grupo" style="display:none;">
+  <label id="labelCodigoReferencia" for="bienUso">Código</label>
+  <input type="text" id="bienUso" placeholder="">
+</div>
+
+          <!-- DATOS ADICIONALES PARA CREACIÓN DE USUARIO -->
+          <div id="bloqueCreacionUsuario" class="bloque-creacion-usuario" style="display:none;">
+            <div class="bloque-creacion-header">
+              <h4>Datos del usuario a crear</h4>
+              <p>Complete los datos de la persona a quien se le creará el usuario.</p>
+            </div>
+
+            <div class="form-grid-creacion-usuario">
+              <div class="form-grupo">
+                <label for="ciNuevoUsuario">N° CI</label>
+                <input type="text" id="ciNuevoUsuario" placeholder="Ej. 1234567">
+              </div>
+
+              <div class="form-grupo">
+                <label for="nombreNuevoUsuario">Nombre y apellido</label>
+                <input type="text" id="nombreNuevoUsuario" placeholder="Ej. Juan Pérez">
+              </div>
+
+              <div class="form-grupo">
+                <label for="departamentoNuevoUsuario">Departamento</label>
+                <input type="text" id="departamentoNuevoUsuario" placeholder="Ej. Ventas, Caja, Administración">
+              </div>
+
+              <div class="form-grupo">
+                <label for="cargoNuevoUsuario">Cargo</label>
+                <input type="text" id="cargoNuevoUsuario" placeholder="Ej. Cajero, Encargado, Auxiliar">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grupo form-grupo-full">
+            <label for="descripcion">Descripción del problema</label>
+            <textarea id="descripcion" placeholder="Describa brevemente el inconveniente o solicitud..."></textarea>
+          </div>
+
+        </div>
+
+        <div class="acciones-formulario">
+          <button type="button" class="btn-guardar" onclick="crearTicket()">
+            Crear ticket
+          </button>
+        </div>
+      </div>
+
+      <!-- LISTADO -->
+      <div class="panel panel-listado">
+        <div class="panel-header">
+          <div>
+            <h3>Tickets activos de la sucursal</h3>
+            <p>Seguimiento de los tickets activos asociados a la sucursal o dependencia actual.</p>
+          </div>
+        </div>
+
+        <div id="resumenTickets" class="resumen-solicitudes"></div>
+
+        <div id="listaTickets" class="lista-tickets"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL DETALLE TICKET -->
+  <div id="modalDetalleTicket" class="modal" style="display:none;">
+    <div class="modal-contenido modal-detalle-ticket">
+      <div class="modal-header">
+        <h3>Detalle del ticket <span id="detalleTicketId"></span></h3>
+        <button type="button" class="btn-cerrar-modal" onclick="cerrarDetalleTicket()">✖</button>
+      </div>
+
+      <div class="detalle-ticket-usuario">
+        <p><strong>Creado por:</strong> <span id="detalleTicketCreador"></span></p>
+        <p><strong>Tipo de dependencia:</strong> <span id="detalleTicketTipoDependencia"></span></p>
+        <p><strong>Dependencia:</strong> <span id="detalleTicketDependencia"></span></p>
+        <p><strong>Asistencia en:</strong> <span id="detalleTicketAsistenciaEn"></span></p>
+        <p><strong>Tipo de asistencia:</strong> <span id="detalleTicketEquipo"></span></p>
+        <p><strong id="detalleLabelCodigoReferencia">Código:</strong> <span id="detalleTicketBienUso"></span></p>
+        <p><strong>Estado:</strong> <span id="detalleTicketEstado"></span></p>
+        <p><strong>Fecha:</strong> <span id="detalleTicketFecha"></span></p>
+
+        <div id="bloqueDetalleCreacionUsuario" class="detalle-bloque-ticket" style="display:none;">
+          <label>Datos del usuario solicitado</label>
+
+          <div class="detalle-datos-creacion">
+            <p><strong>N° CI:</strong> <span id="detalleCiNuevoUsuario"></span></p>
+            <p><strong>Nombre y apellido:</strong> <span id="detalleNombreNuevoUsuario"></span></p>
+            <p><strong>Departamento:</strong> <span id="detalleDepartamentoNuevoUsuario"></span></p>
+            <p><strong>Cargo:</strong> <span id="detalleCargoNuevoUsuario"></span></p>
+          </div>
+        </div>
+
+        <div class="detalle-bloque-ticket">
+          <label>Descripción inicial</label>
+          <div id="detalleTicketDescripcion" class="detalle-texto-ticket"></div>
+        </div>
+
+        <div class="detalle-bloque-ticket">
+          <label>Respuesta de soporte</label>
+          <div id="detalleTicketRespuesta" class="detalle-texto-ticket"></div>
+        </div>
+	<div id="bloqueComentariosTicket" class="detalle-bloque-ticket">
+  	<label>Comentarios del ticket</label>
+
+  	<div
+    	id="listaComentariosTicket"
+    	class="lista-comentarios-ticket">
+    	<p>No hay comentarios registrados.</p>
+  	</div>
+
+	  <div class="nuevo-comentario-ticket">
+   	 <textarea
+      	id="nuevoComentarioTicket"
+      placeholder="Escriba un comentario para Soporte IT..."></textarea>
+
+    	<button
+      type="button"
+      id="btnAgregarComentario"
+      class="btn-agregar-comentario"
+      onclick="agregarComentarioTicket()">
+      Agregar comentario
+    </button>
+  </div>
+</div>
+
+        <div id="bloqueResolucionUsuario" class="bloque-resolucion-detalle" style="display:none;">
+          <label for="comentarioResolucionDetalle">Comentario del usuario</label>
+          <textarea 
+            id="comentarioResolucionDetalle" 
+            placeholder="Escriba una observación para confirmar la solución o explique el motivo de no conformidad..."></textarea>
+          <small>
+            Si está conforme, el ticket será finalizado. Si no está conforme, volverá a soporte como reabierto.
+          </small>
+        </div>
+      </div>
+
+      <div id="accionesDetalleTicket" class="modal-botones"></div>
+    </div>
+  </div>
+
+  <script src="js/tickets.js?v=3"></script>
+</body>
+</html>
