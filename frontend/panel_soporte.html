@@ -11,7 +11,104 @@
 
   <link
     rel="stylesheet"
-    href="css/panel_soporte.css">
+    href="css/panel_soporte.css?v=2">
+
+  <style>
+    /* Conversación cronológica del ticket */
+    .lista-conversacion-soporte {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 360px;
+      min-height: 88px;
+      padding: 14px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid #dce3ef;
+      border-radius: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .lista-conversacion-soporte > p {
+      margin: 0;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .mensaje-conversacion-soporte-panel {
+      width: fit-content;
+      max-width: 82%;
+      padding: 11px 13px;
+      border: 1px solid #dce3ef;
+      border-radius: 14px;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+    }
+
+    .mensaje-conversacion-soporte-panel.es-soporte {
+      align-self: flex-end;
+      background: #e8f0ff;
+      border-color: #bfdbfe;
+      border-bottom-right-radius: 4px;
+    }
+
+    .mensaje-conversacion-soporte-panel.es-usuario {
+      align-self: flex-start;
+      background: #ffffff;
+      border-bottom-left-radius: 4px;
+    }
+
+    .mensaje-conversacion-soporte-panel.es-no-conforme {
+      align-self: flex-start;
+      background: #fff4f2;
+      border-color: #f2b8b0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .mensaje-conversacion-soporte-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      margin-bottom: 6px;
+    }
+
+    .mensaje-conversacion-soporte-header strong {
+      color: #1e293b;
+      font-size: 12.5px;
+      font-weight: 900;
+    }
+
+    .mensaje-conversacion-soporte-header small {
+      color: #64748b;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .mensaje-conversacion-soporte-panel p {
+      margin: 0;
+      color: #334155;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .mensaje-conversacion-soporte-panel.es-no-conforme p {
+      color: #7f1d1d;
+    }
+
+    @media (max-width: 640px) {
+      .mensaje-conversacion-soporte-panel {
+        max-width: 94%;
+      }
+
+      .mensaje-conversacion-soporte-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+      }
+    }
+  </style>
 
   <script>
     document.documentElement.style.visibility = "hidden";
@@ -218,47 +315,25 @@
           </div>
         </section>
 
-        <!-- NO CONFORMIDAD -->
+        <!-- CONVERSACIÓN DEL TICKET -->
         <section
-          id="bloqueComentarioUsuario"
-          class="detalle-seccion detalle-alerta"
-          style="display: none;">
+          id="bloqueConversacionSoporte"
+          class="detalle-seccion">
 
           <div class="detalle-seccion-header">
             <div>
-              <h4>Comentario del usuario</h4>
+              <h4>Conversación del ticket</h4>
               <p>
-                El usuario indicó que la solución anterior no fue conforme.
+                Historial cronológico de mensajes entre el usuario y Soporte IT.
               </p>
             </div>
           </div>
 
           <div
-            id="detalleComentarioUsuario"
-            class="detalle-texto detalle-texto-alerta">
-          </div>
-
-          <small id="detalleFechaNoConforme"></small>
-        </section>
-
-        <!-- HISTORIAL DE NO CONFORMIDAD -->
-        <section
-          id="bloqueHistorialNoConforme"
-          class="detalle-seccion"
-          style="display: none;">
-
-          <div class="detalle-seccion-header">
-            <div>
-              <h4>Historial de no conformidad</h4>
-              <p>
-                Comentarios anteriores registrados por el usuario.
-              </p>
-            </div>
-          </div>
-
-          <div
-            id="detalleHistorialNoConforme"
-            class="detalle-historial">
+            id="listaConversacionSoporte"
+            class="lista-conversacion-soporte"
+            aria-live="polite">
+            <p>No hay mensajes registrados.</p>
           </div>
         </section>
 
@@ -282,8 +357,7 @@
 
           <textarea
             id="solucion"
-            placeholder="Ej.: Se verificó el equipo, se realizó el mantenimiento correspondiente y se confirmó su correcto funcionamiento.">
-          </textarea>
+            placeholder="Ej.: Se verificó el equipo, se realizó el mantenimiento correspondiente y se confirmó su correcto funcionamiento."></textarea>
 
           <small class="ayuda-soporte">
             Al guardar la observación, el ticket quedará pendiente
@@ -1505,7 +1579,7 @@
        MODAL
     ====================================================== */
 
-    function abrirModal(id) {
+    async function abrirModal(id) {
       ticketSeleccionado = id;
 
       const tickets = obtenerTickets();
@@ -1602,18 +1676,18 @@
       }
 
       cargarDatosCreacionUsuario(ticket);
-      cargarComentarioUsuario(ticket);
-      cargarHistorialNoConforme(ticket);
 
       document.getElementById(
         "solucion"
-      ).value = ticket.respuesta || "";
+      ).value = "";
 
       document.getElementById(
         "modal"
       ).classList.add("activo");
 
       document.body.classList.add("modal-abierto");
+
+      await cargarConversacionSoporte(ticket.id);
 
       setTimeout(() => {
         document.getElementById("solucion").focus();
@@ -1674,89 +1748,281 @@
       }
     }
 
-    function cargarComentarioUsuario(ticket) {
-      const bloque =
+    async function cargarConversacionSoporte(ticketId) {
+      const lista =
         document.getElementById(
-          "bloqueComentarioUsuario"
+          "listaConversacionSoporte"
         );
 
-      const comentario =
-        document.getElementById(
-          "detalleComentarioUsuario"
-        );
-
-      const fecha =
-        document.getElementById(
-          "detalleFechaNoConforme"
-        );
-
-      if (
-        ticket.comentarioUsuario &&
-        ticket.comentarioUsuario.trim() !== ""
-      ) {
-        bloque.style.display = "block";
-
-        comentario.textContent =
-          ticket.comentarioUsuario;
-
-        fecha.textContent =
-          ticket.fechaNoConforme
-            ? `Registrado el ${ticket.fechaNoConforme}`
-            : "";
-      } else {
-        bloque.style.display = "none";
-        comentario.textContent = "";
-        fecha.textContent = "";
-      }
-    }
-
-    function cargarHistorialNoConforme(ticket) {
-      const bloque =
-        document.getElementById(
-          "bloqueHistorialNoConforme"
-        );
-
-      const contenedor =
-        document.getElementById(
-          "detalleHistorialNoConforme"
-        );
-
-      const historial =
-        Array.isArray(ticket.comentariosNoConforme)
-          ? ticket.comentariosNoConforme
-          : [];
-
-      if (historial.length === 0) {
-        bloque.style.display = "none";
-        contenedor.innerHTML = "";
+      if (!lista) {
         return;
       }
 
-      bloque.style.display = "block";
+      lista.innerHTML = `
+        <p>Cargando conversación...</p>
+      `;
 
-      contenedor.innerHTML = historial
-        .map((item, indice) => {
-          return `
-            <article class="item-no-conforme">
+      try {
+        const [
+          respuestaHistorial,
+          respuestaComentarios
+        ] = await Promise.all([
+          fetch(
+            `/api/tickets/${ticketId}/historial`,
+            {
+              method: "GET",
+              credentials: "same-origin",
+              headers: {
+                "Accept": "application/json"
+              }
+            }
+          ),
+          fetch(
+            `/api/tickets/${ticketId}/comentarios`,
+            {
+              method: "GET",
+              credentials: "same-origin",
+              headers: {
+                "Accept": "application/json"
+              }
+            }
+          )
+        ]);
 
-              <div class="item-no-conforme-header">
-                <strong>
-                  No conformidad ${indice + 1}
-                </strong>
+        const datosHistorial =
+          await obtenerRespuestaJson(
+            respuestaHistorial
+          );
 
-                <small>
-                  ${escaparHTML(item.fecha || "")}
-                </small>
-              </div>
+        const datosComentarios =
+          await obtenerRespuestaJson(
+            respuestaComentarios
+          );
 
-              <p>
-                ${escaparHTML(item.comentario || "-")}
-              </p>
+        if (
+          respuestaHistorial.status === 401 ||
+          respuestaComentarios.status === 401
+        ) {
+          window.location.href =
+            "login_admin.html";
+          return;
+        }
 
-            </article>
+        if (!respuestaHistorial.ok) {
+          throw new Error(
+            datosHistorial.error ||
+            "No fue posible consultar las respuestas de soporte."
+          );
+        }
+
+        if (!respuestaComentarios.ok) {
+          throw new Error(
+            datosComentarios.error ||
+            "No fue posible consultar los mensajes del ticket."
+          );
+        }
+
+        const respuestasSoporte =
+          Array.isArray(
+            datosHistorial.historial
+          )
+            ? datosHistorial.historial
+                .filter(
+                  item =>
+                    item.accion ===
+                    "RESPUESTA_SOPORTE"
+                )
+                .map(item => ({
+                  id:
+                    `historial-${item.id}`,
+                  origen:
+                    "SOPORTE",
+                  tipo:
+                    "RESPUESTA_SOPORTE",
+                  usuario:
+                    item.usuario ||
+                    "Soporte IT",
+                  mensaje:
+                    item.detalle ||
+                    "Sin detalle registrado.",
+                  fecha:
+                    item.created_at ||
+                    null
+                }))
+            : [];
+
+        const comentarios =
+          Array.isArray(
+            datosComentarios.comentarios
+          )
+            ? datosComentarios.comentarios
+                .filter(item =>
+                  [
+                    "USUARIO",
+                    "SOPORTE",
+                    "NO_CONFORMIDAD"
+                  ].includes(
+                    String(
+                      item.tipo || ""
+                    ).toUpperCase()
+                  )
+                )
+                .map(item => {
+                  const tipo =
+                    String(
+                      item.tipo || ""
+                    ).toUpperCase();
+
+                  const esSoporte =
+                    tipo === "SOPORTE";
+
+                  return {
+                    id:
+                      `comentario-${item.id}`,
+                    origen:
+                      esSoporte
+                        ? "SOPORTE"
+                        : "USUARIO",
+                    tipo,
+                    usuario:
+                      item.usuario ||
+                      (
+                        esSoporte
+                          ? "Soporte IT"
+                          : "Usuario"
+                      ),
+                    mensaje:
+                      item.comentario ||
+                      "Sin mensaje registrado.",
+                    fecha:
+                      item.created_at ||
+                      null
+                  };
+                })
+            : [];
+
+        const conversacion = [
+          ...respuestasSoporte,
+          ...comentarios
+        ].sort((mensajeA, mensajeB) => {
+          const fechaA = new Date(
+            mensajeA.fecha || 0
+          ).getTime();
+
+          const fechaB = new Date(
+            mensajeB.fecha || 0
+          ).getTime();
+
+          if (fechaA !== fechaB) {
+            return fechaA - fechaB;
+          }
+
+          return String(
+            mensajeA.id
+          ).localeCompare(
+            String(mensajeB.id)
+          );
+        });
+
+        lista.innerHTML = "";
+
+        if (conversacion.length === 0) {
+          lista.innerHTML = `
+            <p>No hay mensajes registrados.</p>
           `;
-        })
-        .join("");
+          return;
+        }
+
+        conversacion.forEach(mensaje => {
+          const esSoporte =
+            mensaje.origen === "SOPORTE";
+
+          const esNoConformidad =
+            mensaje.tipo ===
+            "NO_CONFORMIDAD";
+
+          const bloque =
+            document.createElement(
+              "article"
+            );
+
+          bloque.className = [
+            "mensaje-conversacion-soporte-panel",
+            esSoporte
+              ? "es-soporte"
+              : "es-usuario",
+            esNoConformidad
+              ? "es-no-conforme"
+              : ""
+          ]
+            .filter(Boolean)
+            .join(" ");
+
+          const encabezado =
+            document.createElement(
+              "div"
+            );
+
+          encabezado.className =
+            "mensaje-conversacion-soporte-header";
+
+          const autor =
+            document.createElement(
+              "strong"
+            );
+
+          if (esNoConformidad) {
+            autor.textContent =
+              `Usuario · ${mensaje.usuario} · No conforme`;
+          } else if (esSoporte) {
+            autor.textContent =
+              `Soporte · ${mensaje.usuario}`;
+          } else {
+            autor.textContent =
+              `Usuario · ${mensaje.usuario}`;
+          }
+
+          const fecha =
+            document.createElement(
+              "small"
+            );
+
+          fecha.textContent =
+            mensaje.fecha
+              ? new Date(
+                  mensaje.fecha
+                ).toLocaleString("es-PY")
+              : "";
+
+          const texto =
+            document.createElement("p");
+
+          texto.textContent =
+            mensaje.mensaje;
+
+          encabezado.appendChild(autor);
+          encabezado.appendChild(fecha);
+
+          bloque.appendChild(encabezado);
+          bloque.appendChild(texto);
+
+          lista.appendChild(bloque);
+        });
+
+        lista.scrollTop =
+          lista.scrollHeight;
+      } catch (error) {
+        console.error(
+          "Error al cargar la conversación:",
+          error
+        );
+
+        lista.innerHTML = `
+          <p>
+            No fue posible cargar la conversación del ticket.
+          </p>
+        `;
+      }
     }
 
     function cerrarModal() {
@@ -1819,25 +2085,16 @@
         "bloqueDetalleCreacionUsuarioSoporte"
       ).style.display = "none";
 
-      document.getElementById(
-        "bloqueComentarioUsuario"
-      ).style.display = "none";
+      const listaConversacion =
+        document.getElementById(
+          "listaConversacionSoporte"
+        );
 
-      document.getElementById(
-        "detalleComentarioUsuario"
-      ).textContent = "";
-
-      document.getElementById(
-        "detalleFechaNoConforme"
-      ).textContent = "";
-
-      document.getElementById(
-        "bloqueHistorialNoConforme"
-      ).style.display = "none";
-
-      document.getElementById(
-        "detalleHistorialNoConforme"
-      ).innerHTML = "";
+      if (listaConversacion) {
+        listaConversacion.innerHTML = `
+          <p>No hay mensajes registrados.</p>
+        `;
+      }
 
       document.getElementById(
         "solucion"
