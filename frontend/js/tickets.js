@@ -1827,33 +1827,44 @@ function prepararAccionesDetalle(ticket) {
       "accionesDetalleTicket"
     );
 
-  const bloqueResolucion =
+  const campoUnico =
     document.getElementById(
-      "bloqueResolucionUsuario"
+      "nuevoComentarioTicket"
     );
 
-  const comentario =
+  const ayudaCampo =
     document.getElementById(
-      "comentarioResolucionDetalle"
+      "ayudaComentarioTicket"
     );
 
-  if (
-    !acciones ||
-    !bloqueResolucion ||
-    !comentario
-  ) {
+  const botonEnviarMensaje =
+    document.getElementById(
+      "btnAgregarComentario"
+    );
+
+  if (!acciones || !campoUnico) {
     return;
   }
 
   acciones.innerHTML = "";
-  comentario.value = "";
+  campoUnico.value = "";
 
   if (
     ticket.estado ===
     "Pendiente de conformidad"
   ) {
-    bloqueResolucion.style.display =
-      "block";
+    campoUnico.placeholder =
+      "Escriba una observación de conformidad o el motivo de no conformidad...";
+
+    if (ayudaCampo) {
+      ayudaCampo.textContent =
+        "La observación es opcional al finalizar y obligatoria para marcar no conforme.";
+    }
+
+    if (botonEnviarMensaje) {
+      botonEnviarMensaje.style.display =
+        "none";
+    }
 
     acciones.innerHTML = `
       <button
@@ -1881,8 +1892,18 @@ function prepararAccionesDetalle(ticket) {
     return;
   }
 
-  bloqueResolucion.style.display =
-    "none";
+  campoUnico.placeholder =
+    "Escriba un mensaje para Soporte IT...";
+
+  if (ayudaCampo) {
+    ayudaCampo.textContent =
+      "Use este campo para agregar un mensaje a la conversación del ticket.";
+  }
+
+  if (botonEnviarMensaje) {
+    botonEnviarMensaje.style.display =
+      "";
+  }
 
   acciones.innerHTML = `
     <button
@@ -2400,16 +2421,6 @@ function cerrarDetalleTicket() {
     "detalleTicketDescripcion"
   ).textContent = "";
 
-  const bloqueResolucion =
-    document.getElementById(
-      "bloqueResolucionUsuario"
-    );
-
-  const comentario =
-    document.getElementById(
-      "comentarioResolucionDetalle"
-    );
-
   const acciones =
     document.getElementById(
       "accionesDetalleTicket"
@@ -2420,19 +2431,15 @@ function cerrarDetalleTicket() {
       "listaConversacionTicket"
     );
 
-  const nuevoComentario =
+  const campoUnico =
     document.getElementById(
       "nuevoComentarioTicket"
     );
 
-  if (bloqueResolucion) {
-    bloqueResolucion.style.display =
-      "none";
-  }
-
-  if (comentario) {
-    comentario.value = "";
-  }
+  const ayudaCampo =
+    document.getElementById(
+      "ayudaComentarioTicket"
+    );
 
   if (acciones) {
     acciones.innerHTML = "";
@@ -2446,8 +2453,15 @@ function cerrarDetalleTicket() {
     `;
   }
 
-  if (nuevoComentario) {
-    nuevoComentario.value = "";
+  if (campoUnico) {
+    campoUnico.value = "";
+    campoUnico.placeholder =
+      "Escriba un mensaje para Soporte IT...";
+  }
+
+  if (ayudaCampo) {
+    ayudaCampo.textContent =
+      "Use este único campo para enviar un mensaje, confirmar la solución o indicar una no conformidad.";
   }
 
   const bloqueDetalleCreacionUsuario =
@@ -2514,9 +2528,9 @@ async function confirmarConformidadDetalle() {
       ticketDetalleSeleccionadoId
     );
 
-  const campoComentario =
+  const campoUnico =
     document.getElementById(
-      "comentarioResolucionDetalle"
+      "nuevoComentarioTicket"
     );
 
   if (!ticketId) {
@@ -2528,7 +2542,7 @@ async function confirmarConformidadDetalle() {
   }
 
   const observacionConforme =
-    campoComentario?.value.trim() ||
+    campoUnico?.value.trim() ||
     "";
 
   try {
@@ -2570,6 +2584,10 @@ async function confirmarConformidadDetalle() {
       );
     }
 
+    if (campoUnico) {
+      campoUnico.value = "";
+    }
+
     cerrarDetalleTicket();
     await cargarTickets();
 
@@ -2593,9 +2611,9 @@ async function marcarNoConformeDetalle() {
       ticketDetalleSeleccionadoId
     );
 
-  const campoComentario =
+  const campoUnico =
     document.getElementById(
-      "comentarioResolucionDetalle"
+      "nuevoComentarioTicket"
     );
 
   if (!ticketId) {
@@ -2607,7 +2625,7 @@ async function marcarNoConformeDetalle() {
   }
 
   const comentario =
-    campoComentario?.value.trim() ||
+    campoUnico?.value.trim() ||
     "";
 
   if (!comentario) {
@@ -2615,7 +2633,7 @@ async function marcarNoConformeDetalle() {
       "Debe ingresar el motivo de no conformidad."
     );
 
-    campoComentario?.focus();
+    campoUnico?.focus();
 
     return;
   }
@@ -2658,6 +2676,10 @@ async function marcarNoConformeDetalle() {
         datos.error ||
         "No fue posible registrar la no conformidad."
       );
+    }
+
+    if (campoUnico) {
+      campoUnico.value = "";
     }
 
     cerrarDetalleTicket();

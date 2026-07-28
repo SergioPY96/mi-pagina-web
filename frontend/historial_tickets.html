@@ -76,7 +76,7 @@
           </h3>
 
           <p>
-            Información completa de la solicitud y su resolución.
+            Información completa de la solicitud y su trazabilidad.
           </p>
         </div>
 
@@ -176,6 +176,26 @@
           </div>
         </section>
 
+        <!-- DATOS ADICIONALES -->
+        <section
+          id="bloqueDatosAdicionalesTicket"
+          class="detalle-seccion"
+          style="display: none;">
+
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Datos adicionales</h4>
+              <p>Información complementaria registrada en la solicitud.</p>
+            </div>
+          </div>
+
+          <div
+            id="detalleDatosAdicionalesTicket"
+            class="detalle-grid detalle-grid-historial">
+          </div>
+
+        </section>
+
         <!-- DESCRIPCIÓN -->
         <section class="detalle-seccion">
 
@@ -194,83 +214,32 @@
 
         </section>
 
-        <!-- ÚLTIMA NO CONFORMIDAD -->
-        <section
-          id="bloqueComentarioUsuario"
-          class="detalle-seccion detalle-alerta"
-          style="display: none;">
+        <!-- TRAZABILIDAD COMPLETA -->
+        <section class="detalle-seccion">
 
           <div class="detalle-seccion-header">
+
             <div>
-              <h4>Última no conformidad</h4>
-              <p>Comentario registrado por el usuario.</p>
+              <h4>Trazabilidad completa del ticket</h4>
+
+              <p>
+                Registro cronológico de creación, respuestas,
+                comentarios, no conformidades, reaperturas y cierre.
+              </p>
             </div>
+
           </div>
 
           <div
-            id="detalleComentarioUsuario"
-            class="detalle-texto detalle-texto-alerta">
+            id="detalleTrazabilidadTicket"
+            class="detalle-historial"
+            aria-live="polite">
+
+            <p>
+              Cargando trazabilidad...
+            </p>
+
           </div>
-
-          <small id="detalleFechaNoConforme"></small>
-
-        </section>
-
-        <!-- HISTORIAL DE NO CONFORMIDAD -->
-        <section
-          id="bloqueHistorialNoConforme"
-          class="detalle-seccion"
-          style="display: none;">
-
-          <div class="detalle-seccion-header">
-            <div>
-              <h4>Historial de no conformidad</h4>
-              <p>Comentarios anteriores relacionados con la atención.</p>
-            </div>
-          </div>
-
-          <div
-            id="detalleHistorialNoConforme"
-            class="detalle-historial">
-          </div>
-
-        </section>
-
-        <!-- RESOLUCIÓN DE SOPORTE -->
-        <section class="detalle-seccion detalle-resolucion">
-
-          <div class="detalle-seccion-header">
-            <div>
-              <h4>Resolución de soporte</h4>
-              <p>Última observación registrada por Soporte IT.</p>
-            </div>
-          </div>
-
-          <div
-            id="detalleRespuesta"
-            class="detalle-texto">
-            -
-          </div>
-
-        </section>
-
-        <!-- CONFORMIDAD -->
-        <section class="detalle-seccion detalle-conformidad">
-
-          <div class="detalle-seccion-header">
-            <div>
-              <h4>Conformidad del usuario</h4>
-              <p>Observación registrada al finalizar el ticket.</p>
-            </div>
-          </div>
-
-          <div
-            id="detalleObservacionConforme"
-            class="detalle-texto">
-            -
-          </div>
-
-          <small id="detalleFechaConforme"></small>
 
         </section>
 
@@ -620,6 +589,9 @@
           ? `Oficina Central - ${dependencia}`
           : dependencia;
 
+      const datosAdicionales =
+        ticket.datos_adicionales || {};
+
       return {
         id: ticket.id,
         numeroTicket: ticket.numero_ticket,
@@ -665,6 +637,8 @@
 
         observacionConforme:
           ticket.observacion_conforme || "",
+
+        datosAdicionales,
 
         fecha:
           formatearFechaApi(ticket.fecha_creacion),
@@ -770,6 +744,76 @@
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .trim();
+    }
+
+    function formatearEtiqueta(valor) {
+      return String(valor || "")
+        .replaceAll("_", " ")
+        .replaceAll("-", " ")
+        .replace(/([a-z])([A-Z])/g, "$1 $2")
+        .trim()
+        .toLowerCase()
+        .replace(
+          /^\w/,
+          letra => letra.toUpperCase()
+        );
+    }
+
+    function valorEsObjeto(valor) {
+      return (
+        valor &&
+        typeof valor === "object" &&
+        !Array.isArray(valor)
+      );
+    }
+
+    function valorTieneContenido(valor) {
+      if (
+        valor === null ||
+        valor === undefined ||
+        valor === ""
+      ) {
+        return false;
+      }
+
+      if (Array.isArray(valor)) {
+        return valor.length > 0;
+      }
+
+      if (valorEsObjeto(valor)) {
+        return Object.keys(valor).length > 0;
+      }
+
+      return true;
+    }
+
+    function textoValorDato(valor) {
+      if (
+        valor === null ||
+        valor === undefined ||
+        valor === ""
+      ) {
+        return "-";
+      }
+
+      if (Array.isArray(valor)) {
+        return valor
+          .map(item => textoValorDato(item))
+          .join(", ");
+      }
+
+      if (valorEsObjeto(valor)) {
+        return Object.entries(valor)
+          .filter(([, valorInterno]) =>
+            valorTieneContenido(valorInterno)
+          )
+          .map(([clave, valorInterno]) =>
+            `${formatearEtiqueta(clave)}: ${textoValorDato(valorInterno)}`
+          )
+          .join(" · ");
+      }
+
+      return String(valor);
     }
 
     async function cerrarSesionAdmin() {
@@ -1007,6 +1051,79 @@
         ticket.bienUso ||
         "No aplica"
       );
+    }
+
+    function mostrarDatosAdicionales(ticket) {
+      const bloque =
+        document.getElementById(
+          "bloqueDatosAdicionalesTicket"
+        );
+
+      const contenedor =
+        document.getElementById(
+          "detalleDatosAdicionalesTicket"
+        );
+
+      if (!bloque || !contenedor) {
+        return;
+      }
+
+      const datos =
+        ticket.datosAdicionales || {};
+
+      const entradas = [];
+
+      Object.entries(datos).forEach(
+        ([clave, valor]) => {
+          if (!valorTieneContenido(valor)) {
+            return;
+          }
+
+          if (valorEsObjeto(valor)) {
+            Object.entries(valor).forEach(
+              ([claveInterna, valorInterno]) => {
+                if (
+                  valorTieneContenido(
+                    valorInterno
+                  )
+                ) {
+                  entradas.push([
+                    claveInterna,
+                    valorInterno
+                  ]);
+                }
+              }
+            );
+
+            return;
+          }
+
+          entradas.push([clave, valor]);
+        }
+      );
+
+      if (entradas.length === 0) {
+        bloque.style.display = "none";
+        contenedor.innerHTML = "";
+        return;
+      }
+
+      bloque.style.display = "block";
+
+      contenedor.innerHTML =
+        entradas
+          .map(([clave, valor]) => `
+            <div class="detalle-item detalle-item-ancho">
+              <span class="detalle-label">
+                ${escaparHTML(formatearEtiqueta(clave))}
+              </span>
+
+              <strong>
+                ${escaparHTML(textoValorDato(valor))}
+              </strong>
+            </div>
+          `)
+          .join("");
     }
 
     /* =====================================================
@@ -1317,7 +1434,7 @@
        MODAL
     ====================================================== */
 
-    function abrirModal(id) {
+    async function abrirModal(id) {
       ticketSeleccionado = id;
 
       const ticket = obtenerTickets().find(
@@ -1402,33 +1519,16 @@
       ).textContent =
         ticket.descripcion || "-";
 
-      document.getElementById(
-        "detalleRespuesta"
-      ).textContent =
-        ticket.respuesta ||
-        "Sin observación de soporte registrada.";
-
-      document.getElementById(
-        "detalleObservacionConforme"
-      ).textContent =
-        ticket.observacionConforme ||
-        "Sin observación de conformidad registrada.";
-
-      document.getElementById(
-        "detalleFechaConforme"
-      ).textContent =
-        ticket.fechaConforme
-          ? `Fecha de conformidad: ${ticket.fechaConforme}`
-          : "";
-
       configurarFinalizadoPor(ticket);
+
       configurarCodigoReferencia(
         tipoCodigo,
         codigoReferencia
       );
 
-      mostrarComentarioNoConforme(ticket);
-      mostrarHistorialNoConforme(ticket);
+      mostrarDatosAdicionales(ticket);
+
+      await cargarTrazabilidadTicket(ticket);
 
       document.getElementById(
         "modal"
@@ -1437,6 +1537,604 @@
       document.body.classList.add(
         "modal-abierto"
       );
+    }
+
+    async function cargarTrazabilidadTicket(ticket) {
+      const contenedor =
+        document.getElementById(
+          "detalleTrazabilidadTicket"
+        );
+
+      if (!contenedor) {
+        return;
+      }
+
+      contenedor.innerHTML = `
+        <p>
+          Cargando trazabilidad...
+        </p>
+      `;
+
+      try {
+        const [
+          respuestaHistorial,
+          respuestaComentarios
+        ] = await Promise.all([
+          fetch(
+            `/api/tickets/${ticket.id}/historial`,
+            {
+              method: "GET",
+              credentials: "same-origin",
+              headers: {
+                "Accept": "application/json"
+              }
+            }
+          ),
+
+          fetch(
+            `/api/tickets/${ticket.id}/comentarios`,
+            {
+              method: "GET",
+              credentials: "same-origin",
+              headers: {
+                "Accept": "application/json"
+              }
+            }
+          )
+        ]);
+
+        const datosHistorial =
+          await obtenerRespuestaJson(
+            respuestaHistorial
+          );
+
+        const datosComentarios =
+          await obtenerRespuestaJson(
+            respuestaComentarios
+          );
+
+        if (
+          respuestaHistorial.status === 401 ||
+          respuestaComentarios.status === 401
+        ) {
+          window.location.href =
+            "login_admin.html";
+
+          return;
+        }
+
+        if (!respuestaHistorial.ok) {
+          throw new Error(
+            datosHistorial.error ||
+            "No fue posible consultar el historial del ticket."
+          );
+        }
+
+        if (!respuestaComentarios.ok) {
+          throw new Error(
+            datosComentarios.error ||
+            "No fue posible consultar los comentarios del ticket."
+          );
+        }
+
+        const eventos = [];
+
+        const historial =
+          Array.isArray(
+            datosHistorial.historial
+          )
+            ? datosHistorial.historial
+            : [];
+
+        historial
+          .filter(item => {
+            const accion =
+              String(
+                item.accion || ""
+              ).toUpperCase();
+
+            /*
+             * Estos eventos se excluyen para evitar duplicados:
+             * - NO_CONFORMIDAD_USUARIO: ya está en comentarios.
+             * - COMENTARIO_AGREGADO: el comentario real viene con su texto.
+             */
+            return ![
+              "NO_CONFORMIDAD_USUARIO",
+              "COMENTARIO_AGREGADO"
+            ].includes(accion);
+          })
+          .forEach(item => {
+            const accion =
+              String(
+                item.accion || ""
+              ).toUpperCase();
+
+            const evento =
+              normalizarEventoHistorial(
+                item,
+                accion
+              );
+
+            eventos.push(evento);
+          });
+
+        const comentarios =
+          Array.isArray(
+            datosComentarios.comentarios
+          )
+            ? datosComentarios.comentarios
+            : [];
+
+        comentarios
+          .filter(item =>
+            [
+              "USUARIO",
+              "SOPORTE",
+              "NO_CONFORMIDAD"
+            ].includes(
+              String(
+                item.tipo || ""
+              ).toUpperCase()
+            )
+          )
+          .forEach(item => {
+            eventos.push(
+              normalizarEventoComentario(item)
+            );
+          });
+
+        agregarConformidadFinalSiCorresponde(
+          eventos,
+          ticket
+        );
+
+        agregarCierreSiCorresponde(
+          eventos,
+          ticket
+        );
+
+        const eventosUnicos =
+          quitarEventosDuplicados(eventos);
+
+        eventosUnicos.sort(
+          (
+            eventoA,
+            eventoB
+          ) => {
+            const fechaA =
+              obtenerFechaOrdenTrazabilidad(
+                eventoA
+              );
+
+            const fechaB =
+              obtenerFechaOrdenTrazabilidad(
+                eventoB
+              );
+
+            if (fechaA !== fechaB) {
+              return fechaA - fechaB;
+            }
+
+            const prioridadA =
+              obtenerPrioridadEvento(
+                eventoA
+              );
+
+            const prioridadB =
+              obtenerPrioridadEvento(
+                eventoB
+              );
+
+            if (prioridadA !== prioridadB) {
+              return prioridadA - prioridadB;
+            }
+
+            return String(
+              eventoA.id
+            ).localeCompare(
+              String(eventoB.id)
+            );
+          }
+        );
+
+        renderizarTrazabilidad(
+          contenedor,
+          eventosUnicos
+        );
+      } catch (error) {
+        console.error(
+          "Error al cargar la trazabilidad:",
+          error
+        );
+
+        contenedor.innerHTML = `
+          <p>
+            No fue posible cargar la trazabilidad completa del ticket.
+          </p>
+        `;
+      }
+    }
+
+    function normalizarEventoHistorial(
+      item,
+      accion
+    ) {
+      let titulo =
+        formatearEtiqueta(accion);
+
+      let rol = "SISTEMA";
+
+      if (accion === "CREACION_TICKET") {
+        titulo = "Ticket creado";
+        rol = "SISTEMA";
+      }
+
+      if (accion === "RESPUESTA_SOPORTE") {
+        titulo = "Respuesta de soporte";
+        rol = "SOPORTE";
+      }
+
+      if (
+        accion.includes("REABIERTO") ||
+        accion.includes("REAPERTURA")
+      ) {
+        titulo = "Ticket reabierto";
+        rol = "SISTEMA";
+      }
+
+      if (
+        accion.includes("FINALIZADO") ||
+        accion.includes("FINALIZACION")
+      ) {
+        titulo = "Ticket finalizado";
+        rol = "SISTEMA";
+      }
+
+      if (accion.includes("CONFORMIDAD")) {
+        titulo = "Conformidad del usuario";
+        rol = "USUARIO";
+      }
+
+      return {
+        id:
+          `historial-${item.id || Math.random()}`,
+
+        tipo:
+          accion || "HISTORIAL",
+
+        autor:
+          item.usuario ||
+          (
+            rol === "SOPORTE"
+              ? "Soporte IT"
+              : "Sistema"
+          ),
+
+        rol,
+
+        titulo,
+
+        detalle:
+          item.detalle ||
+          "Sin detalle registrado.",
+
+        fecha:
+          item.created_at ||
+          null
+      };
+    }
+
+    function normalizarEventoComentario(item) {
+      const tipo =
+        String(
+          item.tipo || ""
+        ).toUpperCase();
+
+      const esSoporte =
+        tipo === "SOPORTE";
+
+      const esNoConformidad =
+        tipo === "NO_CONFORMIDAD";
+
+      return {
+        id:
+          `comentario-${item.id || Math.random()}`,
+
+        tipo,
+
+        autor:
+          item.usuario ||
+          (
+            esSoporte
+              ? "Soporte IT"
+              : "Usuario"
+          ),
+
+        rol:
+          esSoporte
+            ? "SOPORTE"
+            : "USUARIO",
+
+        titulo:
+          esNoConformidad
+            ? "No conformidad del usuario"
+            : esSoporte
+              ? "Comentario de soporte"
+              : "Comentario del usuario",
+
+        detalle:
+          item.comentario ||
+          "Sin mensaje registrado.",
+
+        fecha:
+          item.created_at ||
+          null
+      };
+    }
+
+    function agregarConformidadFinalSiCorresponde(
+      eventos,
+      ticket
+    ) {
+      if (!ticket.observacionConforme) {
+        return;
+      }
+
+      const existe =
+        eventos.some(evento =>
+          evento.tipo.includes("CONFORMIDAD") &&
+          normalizarTexto(evento.detalle) ===
+            normalizarTexto(ticket.observacionConforme)
+        );
+
+      if (existe) {
+        return;
+      }
+
+      eventos.push({
+        id: "conformidad-final",
+        tipo: "CONFORMIDAD_USUARIO",
+        autor:
+          ticket.usuarioConformeNombre ||
+          ticket.usuarioCreadorNombre ||
+          "Usuario",
+        rol: "USUARIO",
+        titulo: "Conformidad del usuario",
+        detalle: ticket.observacionConforme,
+        fecha:
+          ticket.fechaConformeISO ||
+          ticket.fechaFinalizadoISO ||
+          null
+      });
+    }
+
+    function agregarCierreSiCorresponde(
+      eventos,
+      ticket
+    ) {
+      const existe =
+        eventos.some(evento =>
+          evento.tipo.includes("FINALIZ")
+        );
+
+      if (
+        existe ||
+        !ticket.fechaFinalizadoISO
+      ) {
+        return;
+      }
+
+      eventos.push({
+        id: "ticket-finalizado",
+        tipo: "TICKET_FINALIZADO",
+        autor:
+          ticket.usuarioConformeNombre ||
+          "Sistema",
+        rol: "SISTEMA",
+        titulo: "Ticket finalizado",
+        detalle:
+          "El ticket fue marcado como finalizado.",
+        fecha:
+          ticket.fechaFinalizadoISO
+      });
+    }
+
+    function quitarEventosDuplicados(eventos) {
+      const claves = new Set();
+
+      return eventos.filter(evento => {
+        const clave =
+          [
+            evento.tipo,
+            normalizarTexto(evento.detalle),
+            evento.fecha || ""
+          ].join("|");
+
+        if (claves.has(clave)) {
+          return false;
+        }
+
+        claves.add(clave);
+        return true;
+      });
+    }
+
+    function obtenerPrioridadEvento(evento) {
+      const tipo =
+        String(
+          evento.tipo || ""
+        ).toUpperCase();
+
+      const titulo =
+        normalizarTexto(
+          evento.titulo || ""
+        );
+
+      if (
+        tipo.includes("CREACION") ||
+        titulo.includes("creado")
+      ) {
+        return 10;
+      }
+
+      if (
+        tipo.includes("RESPUESTA")
+      ) {
+        return 20;
+      }
+
+      if (
+        tipo.includes("COMENTARIO")
+      ) {
+        return 30;
+      }
+
+      if (
+        tipo.includes("NO_CONFORMIDAD") ||
+        titulo.includes("no conformidad")
+      ) {
+        return 40;
+      }
+
+      if (
+        tipo.includes("REABIERTO") ||
+        tipo.includes("REAPERTURA") ||
+        titulo.includes("reabierto")
+      ) {
+        return 50;
+      }
+
+      if (
+        tipo.includes("CONFORMIDAD") ||
+        titulo.includes("conformidad")
+      ) {
+        return 80;
+      }
+
+      if (
+        tipo.includes("FINALIZ") ||
+        titulo.includes("finalizado")
+      ) {
+        return 90;
+      }
+
+      return 70;
+    }
+
+    function obtenerFechaOrdenTrazabilidad(evento) {
+      const fecha =
+        new Date(
+          evento.fecha || 0
+        ).getTime();
+
+      if (isNaN(fecha)) {
+        return 0;
+      }
+
+      /*
+       * Se ordena por segundo y no por milisegundo.
+       * Si la conformidad y el cierre ocurren en el mismo segundo,
+       * se respeta la prioridad lógica del evento.
+       */
+      return Math.floor(fecha / 1000);
+    }
+
+    function renderizarTrazabilidad(
+      contenedor,
+      eventos
+    ) {
+      contenedor.innerHTML = "";
+
+      if (eventos.length === 0) {
+        contenedor.innerHTML = `
+          <p>
+            No hay eventos registrados para este ticket.
+          </p>
+        `;
+
+        return;
+      }
+
+      eventos.forEach(evento => {
+        const articulo =
+          document.createElement(
+            "article"
+          );
+
+        articulo.className =
+          "item-no-conforme";
+
+        const encabezado =
+          document.createElement(
+            "div"
+          );
+
+        encabezado.className =
+          "item-no-conforme-header";
+
+        const titulo =
+          document.createElement(
+            "strong"
+          );
+
+        titulo.textContent =
+          evento.titulo;
+
+        const fecha =
+          document.createElement(
+            "small"
+          );
+
+        fecha.textContent =
+          evento.fecha
+            ? formatearFechaApi(
+                evento.fecha
+              )
+            : "";
+
+        const detalle =
+          document.createElement(
+            "p"
+          );
+
+        detalle.textContent =
+          evento.detalle;
+
+        const autor =
+          document.createElement(
+            "span"
+          );
+
+        autor.className =
+          "usuario-no-conforme";
+
+        autor.textContent =
+          `${evento.rol} · ${evento.autor}`;
+
+        encabezado.appendChild(
+          titulo
+        );
+
+        encabezado.appendChild(
+          fecha
+        );
+
+        articulo.appendChild(
+          encabezado
+        );
+
+        articulo.appendChild(
+          detalle
+        );
+
+        articulo.appendChild(
+          autor
+        );
+
+        contenedor.appendChild(
+          articulo
+        );
+      });
     }
 
     function configurarFinalizadoPor(ticket) {
@@ -1486,112 +2184,6 @@
       } else {
         contenedor.style.display = "none";
       }
-    }
-
-    function mostrarComentarioNoConforme(ticket) {
-      const bloque =
-        document.getElementById(
-          "bloqueComentarioUsuario"
-        );
-
-      const comentario =
-        document.getElementById(
-          "detalleComentarioUsuario"
-        );
-
-      const fecha =
-        document.getElementById(
-          "detalleFechaNoConforme"
-        );
-
-      const textoComentario =
-        ticket.comentarioUsuario
-          ? String(
-              ticket.comentarioUsuario
-            ).trim()
-          : "";
-
-      if (textoComentario) {
-        bloque.style.display = "block";
-
-        comentario.textContent =
-          textoComentario;
-
-        fecha.textContent =
-          ticket.fechaNoConforme
-            ? `Registrado el ${ticket.fechaNoConforme}`
-            : "";
-      } else {
-        bloque.style.display = "none";
-        comentario.textContent = "";
-        fecha.textContent = "";
-      }
-    }
-
-    function mostrarHistorialNoConforme(ticket) {
-      const bloque =
-        document.getElementById(
-          "bloqueHistorialNoConforme"
-        );
-
-      const contenedor =
-        document.getElementById(
-          "detalleHistorialNoConforme"
-        );
-
-      const historial =
-        Array.isArray(ticket.comentariosNoConforme)
-          ? ticket.comentariosNoConforme
-          : [];
-
-      if (historial.length === 0) {
-        bloque.style.display = "none";
-        contenedor.innerHTML = "";
-        return;
-      }
-
-      bloque.style.display = "block";
-
-      contenedor.innerHTML = historial
-        .map((item, indice) => {
-          const usuario =
-            item.nombre ||
-            item.usuario ||
-            "";
-
-          return `
-            <article class="item-no-conforme">
-
-              <div class="item-no-conforme-header">
-
-                <strong>
-                  No conformidad ${indice + 1}
-                </strong>
-
-                <small>
-                  ${escaparHTML(item.fecha || "")}
-                </small>
-
-              </div>
-
-              <p>
-                ${escaparHTML(item.comentario || "-")}
-              </p>
-
-              ${
-                usuario
-                  ? `
-                    <span class="usuario-no-conforme">
-                      Registrado por ${escaparHTML(usuario)}
-                    </span>
-                  `
-                  : ""
-              }
-
-            </article>
-          `;
-        })
-        .join("");
     }
 
     function cerrarModal() {
@@ -1644,18 +2236,6 @@
       ).textContent = "-";
 
       document.getElementById(
-        "detalleRespuesta"
-      ).textContent = "-";
-
-      document.getElementById(
-        "detalleObservacionConforme"
-      ).textContent = "-";
-
-      document.getElementById(
-        "detalleFechaConforme"
-      ).textContent = "";
-
-      document.getElementById(
         "bloqueDetalleFinalizadoPor"
       ).style.display = "none";
 
@@ -1675,25 +2255,37 @@
         "detalleCodigoReferencia"
       ).textContent = "-";
 
-      document.getElementById(
-        "bloqueComentarioUsuario"
-      ).style.display = "none";
+      const bloqueDatosAdicionales =
+        document.getElementById(
+          "bloqueDatosAdicionalesTicket"
+        );
 
-      document.getElementById(
-        "detalleComentarioUsuario"
-      ).textContent = "";
+      const detalleDatosAdicionales =
+        document.getElementById(
+          "detalleDatosAdicionalesTicket"
+        );
 
-      document.getElementById(
-        "detalleFechaNoConforme"
-      ).textContent = "";
+      if (bloqueDatosAdicionales) {
+        bloqueDatosAdicionales.style.display =
+          "none";
+      }
 
-      document.getElementById(
-        "bloqueHistorialNoConforme"
-      ).style.display = "none";
+      if (detalleDatosAdicionales) {
+        detalleDatosAdicionales.innerHTML = "";
+      }
 
-      document.getElementById(
-        "detalleHistorialNoConforme"
-      ).innerHTML = "";
+      const trazabilidad =
+        document.getElementById(
+          "detalleTrazabilidadTicket"
+        );
+
+      if (trazabilidad) {
+        trazabilidad.innerHTML = `
+          <p>
+            Cargando trazabilidad...
+          </p>
+        `;
+      }
 
       ticketSeleccionado = null;
     }
