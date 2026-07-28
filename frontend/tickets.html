@@ -471,10 +471,18 @@
 
           <div class="nuevo-comentario-ticket">
 
+            <label for="nuevoComentarioTicket">
+              Mensaje u observación
+            </label>
+
             <textarea
               id="nuevoComentarioTicket"
-              placeholder="Escriba un mensaje para Soporte IT...">
+              placeholder="Escriba un mensaje, una observación de conformidad o el motivo de no conformidad...">
             </textarea>
+
+            <small id="ayudaComentarioTicket">
+              Use este único campo para enviar un mensaje, confirmar la solución o indicar una no conformidad.
+            </small>
 
             <button
               type="button"
@@ -486,28 +494,6 @@
 
           </div>
         </div>
-
-        <!-- CONFORMIDAD -->
-        <div
-          id="bloqueResolucionUsuario"
-          class="bloque-resolucion-detalle"
-          style="display:none;">
-
-          <label for="comentarioResolucionDetalle">
-            Comentario del usuario
-          </label>
-
-          <textarea
-            id="comentarioResolucionDetalle"
-            placeholder="Escriba una observación para confirmar la solución o explique el motivo de no conformidad...">
-          </textarea>
-
-          <small>
-            Si está conforme, el ticket será finalizado.
-            Si no está conforme, volverá a soporte como reabierto.
-          </small>
-
-        </div>
       </div>
 
       <div
@@ -518,7 +504,7 @@
     </div>
   </div>
 
-  <script src="js/tickets.js?v=4"></script>
+  <script src="js/tickets.js?v=5"></script>
 
 </body>
 </html>
