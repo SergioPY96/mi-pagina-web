@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { randomUUID } from "node:crypto";
 import pool from "../config/database.js";
 import {
   requerirAutenticacion,
@@ -13,23 +12,17 @@ router.use(
   requerirPasswordActualizada
 );
 
+const PRIORIDADES_VALIDAS = [
+  "Baja",
+  "Media",
+  "Alta",
+  "Urgente"
+];
+
 function limpiarTextoOpcional(valor) {
   const texto = String(valor ?? "").trim();
 
   return texto || null;
-}
-
-function generarNumeroTicket() {
-  const fecha = new Date()
-    .toISOString()
-    .slice(0, 10)
-    .replaceAll("-", "");
-
-  const identificador = randomUUID()
-    .split("-")[0]
-    .toUpperCase();
-
-  return `LP-${fecha}-${identificador}`;
 }
 
 async function registrarHistorial(
@@ -125,6 +118,7 @@ router.get(
             t.codigo_referencia,
             t.descripcion,
             t.estado,
+            t.prioridad,
             t.respuesta_soporte,
             t.soporte_responsable_id,
             COALESCE(
@@ -147,6 +141,7 @@ router.get(
             ) AS usuario_conforme,
             t.datos_adicionales,
             t.fecha_creacion,
+            t.fecha_asignacion,
             t.fecha_respuesta,
             t.fecha_conformidad,
             t.fecha_finalizacion,
@@ -238,6 +233,7 @@ router.get(
             t.codigo_referencia,
             t.descripcion,
             t.estado,
+            t.prioridad,
             t.respuesta_soporte,
             t.soporte_responsable_id,
             COALESCE(
@@ -260,6 +256,7 @@ router.get(
             ) AS usuario_conforme,
             t.datos_adicionales,
             t.fecha_creacion,
+            t.fecha_asignacion,
             t.fecha_respuesta,
             t.fecha_conformidad,
             t.fecha_finalizacion,
@@ -307,6 +304,7 @@ router.get(
 router.post(
   "/",
   requerirAutenticacion,
+  requerirRol("USUARIO"),
   async (req, res) => {
     try {
       const {
@@ -351,13 +349,50 @@ router.post(
         });
       }
 
-      const numeroTicket =
-        generarNumeroTicket();
+      const requiereTipoEquipo =
+        asistenciaLimpia ===
+          "Reparación de equipo informático" &&
+        tipoAsistenciaLimpio ===
+          "Equipo bien de uso";
+
+      let tipoEquipoReportado = String(
+        datosNormalizados.tipoEquipoReportado ??
+        ""
+      ).trim();
+
+      if (
+        requiereTipoEquipo &&
+        !tipoEquipoReportado &&
+        /\bcpu\b/i.test(descripcionLimpia)
+      ) {
+        tipoEquipoReportado = "CPU";
+        datosNormalizados.tipoEquipoReportado =
+          "CPU";
+      }
+
+      const tiposEquipoPermitidos = [
+        "CPU",
+        "Notebook",
+        "Monitor",
+        "Impresora",
+        "Otro"
+      ];
+
+      if (
+        requiereTipoEquipo &&
+        !tiposEquipoPermitidos.includes(
+          tipoEquipoReportado
+        )
+      ) {
+        return res.status(400).json({
+          error:
+            "Debe indicar el equipo afectado"
+        });
+      }
 
       const resultado = await pool.query(
         `
           INSERT INTO tickets (
-            numero_ticket,
             usuario_creador_id,
             usuario_creador_nombre_historico,
             usuario_creador_cedula_historica,
@@ -371,7 +406,7 @@ router.post(
           )
           VALUES (
               $1, $2, $3, $4, $5,
-              $6, $7, $8, $9, $10, $11
+              $6, $7, $8, $9, $10
             )
           RETURNING
             id,
@@ -384,12 +419,12 @@ router.post(
             codigo_referencia,
             descripcion,
             estado,
+            prioridad,
             datos_adicionales,
             fecha_creacion,
             updated_at
         `,
         [
-            numeroTicket,
             req.usuario.id,
             req.usuario.nombreCompleto,
             req.usuario.cedula,
@@ -435,6 +470,237 @@ await registrarHistorial(pool, {
 );
 
 /*
+ * PATCH /api/tickets/:id/gestion
+ * Actualiza la prioridad y el técnico responsable.
+ */
+router.patch(
+  "/:id/gestion",
+  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  async (req, res) => {
+    const cliente = await pool.connect();
+
+    try {
+      const ticketId = Number(req.params.id);
+      const prioridad = String(
+        req.body.prioridad ?? ""
+      ).trim();
+
+      const responsableRecibido =
+        req.body.soporteResponsableId;
+
+      const soporteResponsableId =
+        responsableRecibido === null ||
+        responsableRecibido === ""
+          ? null
+          : Number(responsableRecibido);
+
+      if (
+        !Number.isInteger(ticketId) ||
+        ticketId <= 0
+      ) {
+        return res.status(400).json({
+          error: "El ID del ticket no es válido"
+        });
+      }
+
+      if (!PRIORIDADES_VALIDAS.includes(prioridad)) {
+        return res.status(400).json({
+          error: "La prioridad indicada no es válida"
+        });
+      }
+
+      if (
+        soporteResponsableId !== null &&
+        (
+          !Number.isInteger(soporteResponsableId) ||
+          soporteResponsableId <= 0
+        )
+      ) {
+        return res.status(400).json({
+          error: "El técnico indicado no es válido"
+        });
+      }
+
+      await cliente.query("BEGIN");
+
+      const ticketResultado = await cliente.query(
+        `
+          SELECT
+            id,
+            estado,
+            prioridad,
+            soporte_responsable_id
+          FROM tickets
+          WHERE id = $1
+          FOR UPDATE
+        `,
+        [ticketId]
+      );
+
+      if (ticketResultado.rowCount === 0) {
+        await cliente.query("ROLLBACK");
+
+        return res.status(404).json({
+          error: "Ticket no encontrado"
+        });
+      }
+
+      const ticketAnterior =
+        ticketResultado.rows[0];
+
+      if (ticketAnterior.estado === "Finalizado") {
+        await cliente.query("ROLLBACK");
+
+        return res.status(409).json({
+          error:
+            "No se puede modificar la gestión de un ticket finalizado"
+        });
+      }
+
+      let responsable = null;
+
+      if (soporteResponsableId !== null) {
+        const responsableResultado =
+          await cliente.query(
+            `
+              SELECT
+                id,
+                cedula,
+                nombre_completo,
+                rol
+              FROM usuarios
+              WHERE id = $1
+                AND estado = 'ACTIVO'
+                AND rol IN (
+                  'SOPORTE_IT',
+                  'ADMINISTRADOR'
+                )
+            `,
+            [soporteResponsableId]
+          );
+
+        if (responsableResultado.rowCount === 0) {
+          await cliente.query("ROLLBACK");
+
+          return res.status(400).json({
+            error:
+              "El técnico debe ser una cuenta activa de soporte"
+          });
+        }
+
+        responsable =
+          responsableResultado.rows[0];
+      }
+
+      const resultado = await cliente.query(
+        `
+          UPDATE tickets
+          SET
+            prioridad = $1,
+            fecha_asignacion =
+              CASE
+                WHEN $2::bigint IS NULL
+                  THEN NULL
+                WHEN soporte_responsable_id
+                  IS DISTINCT FROM $2::bigint
+                  THEN NOW()
+                ELSE fecha_asignacion
+              END,
+            soporte_responsable_id = $2,
+            soporte_responsable_nombre_historico = $3,
+            soporte_responsable_cedula_historica = $4
+          WHERE id = $5
+          RETURNING
+            id,
+            numero_ticket,
+            estado,
+            prioridad,
+            soporte_responsable_id,
+            fecha_asignacion,
+            updated_at
+        `,
+        [
+          prioridad,
+          responsable?.id || null,
+          responsable?.nombre_completo || null,
+          responsable?.cedula || null,
+          ticketId
+        ]
+      );
+
+      if (ticketAnterior.prioridad !== prioridad) {
+        await registrarHistorial(cliente, {
+          ticketId,
+          usuarioId: req.usuario.id,
+          accion: "CAMBIO_PRIORIDAD",
+          estadoAnterior: ticketAnterior.estado,
+          estadoNuevo: ticketAnterior.estado,
+          detalle:
+            `Prioridad: ${ticketAnterior.prioridad} → ${prioridad}`,
+          ipAddress: req.ip
+        });
+      }
+
+      const responsableAnteriorId =
+        ticketAnterior.soporte_responsable_id === null
+          ? null
+          : Number(
+              ticketAnterior.soporte_responsable_id
+            );
+
+      if (
+        responsableAnteriorId !==
+        soporteResponsableId
+      ) {
+        await registrarHistorial(cliente, {
+          ticketId,
+          usuarioId: req.usuario.id,
+          accion: soporteResponsableId
+            ? "ASIGNACION_TECNICO"
+            : "DESASIGNACION_TECNICO",
+          estadoAnterior: ticketAnterior.estado,
+          estadoNuevo: ticketAnterior.estado,
+          detalle: responsable
+            ? `Técnico responsable: ${responsable.nombre_completo}`
+            : "El ticket quedó sin técnico asignado",
+          ipAddress: req.ip
+        });
+      }
+
+      await cliente.query("COMMIT");
+
+      res.status(200).json({
+        mensaje: "Gestión del ticket actualizada",
+        ticket: resultado.rows[0],
+        responsable: responsable
+          ? {
+              id: responsable.id,
+              cedula: responsable.cedula,
+              nombreCompleto:
+                responsable.nombre_completo,
+              rol: responsable.rol
+            }
+          : null
+      });
+    } catch (error) {
+      await cliente.query("ROLLBACK");
+
+      console.error(
+        "Error al actualizar la gestión del ticket:",
+        error
+      );
+
+      res.status(500).json({
+        error:
+          "No fue posible actualizar la gestión del ticket"
+      });
+    } finally {
+      cliente.release();
+    }
+  }
+);
+
+/*
  * PATCH /api/tickets/:id/responder
  * Permite a soporte responder y actualizar el estado.
  */
@@ -471,6 +737,20 @@ router.patch(
         });
       }
 
+      if (respuestaSoporte.length < 10) {
+        return res.status(400).json({
+          error:
+            "La solución debe tener al menos 10 caracteres"
+        });
+      }
+
+      if (respuestaSoporte.length > 2000) {
+        return res.status(400).json({
+          error:
+            "La solución no puede superar 2000 caracteres"
+        });
+      }
+
       if (!estadosPermitidos.includes(estado)) {
         return res.status(400).json({
           error: "El estado indicado no es válido"
@@ -491,9 +771,22 @@ const ticketAnterior = await pool.query(
           UPDATE tickets
           SET
             respuesta_soporte = $1,
-            soporte_responsable_id = $2,
-            soporte_responsable_nombre_historico = $3,
-            soporte_responsable_cedula_historica = $4,
+            fecha_asignacion =
+              COALESCE(fecha_asignacion, NOW()),
+            soporte_responsable_id =
+              COALESCE(soporte_responsable_id, $2),
+            soporte_responsable_nombre_historico =
+              CASE
+                WHEN soporte_responsable_id IS NULL
+                  THEN $3
+                ELSE soporte_responsable_nombre_historico
+              END,
+            soporte_responsable_cedula_historica =
+              CASE
+                WHEN soporte_responsable_id IS NULL
+                  THEN $4
+                ELSE soporte_responsable_cedula_historica
+              END,
             estado = $5::character varying,
             fecha_respuesta = NOW(),
             fecha_finalizacion =

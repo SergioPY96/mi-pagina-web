@@ -203,6 +203,26 @@
 
           <!-- DATOS ADICIONALES PARA CREACIÓN DE USUARIO -->
           <div
+            id="bloqueTipoEquipoReportado"
+            class="form-grupo"
+            style="display:none;">
+
+            <label for="tipoEquipoReportado">
+              Equipo afectado *
+            </label>
+
+            <select id="tipoEquipoReportado">
+              <option value="">Seleccionar equipo</option>
+              <option value="CPU">CPU</option>
+              <option value="Notebook">Notebook</option>
+              <option value="Monitor">Monitor</option>
+              <option value="Impresora">Impresora</option>
+              <option value="Otro">Otro</option>
+            </select>
+
+          </div>
+
+          <div
             id="bloqueCreacionUsuario"
             class="bloque-creacion-usuario"
             style="display:none;">
@@ -504,7 +524,7 @@
     </div>
   </div>
 
-  <script src="js/tickets.js?v=5"></script>
+  <script src="js/tickets.js?v=8"></script>
 
 </body>
 </html>

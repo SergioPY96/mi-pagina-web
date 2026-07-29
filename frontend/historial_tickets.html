@@ -112,7 +112,7 @@
           <div class="detalle-grid detalle-grid-historial">
 
             <div class="detalle-item">
-              <span class="detalle-label">ID del ticket</span>
+              <span class="detalle-label">N.º de ticket</span>
               <strong id="detalleId">-</strong>
             </div>
 
@@ -522,7 +522,7 @@
 
           <thead>
             <tr>
-              <th>ID</th>
+              <th>N.º</th>
               <th>Solicitante</th>
               <th>Dependencia</th>
               <th>Asistencia en</th>
@@ -1364,7 +1364,11 @@
 
         celdaId.innerHTML = `
           <span class="ticket-id">
-            #${escaparHTML(ticket.id || "-")}
+            ${escaparHTML(
+              ticket.numeroTicket ||
+              ticket.id ||
+              "-"
+            )}
           </span>
         `;
 
@@ -1473,7 +1477,10 @@
 
       document.getElementById(
         "detalleId"
-      ).textContent = `#${ticket.id || "-"}`;
+      ).textContent =
+        ticket.numeroTicket ||
+        ticket.id ||
+        "-";
 
       document.getElementById(
         "detalleUsuario"
@@ -1762,11 +1769,23 @@
       let titulo =
         formatearEtiqueta(accion);
 
-      let rol = "SISTEMA";
+      const rolRegistrado =
+        String(item.rol || "")
+          .trim()
+          .toUpperCase();
+
+      let rol =
+        rolRegistrado === "USUARIO"
+          ? "USUARIO"
+          : (
+              rolRegistrado === "SOPORTE_IT" ||
+              rolRegistrado === "ADMINISTRADOR"
+            )
+            ? "SOPORTE"
+            : "SISTEMA";
 
       if (accion === "CREACION_TICKET") {
         titulo = "Ticket creado";
-        rol = "SISTEMA";
       }
 
       if (accion === "RESPUESTA_SOPORTE") {
@@ -1779,7 +1798,6 @@
         accion.includes("REAPERTURA")
       ) {
         titulo = "Ticket reabierto";
-        rol = "SISTEMA";
       }
 
       if (
@@ -1787,7 +1805,6 @@
         accion.includes("FINALIZACION")
       ) {
         titulo = "Ticket finalizado";
-        rol = "SISTEMA";
       }
 
       if (accion.includes("CONFORMIDAD")) {
@@ -1807,7 +1824,9 @@
           (
             rol === "SOPORTE"
               ? "Soporte IT"
-              : "Sistema"
+              : rol === "USUARIO"
+                ? "Usuario"
+                : "Sistema"
           ),
 
         rol,
@@ -1929,8 +1948,8 @@
         tipo: "TICKET_FINALIZADO",
         autor:
           ticket.usuarioConformeNombre ||
-          "Sistema",
-        rol: "SISTEMA",
+          "Usuario",
+        rol: "USUARIO",
         titulo: "Ticket finalizado",
         detalle:
           "El ticket fue marcado como finalizado.",

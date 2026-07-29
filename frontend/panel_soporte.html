@@ -11,7 +11,7 @@
 
   <link
     rel="stylesheet"
-    href="css/panel_soporte.css?v=2">
+    href="css/panel_soporte.css?v=3">
 
   <style>
     /* Conversación cronológica del ticket */
@@ -206,7 +206,7 @@
           <div class="detalle-grid">
 
             <div class="detalle-item">
-              <span class="detalle-label">ID del ticket</span>
+              <span class="detalle-label">N.º de ticket</span>
               <strong id="detalleId">-</strong>
             </div>
 
@@ -257,6 +257,53 @@
         </section>
 
         <!-- DATOS PARA CREACIÓN DE USUARIO -->
+        <section class="detalle-seccion detalle-gestion">
+
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Gestión del ticket</h4>
+              <p>
+                Defina la prioridad operativa y el técnico responsable.
+              </p>
+            </div>
+          </div>
+
+          <div class="gestion-ticket-grid">
+            <label class="gestion-control">
+              <span>Prioridad</span>
+
+              <select id="gestionPrioridad">
+                <option value="Baja">Baja</option>
+                <option value="Media">Media</option>
+                <option value="Alta">Alta</option>
+                <option value="Urgente">Urgente</option>
+              </select>
+            </label>
+
+            <label class="gestion-control">
+              <span>Técnico responsable</span>
+
+              <select id="gestionResponsable">
+                <option value="">Sin asignar</option>
+              </select>
+            </label>
+
+            <button
+              type="button"
+              id="btnGuardarGestion"
+              class="btn-guardar-gestion"
+              onclick="guardarGestionTicket()">
+              Guardar gestión
+            </button>
+          </div>
+
+          <small
+            id="estadoGestionTicket"
+            class="ayuda-soporte">
+            Los cambios quedarán registrados en el historial.
+          </small>
+        </section>
+
         <section
           id="bloqueDetalleCreacionUsuarioSoporte"
           class="detalle-seccion"
@@ -317,6 +364,43 @@
 
         <!-- CONVERSACIÓN DEL TICKET -->
         <section
+          id="bloqueRespaldoTicket"
+          class="detalle-seccion detalle-respaldo-ticket"
+          style="display: none;">
+
+          <div class="detalle-seccion-header">
+            <div>
+              <h4>Equipo de respaldo</h4>
+              <p>
+                Envíe un equipo disponible directamente a la dependencia solicitante.
+              </p>
+            </div>
+          </div>
+
+          <div class="respaldo-ticket-contenido">
+            <div>
+              <span>Equipo afectado</span>
+              <strong id="detalleTipoEquipoReportado">-</strong>
+              <small id="detalleRespaldoDestino">-</small>
+            </div>
+
+            <button
+              type="button"
+              id="btnAbrirRespaldoTicket"
+              class="btn-enviar-respaldo"
+              onclick="abrirModalRespaldoTicket()">
+              Enviar equipo de respaldo
+            </button>
+          </div>
+
+          <small
+            id="estadoRespaldoTicket"
+            class="ayuda-soporte">
+            Se vinculará el movimiento con este ticket.
+          </small>
+        </section>
+
+        <section
           id="bloqueConversacionSoporte"
           class="detalle-seccion">
 
@@ -342,9 +426,9 @@
 
           <div class="detalle-seccion-header">
             <div>
-              <h4>Resolución de soporte</h4>
+              <h4>Enviar solución</h4>
               <p>
-                Registre las tareas realizadas y el resultado de la atención.
+                Indique qué se realizó y cuál fue el resultado.
               </p>
             </div>
           </div>
@@ -352,17 +436,50 @@
           <label
             for="solucion"
             class="label-solucion">
-            Observación de soporte
+            Solución aplicada
           </label>
+
+          <div class="respuestas-rapidas">
+            <span>Respuestas rápidas</span>
+
+            <div class="respuestas-rapidas-lista">
+              <button
+                type="button"
+                data-respuesta="Se verificó y corrigió la configuración reportada.">
+                Configuración corregida
+              </button>
+
+              <button
+                type="button"
+                data-respuesta="Se realizó el mantenimiento correspondiente y las pruebas finalizaron correctamente.">
+                Mantenimiento realizado
+              </button>
+
+              <button
+                type="button"
+                data-respuesta="Se creó o actualizó el usuario solicitado y se verificó su acceso.">
+                Usuario gestionado
+              </button>
+            </div>
+          </div>
 
           <textarea
             id="solucion"
-            placeholder="Ej.: Se verificó el equipo, se realizó el mantenimiento correspondiente y se confirmó su correcto funcionamiento."></textarea>
+            maxlength="2000"
+            aria-describedby="estadoEnvioSolucion contadorSolucion"
+            placeholder="Describa la solución aplicada y el resultado de las pruebas."></textarea>
 
-          <small class="ayuda-soporte">
-            Al guardar la observación, el ticket quedará pendiente
-            de conformidad para que el usuario confirme la solución.
-          </small>
+          <div class="meta-solucion">
+            <small
+              id="estadoEnvioSolucion"
+              class="ayuda-soporte">
+              Al enviar, el ticket pasará a Pendiente de conformidad.
+            </small>
+
+            <small id="contadorSolucion">
+              0/2000
+            </small>
+          </div>
         </section>
 
       </div>
@@ -380,11 +497,120 @@
           type="button"
           id="btnGuardarSolucion"
           class="btn-guardar"
+          disabled
           onclick="guardarSolucion()">
-          Guardar observación
+          Enviar para conformidad
         </button>
 
       </div>
+    </div>
+  </div>
+
+  <div
+    id="modalRespaldoTicket"
+    class="modal modal-respaldo-ticket"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalRespaldoTicket">
+
+    <div class="modal-contenido modal-contenido-respaldo">
+
+      <div class="modal-header">
+        <div class="modal-titulo">
+          <span class="modal-eyebrow">
+            Movimiento vinculado al ticket
+          </span>
+
+          <h3 id="tituloModalRespaldoTicket">
+            Enviar equipo de respaldo
+          </h3>
+
+          <p id="resumenModalRespaldoTicket">
+            Seleccione un equipo disponible.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          aria-label="Cerrar envío de respaldo"
+          onclick="cerrarModalRespaldoTicket()">
+          ✕
+        </button>
+      </div>
+
+      <div class="detalle-ticket">
+
+        <section class="detalle-seccion">
+          <div class="formulario-respaldo-grid">
+
+            <label class="gestion-control formulario-respaldo-ancho">
+              <span>Equipo backup disponible *</span>
+              <select id="equipoRespaldoTicket">
+                <option value="">Cargando inventario...</option>
+              </select>
+            </label>
+
+            <label class="gestion-control">
+              <span>Destino</span>
+              <input
+                type="text"
+                id="destinoRespaldoTicket"
+                readonly>
+            </label>
+
+            <label class="gestion-control">
+              <span>Ticket vinculado</span>
+              <input
+                type="text"
+                id="numeroRespaldoTicket"
+                readonly>
+            </label>
+
+            <label class="gestion-control formulario-respaldo-ancho">
+              <span>Recibido por *</span>
+              <input
+                type="text"
+                id="recibidoPorRespaldoTicket"
+                placeholder="Nombre de la persona que recibirá el equipo">
+            </label>
+
+            <label class="gestion-control formulario-respaldo-ancho">
+              <span>Observación del envío</span>
+              <textarea
+                id="observacionRespaldoTicket"
+                maxlength="1000"
+                placeholder="Accesorios incluidos o indicaciones para la entrega."></textarea>
+            </label>
+
+          </div>
+
+          <small
+            id="estadoModalRespaldoTicket"
+            class="ayuda-soporte">
+            Solo se muestran equipos disponibles.
+          </small>
+        </section>
+
+      </div>
+
+      <div class="modal-acciones">
+        <button
+          type="button"
+          class="btn-cancelar"
+          onclick="cerrarModalRespaldoTicket()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          id="btnConfirmarRespaldoTicket"
+          class="btn-guardar"
+          onclick="enviarRespaldoDesdeTicket()">
+          Confirmar envío
+        </button>
+      </div>
+
     </div>
   </div>
 
@@ -678,14 +904,35 @@
           </label>
 
           <label class="filtro-control">
-            <span>Prioridad</span>
+            <span>Antigüedad</span>
 
-            <select id="filtroPrioridad">
-              <option value="">Todas las prioridades</option>
+            <select id="filtroAntiguedad">
+              <option value="">Cualquier antigüedad</option>
               <option value="verde">Nuevo</option>
               <option value="amarillo">Seguimiento</option>
               <option value="naranja">Prioritario</option>
               <option value="rojo">Crítico</option>
+            </select>
+          </label>
+
+          <label class="filtro-control">
+            <span>Prioridad</span>
+
+            <select id="filtroPrioridad">
+              <option value="">Todas las prioridades</option>
+              <option value="Baja">Baja</option>
+              <option value="Media">Media</option>
+              <option value="Alta">Alta</option>
+              <option value="Urgente">Urgente</option>
+            </select>
+          </label>
+
+          <label class="filtro-control">
+            <span>Responsable</span>
+
+            <select id="filtroResponsable">
+              <option value="">Todos los técnicos</option>
+              <option value="sin-asignar">Sin asignar</option>
             </select>
           </label>
 
@@ -721,12 +968,11 @@
 
           <thead>
             <tr>
-              <th>ID</th>
+              <th>N.º</th>
               <th>Prioridad</th>
+              <th>Responsable</th>
               <th>Solicitante</th>
               <th>Dependencia</th>
-              <th>Asistencia en</th>
-              <th>Tipo de asistencia</th>
               <th>Estado</th>
             </tr>
           </thead>
@@ -747,6 +993,7 @@
     ====================================================== */
 
     let ticketsApi = [];
+    let tecnicosApi = [];
 
     function obtenerTickets() {
       return ticketsApi;
@@ -799,12 +1046,29 @@
           ticket.descripcion || "",
         estado:
           ticket.estado || "Pendiente",
+        prioridad:
+          ticket.prioridad || "Media",
         respuesta:
           ticket.respuesta_soporte || "",
+        soporteResponsableId:
+          ticket.soporte_responsable_id
+            ? Number(
+                ticket.soporte_responsable_id
+              )
+            : null,
         soporteResponsable:
           ticket.soporte_responsable || "",
         datosCreacionUsuario:
           datosAdicionales.datosCreacionUsuario || null,
+        tipoEquipoReportado:
+          datosAdicionales.tipoEquipoReportado ||
+          (
+            /\bcpu\b/i.test(
+              ticket.descripcion || ""
+            )
+              ? "CPU"
+              : ""
+          ),
         fecha:
           ticket.fecha_creacion
             ? new Date(
@@ -813,6 +1077,8 @@
             : "-",
         fechaISO:
           ticket.fecha_creacion || null,
+        fechaAsignacion:
+          ticket.fecha_asignacion || null,
         fechaRespuesta:
           ticket.fecha_respuesta || null,
         fechaConforme:
@@ -862,6 +1128,93 @@
         : [];
 
       return ticketsApi;
+    }
+
+    async function cargarTecnicosDesdeApi() {
+      const respuesta = await fetch(
+        "/api/usuarios",
+        {
+          credentials: "same-origin"
+        }
+      );
+
+      const datos =
+        await obtenerRespuestaJson(respuesta);
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos.error ||
+          "No fue posible consultar los técnicos."
+        );
+      }
+
+      tecnicosApi = Array.isArray(datos.usuarios)
+        ? datos.usuarios
+            .filter(usuario =>
+              usuario.estado === "ACTIVO" &&
+              [
+                "SOPORTE_IT",
+                "ADMINISTRADOR"
+              ].includes(usuario.rol)
+            )
+            .map(usuario => ({
+              id: Number(usuario.id),
+              nombre:
+                usuario.nombre_completo,
+              cedula: usuario.cedula,
+              rol: usuario.rol
+            }))
+        : [];
+
+      actualizarOpcionesTecnicos();
+    }
+
+    function actualizarOpcionesTecnicos() {
+      const gestion =
+        document.getElementById(
+          "gestionResponsable"
+        );
+
+      const filtro =
+        document.getElementById(
+          "filtroResponsable"
+        );
+
+      if (gestion) {
+        gestion.innerHTML = `
+          <option value="">Sin asignar</option>
+        `;
+      }
+
+      if (filtro) {
+        filtro.innerHTML = `
+          <option value="">Todos los técnicos</option>
+          <option value="sin-asignar">Sin asignar</option>
+        `;
+      }
+
+      tecnicosApi.forEach(tecnico => {
+        const etiqueta =
+          `${tecnico.nombre} (${tecnico.cedula})`;
+
+        if (gestion) {
+          const opcion =
+            document.createElement("option");
+
+          opcion.value = String(tecnico.id);
+          opcion.textContent = etiqueta;
+          gestion.appendChild(opcion);
+        }
+
+        if (filtro) {
+          const opcion =
+            document.createElement("option");
+
+          opcion.value = String(tecnico.id);
+          opcion.textContent = etiqueta;
+          filtro.appendChild(opcion);
+        }
+      });
     }
 
     function obtenerUsuariosSistema() {
@@ -1055,6 +1408,40 @@
         texto: "Nuevo",
         nivel: 1,
         dias
+      };
+    }
+
+    function obtenerPrioridadTicketInfo(ticket) {
+      const prioridad =
+        ticket.prioridad || "Media";
+
+      const configuracion = {
+        Baja: {
+          clase: "verde",
+          nivel: 1
+        },
+        Media: {
+          clase: "amarillo",
+          nivel: 2
+        },
+        Alta: {
+          clase: "naranja",
+          nivel: 3
+        },
+        Urgente: {
+          clase: "rojo",
+          nivel: 4
+        }
+      };
+
+      const informacion =
+        configuracion[prioridad] ||
+        configuracion.Media;
+
+      return {
+        prioridad,
+        clase: informacion.clase,
+        nivel: informacion.nivel
       };
     }
 
@@ -1256,13 +1643,27 @@
         )
         .sort((ticketA, ticketB) => {
           const prioridadA =
-            obtenerPrioridadInfo(ticketA).nivel;
+            obtenerPrioridadTicketInfo(
+              ticketA
+            ).nivel;
 
           const prioridadB =
-            obtenerPrioridadInfo(ticketB).nivel;
+            obtenerPrioridadTicketInfo(
+              ticketB
+            ).nivel;
 
           if (prioridadA !== prioridadB) {
             return prioridadB - prioridadA;
+          }
+
+          const antiguedadA =
+            obtenerPrioridadInfo(ticketA).nivel;
+
+          const antiguedadB =
+            obtenerPrioridadInfo(ticketB).nivel;
+
+          if (antiguedadA !== antiguedadB) {
+            return antiguedadB - antiguedadA;
           }
 
           const fechaA =
@@ -1285,12 +1686,25 @@
       const filtroEstado =
         document.getElementById("filtroEstado").value;
 
+      const filtroAntiguedad =
+        document.getElementById(
+          "filtroAntiguedad"
+        ).value;
+
       const filtroPrioridad =
         document.getElementById("filtroPrioridad").value;
 
+      const filtroResponsable =
+        document.getElementById(
+          "filtroResponsable"
+        ).value;
+
       return tickets.filter(ticket => {
-        const prioridad =
+        const antiguedad =
           obtenerPrioridadInfo(ticket);
+
+        const prioridad =
+          obtenerPrioridadTicketInfo(ticket);
 
         const solicitante =
           obtenerSolicitanteVisible(ticket);
@@ -1312,6 +1726,8 @@
             asistencia,
             tipoAsistencia,
             ticket.estado,
+            prioridad.prioridad,
+            ticket.soporteResponsable,
             ticket.descripcion
           ].join(" ")
         );
@@ -1324,14 +1740,34 @@
           !filtroEstado ||
           ticket.estado === filtroEstado;
 
+        const coincideAntiguedad =
+          !filtroAntiguedad ||
+          antiguedad.clase ===
+            filtroAntiguedad;
+
         const coincidePrioridad =
           !filtroPrioridad ||
-          prioridad.clase === filtroPrioridad;
+          prioridad.prioridad ===
+            filtroPrioridad;
+
+        const coincideResponsable =
+          !filtroResponsable ||
+          (
+            filtroResponsable ===
+              "sin-asignar"
+              ? !ticket.soporteResponsableId
+              : String(
+                  ticket.soporteResponsableId ||
+                  ""
+                ) === filtroResponsable
+          );
 
         return (
           coincideBusqueda &&
           coincideEstado &&
-          coincidePrioridad
+          coincideAntiguedad &&
+          coincidePrioridad &&
+          coincideResponsable
         );
       });
     }
@@ -1447,7 +1883,7 @@
         tabla.innerHTML = `
           <tr>
             <td
-              colspan="7"
+              colspan="6"
               class="sin-registros">
 
               <div class="sin-registros-contenido">
@@ -1467,20 +1903,17 @@
       ticketsFiltrados.forEach(ticket => {
         const fila = tabla.insertRow();
 
-        const prioridad =
+        const antiguedad =
           obtenerPrioridadInfo(ticket);
+
+        const prioridad =
+          obtenerPrioridadTicketInfo(ticket);
 
         const solicitante =
           obtenerSolicitanteVisible(ticket);
 
         const dependenciaVisible =
           obtenerDependenciaVisibleTicket(ticket);
-
-        const asistenciaEn =
-          obtenerAsistenciaEn(ticket);
-
-        const tipoAsistencia =
-          obtenerTipoAsistencia(ticket);
 
         fila.classList.add("fila-ticket");
         fila.tabIndex = 0;
@@ -1504,7 +1937,11 @@
 
         celdaId.innerHTML = `
           <span class="ticket-id">
-            #${escaparHTML(ticket.id || "-")}
+            ${escaparHTML(
+              ticket.numeroTicket ||
+              ticket.id ||
+              "-"
+            )}
           </span>
         `;
 
@@ -1515,19 +1952,33 @@
         celdaPrioridad.innerHTML = `
           <span class="prioridad-chip ${prioridad.clase}">
             <span class="indicador-ticket ${prioridad.clase}"></span>
-            ${escaparHTML(prioridad.texto)}
+            ${escaparHTML(prioridad.prioridad)}
           </span>
 
           <small class="dias-ticket">
-            ${prioridad.dias} ${
-              prioridad.dias === 1
+            ${antiguedad.texto} ·
+            ${antiguedad.dias} ${
+              antiguedad.dias === 1
                 ? "día"
                 : "días"
             }
           </small>
         `;
 
-        const celdaSolicitante = fila.insertCell(2);
+        const celdaResponsable = fila.insertCell(2);
+
+        celdaResponsable.innerHTML = `
+          <div class="celda-principal">
+            <strong>
+              ${escaparHTML(
+                ticket.soporteResponsable ||
+                "Sin asignar"
+              )}
+            </strong>
+          </div>
+        `;
+
+        const celdaSolicitante = fila.insertCell(3);
 
         celdaSolicitante.innerHTML = `
           <div class="celda-principal">
@@ -1537,7 +1988,7 @@
           </div>
         `;
 
-        const celdaDependencia = fila.insertCell(3);
+        const celdaDependencia = fila.insertCell(4);
 
         celdaDependencia.innerHTML = `
           <div class="celda-principal">
@@ -1547,26 +1998,7 @@
           </div>
         `;
 
-        const celdaAsistencia = fila.insertCell(4);
-
-        celdaAsistencia.innerHTML = `
-          <div class="celda-principal">
-            <strong>
-              ${escaparHTML(asistenciaEn)}
-            </strong>
-          </div>
-        `;
-
-        const celdaTipoAsistencia =
-          fila.insertCell(5);
-
-        celdaTipoAsistencia.innerHTML = `
-          <span class="texto-secundario-tabla">
-            ${escaparHTML(tipoAsistencia)}
-          </span>
-        `;
-
-        const celdaEstado = fila.insertCell(6);
+        const celdaEstado = fila.insertCell(5);
 
         celdaEstado.className = "col-estado";
 
@@ -1578,6 +2010,338 @@
     /* =====================================================
        MODAL
     ====================================================== */
+
+    function obtenerTicketSeleccionado() {
+      return obtenerTickets().find(
+        ticket =>
+          Number(ticket.id) ===
+          Number(ticketSeleccionado)
+      ) || null;
+    }
+
+    function esTicketCompatibleConRespaldo(ticket) {
+      return Boolean(
+        ticket &&
+        ticket.estado !== "Finalizado" &&
+        ticket.asistenciaEn ===
+          "Reparación de equipo informático" &&
+        ticket.tipoAsistencia ===
+          "Equipo bien de uso" &&
+        [
+          "CPU",
+          "Notebook",
+          "Monitor",
+          "Impresora"
+        ].includes(ticket.tipoEquipoReportado)
+      );
+    }
+
+    function configurarBloqueRespaldo(ticket) {
+      const bloque =
+        document.getElementById(
+          "bloqueRespaldoTicket"
+        );
+
+      if (!bloque) {
+        return;
+      }
+
+      const compatible =
+        esTicketCompatibleConRespaldo(ticket);
+
+      bloque.style.display =
+        compatible ? "block" : "none";
+
+      if (!compatible) {
+        return;
+      }
+
+      document.getElementById(
+        "detalleTipoEquipoReportado"
+      ).textContent =
+        `${ticket.tipoEquipoReportado} · Bien de uso ${ticket.codigoReferencia || "-"}`;
+
+      document.getElementById(
+        "detalleRespaldoDestino"
+      ).textContent =
+        `Destino: ${ticket.dependenciaVisible || ticket.dependencia || "-"}`;
+
+      document.getElementById(
+        "estadoRespaldoTicket"
+      ).textContent =
+        "El envío quedará registrado en el ticket y en el historial del equipo.";
+    }
+
+    async function abrirModalRespaldoTicket() {
+      const ticket =
+        obtenerTicketSeleccionado();
+
+      if (!esTicketCompatibleConRespaldo(ticket)) {
+        alert(
+          "Este ticket no admite el envío directo de un equipo de respaldo."
+        );
+        return;
+      }
+
+      const modal =
+        document.getElementById(
+          "modalRespaldoTicket"
+        );
+
+      const selector =
+        document.getElementById(
+          "equipoRespaldoTicket"
+        );
+
+      const boton =
+        document.getElementById(
+          "btnConfirmarRespaldoTicket"
+        );
+
+      document.getElementById(
+        "resumenModalRespaldoTicket"
+      ).textContent =
+        `${ticket.tipoEquipoReportado} afectada · Bien de uso ${ticket.codigoReferencia || "-"}`;
+
+      document.getElementById(
+        "destinoRespaldoTicket"
+      ).value =
+        ticket.dependenciaVisible ||
+        ticket.dependencia ||
+        "";
+
+      document.getElementById(
+        "numeroRespaldoTicket"
+      ).value =
+        ticket.numeroTicket ||
+        `#${ticket.id}`;
+
+      document.getElementById(
+        "recibidoPorRespaldoTicket"
+      ).value = "";
+
+      document.getElementById(
+        "observacionRespaldoTicket"
+      ).value = "";
+
+      selector.innerHTML = `
+        <option value="">
+          Cargando equipos disponibles...
+        </option>
+      `;
+
+      selector.disabled = true;
+      boton.disabled = true;
+
+      document.getElementById(
+        "estadoModalRespaldoTicket"
+      ).textContent =
+        "Consultando el inventario de equipos backup...";
+
+      modal.classList.add("activo");
+
+      try {
+        const respuesta = await fetch(
+          "/api/equipos-respaldo",
+          {
+            credentials: "same-origin",
+            headers: {
+              "Accept": "application/json"
+            }
+          }
+        );
+
+        const datos =
+          await obtenerRespuestaJson(
+            respuesta
+          );
+
+        if (
+          respuesta.status === 401 ||
+          respuesta.status === 403
+        ) {
+          window.location.href =
+            "login_admin.html";
+          return;
+        }
+
+        if (!respuesta.ok) {
+          throw new Error(
+            datos.error ||
+            "No fue posible consultar el inventario."
+          );
+        }
+
+        const disponibles =
+          Array.isArray(datos.equipos)
+            ? datos.equipos.filter(
+                equipo =>
+                  equipo.estado ===
+                    "Disponible"
+              )
+            : [];
+
+        if (disponibles.length === 0) {
+          selector.innerHTML = `
+            <option value="">
+              No hay equipos disponibles
+            </option>
+          `;
+
+          document.getElementById(
+            "estadoModalRespaldoTicket"
+          ).textContent =
+            "No hay equipos backup disponibles. Registre uno en Equipos backup.";
+
+          return;
+        }
+
+        selector.innerHTML = `
+          <option value="">
+            Seleccionar equipo
+          </option>
+        `;
+
+        disponibles.forEach(equipo => {
+          const opcion =
+            document.createElement("option");
+
+          opcion.value = String(equipo.id);
+          opcion.textContent =
+            `${equipo.codigoBienUso} · ` +
+            `${equipo.tipoEquipo} · ` +
+            `${equipo.marcaEquipo} ${equipo.modeloEquipo}`;
+
+          selector.appendChild(opcion);
+        });
+
+        selector.disabled = false;
+        boton.disabled = false;
+
+        document.getElementById(
+          "estadoModalRespaldoTicket"
+        ).textContent =
+          `${disponibles.length} equipo${disponibles.length === 1 ? "" : "s"} disponible${disponibles.length === 1 ? "" : "s"} en el inventario.`;
+      } catch (error) {
+        console.error(
+          "Error al cargar equipos backup:",
+          error
+        );
+
+        selector.innerHTML = `
+          <option value="">
+            No fue posible cargar el inventario
+          </option>
+        `;
+
+        document.getElementById(
+          "estadoModalRespaldoTicket"
+        ).textContent =
+          error.message;
+      }
+    }
+
+    function cerrarModalRespaldoTicket() {
+      document.getElementById(
+        "modalRespaldoTicket"
+      )?.classList.remove("activo");
+    }
+
+    async function enviarRespaldoDesdeTicket() {
+      const ticket =
+        obtenerTicketSeleccionado();
+
+      const equipoId =
+        document.getElementById(
+          "equipoRespaldoTicket"
+        ).value;
+
+      const recibidoPor =
+        document.getElementById(
+          "recibidoPorRespaldoTicket"
+        ).value.trim();
+
+      const observacion =
+        document.getElementById(
+          "observacionRespaldoTicket"
+        ).value.trim();
+
+      if (!ticket || !equipoId || !recibidoPor) {
+        alert(
+          "Seleccione el equipo e indique quién lo recibirá."
+        );
+        return;
+      }
+
+      const boton =
+        document.getElementById(
+          "btnConfirmarRespaldoTicket"
+        );
+
+      try {
+        boton.disabled = true;
+        boton.textContent = "Enviando...";
+
+        const respuesta = await fetch(
+          `/api/equipos-respaldo/${equipoId}/enviar-ticket`,
+          {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              "Content-Type":
+                "application/json"
+            },
+            body: JSON.stringify({
+              ticketId: ticket.id,
+              recibidoPor,
+              observacion
+            })
+          }
+        );
+
+        const datos =
+          await obtenerRespuestaJson(
+            respuesta
+          );
+
+        if (
+          respuesta.status === 401 ||
+          respuesta.status === 403
+        ) {
+          window.location.href =
+            "login_admin.html";
+          return;
+        }
+
+        if (!respuesta.ok) {
+          throw new Error(
+            datos.error ||
+            "No fue posible enviar el equipo."
+          );
+        }
+
+        const ticketId = ticket.id;
+
+        cerrarModalRespaldoTicket();
+        await cargarTickets();
+        await abrirModal(ticketId);
+
+        alert(
+          datos.mensaje ||
+          "Equipo de respaldo enviado correctamente."
+        );
+      } catch (error) {
+        console.error(
+          "Error al enviar respaldo:",
+          error
+        );
+
+        alert(error.message);
+      } finally {
+        boton.disabled = false;
+        boton.textContent = "Confirmar envío";
+      }
+    }
 
     async function abrirModal(id) {
       ticketSeleccionado = id;
@@ -1617,7 +2381,10 @@
 
       document.getElementById(
         "detalleId"
-      ).textContent = ticket.id || "-";
+      ).textContent =
+        ticket.numeroTicket ||
+        ticket.id ||
+        "-";
 
       document.getElementById(
         "detalleUsuario"
@@ -1650,6 +2417,24 @@
       );
 
       document.getElementById(
+        "gestionPrioridad"
+      ).value =
+        ticket.prioridad || "Media";
+
+      document.getElementById(
+        "gestionResponsable"
+      ).value = ticket.soporteResponsableId
+        ? String(ticket.soporteResponsableId)
+        : "";
+
+      document.getElementById(
+        "estadoGestionTicket"
+      ).textContent =
+        ticket.soporteResponsable
+          ? `Responsable actual: ${ticket.soporteResponsable}`
+          : "El ticket todavía no tiene técnico asignado.";
+
+      document.getElementById(
         "detalleDescripcion"
       ).textContent = ticket.descripcion || "-";
 
@@ -1675,11 +2460,15 @@
         detalleCodigoContenedor.style.display = "none";
       }
 
+      configurarBloqueRespaldo(ticket);
+
       cargarDatosCreacionUsuario(ticket);
 
       document.getElementById(
         "solucion"
       ).value = "";
+
+      actualizarEstadoSolucion();
 
       document.getElementById(
         "modal"
@@ -1829,8 +2618,10 @@
             ? datosHistorial.historial
                 .filter(
                   item =>
-                    item.accion ===
-                    "RESPUESTA_SOPORTE"
+                    [
+                      "RESPUESTA_SOPORTE",
+                      "EQUIPO_RESPALDO_ENVIADO"
+                    ].includes(item.accion)
                 )
                 .map(item => ({
                   id:
@@ -1838,7 +2629,7 @@
                   origen:
                     "SOPORTE",
                   tipo:
-                    "RESPUESTA_SOPORTE",
+                    item.accion,
                   usuario:
                     item.usuario ||
                     "Soporte IT",
@@ -1941,6 +2732,10 @@
             mensaje.tipo ===
             "NO_CONFORMIDAD";
 
+          const esEnvioRespaldo =
+            mensaje.tipo ===
+            "EQUIPO_RESPALDO_ENVIADO";
+
           const bloque =
             document.createElement(
               "article"
@@ -1974,6 +2769,9 @@
           if (esNoConformidad) {
             autor.textContent =
               `Usuario · ${mensaje.usuario} · No conforme`;
+          } else if (esEnvioRespaldo) {
+            autor.textContent =
+              `Soporte · ${mensaje.usuario} · Respaldo enviado`;
           } else if (esSoporte) {
             autor.textContent =
               `Soporte · ${mensaje.usuario}`;
@@ -2026,6 +2824,8 @@
     }
 
     function cerrarModal() {
+      cerrarModalRespaldoTicket();
+
       const modal =
         document.getElementById("modal");
 
@@ -2085,6 +2885,10 @@
         "bloqueDetalleCreacionUsuarioSoporte"
       ).style.display = "none";
 
+      document.getElementById(
+        "bloqueRespaldoTicket"
+      ).style.display = "none";
+
       const listaConversacion =
         document.getElementById(
           "listaConversacionSoporte"
@@ -2101,11 +2905,178 @@
       ).value = "";
 
       ticketSeleccionado = null;
+      actualizarEstadoSolucion();
+    }
+
+    async function guardarGestionTicket() {
+      if (!ticketSeleccionado) {
+        alert("No hay un ticket seleccionado.");
+        return;
+      }
+
+      const prioridad =
+        document.getElementById(
+          "gestionPrioridad"
+        ).value;
+
+      const responsableValor =
+        document.getElementById(
+          "gestionResponsable"
+        ).value;
+
+      const boton =
+        document.getElementById(
+          "btnGuardarGestion"
+        );
+
+      const estado =
+        document.getElementById(
+          "estadoGestionTicket"
+        );
+
+      try {
+        boton.disabled = true;
+        boton.textContent = "Guardando...";
+        estado.textContent =
+          "Actualizando gestión...";
+
+        const respuesta = await fetch(
+          `/api/tickets/${ticketSeleccionado}/gestion`,
+          {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: {
+              "Content-Type":
+                "application/json"
+            },
+            body: JSON.stringify({
+              prioridad,
+              soporteResponsableId:
+                responsableValor
+                  ? Number(
+                      responsableValor
+                    )
+                  : null
+            })
+          }
+        );
+
+        const datos =
+          await obtenerRespuestaJson(
+            respuesta
+          );
+
+        if (
+          respuesta.status === 401 ||
+          respuesta.status === 403
+        ) {
+          window.location.href =
+            "login_admin.html";
+          return;
+        }
+
+        if (!respuesta.ok) {
+          throw new Error(
+            datos.error ||
+            "No fue posible actualizar la gestión."
+          );
+        }
+
+        await cargarTickets();
+
+        const ticketActualizado =
+          obtenerTickets().find(
+            ticket =>
+              Number(ticket.id) ===
+              Number(ticketSeleccionado)
+          );
+
+        estado.textContent =
+          ticketActualizado
+            ?.soporteResponsable
+            ? `Responsable actual: ${ticketActualizado.soporteResponsable}`
+            : "El ticket quedó sin técnico asignado.";
+      } catch (error) {
+        console.error(
+          "Error al guardar la gestión:",
+          error
+        );
+
+        estado.textContent =
+          error.message;
+        alert(error.message);
+      } finally {
+        boton.disabled = false;
+        boton.textContent =
+          "Guardar gestión";
+      }
     }
 
     /* =====================================================
        GUARDAR RESPUESTA
     ====================================================== */
+
+    function actualizarEstadoSolucion() {
+      const campo =
+        document.getElementById("solucion");
+
+      const boton =
+        document.getElementById(
+          "btnGuardarSolucion"
+        );
+
+      const contador =
+        document.getElementById(
+          "contadorSolucion"
+        );
+
+      const estado =
+        document.getElementById(
+          "estadoEnvioSolucion"
+        );
+
+      const longitud =
+        campo.value.trim().length;
+
+      contador.textContent =
+        `${campo.value.length}/2000`;
+
+      boton.disabled =
+        !ticketSeleccionado ||
+        longitud < 10;
+
+      estado.textContent =
+        longitud > 0 && longitud < 10
+          ? "Escriba al menos 10 caracteres para enviar la solución."
+          : "Al enviar, el ticket pasará a Pendiente de conformidad.";
+    }
+
+    function configurarEnvioSolucion() {
+      const campo =
+        document.getElementById("solucion");
+
+      campo.addEventListener(
+        "input",
+        actualizarEstadoSolucion
+      );
+
+      document.querySelectorAll(
+        ".respuestas-rapidas-lista [data-respuesta]"
+      ).forEach(boton => {
+        boton.addEventListener(
+          "click",
+          () => {
+            campo.value =
+              boton.dataset.respuesta || "";
+
+            actualizarEstadoSolucion();
+            campo.focus();
+          }
+        );
+      });
+
+      actualizarEstadoSolucion();
+    }
 
     async function guardarSolucion() {
       const campoSolucion =
@@ -2128,9 +3099,9 @@
         return;
       }
 
-      if (!solucion) {
+      if (solucion.length < 10) {
         alert(
-          "Debe escribir una observación o respuesta."
+          "La solución debe tener al menos 10 caracteres."
         );
 
         campoSolucion.focus();
@@ -2190,9 +3161,10 @@
         alert(error.message);
       } finally {
         if (boton) {
-          boton.disabled = false;
           boton.textContent =
-            "Guardar observación";
+            "Enviar para conformidad";
+
+          actualizarEstadoSolucion();
         }
       }
     }
@@ -2211,7 +3183,15 @@
       ).value = "";
 
       document.getElementById(
+        "filtroAntiguedad"
+      ).value = "";
+
+      document.getElementById(
         "filtroPrioridad"
+      ).value = "";
+
+      document.getElementById(
+        "filtroResponsable"
       ).value = "";
 
       document.querySelectorAll(
@@ -2234,9 +3214,19 @@
           "filtroEstado"
         );
 
+      const filtroAntiguedad =
+        document.getElementById(
+          "filtroAntiguedad"
+        );
+
       const filtroPrioridad =
         document.getElementById(
           "filtroPrioridad"
+        );
+
+      const filtroResponsable =
+        document.getElementById(
+          "filtroResponsable"
         );
 
       const btnLimpiar =
@@ -2254,7 +3244,7 @@
         cargarTickets
       );
 
-      filtroPrioridad.addEventListener(
+      filtroAntiguedad.addEventListener(
         "change",
         () => {
           document.querySelectorAll(
@@ -2263,12 +3253,22 @@
             card.classList.toggle(
               "seleccionada",
               card.dataset.prioridad ===
-              filtroPrioridad.value
+              filtroAntiguedad.value
             );
           });
 
           cargarTickets();
         }
+      );
+
+      filtroPrioridad.addEventListener(
+        "change",
+        cargarTickets
+      );
+
+      filtroResponsable.addEventListener(
+        "change",
+        cargarTickets
       );
 
       btnLimpiar.addEventListener(
@@ -2286,7 +3286,7 @@
               card.dataset.prioridad;
 
             const yaSeleccionada =
-              filtroPrioridad.value === prioridad;
+              filtroAntiguedad.value === prioridad;
 
             document.querySelectorAll(
               ".card-prioridad"
@@ -2295,9 +3295,9 @@
             });
 
             if (yaSeleccionada) {
-              filtroPrioridad.value = "";
+              filtroAntiguedad.value = "";
             } else {
-              filtroPrioridad.value = prioridad;
+              filtroAntiguedad.value = prioridad;
               card.classList.add("seleccionada");
             }
 
@@ -2369,6 +3369,18 @@
         if (
           evento.key === "Escape" &&
           document
+            .getElementById(
+              "modalRespaldoTicket"
+            )
+            .classList.contains("activo")
+        ) {
+          cerrarModalRespaldoTicket();
+          return;
+        }
+
+        if (
+          evento.key === "Escape" &&
+          document
             .getElementById("modal")
             .classList.contains("activo")
         ) {
@@ -2388,6 +3400,20 @@
       }
     );
 
+    document.getElementById(
+      "modalRespaldoTicket"
+    ).addEventListener(
+      "click",
+      evento => {
+        if (
+          evento.target.id ===
+          "modalRespaldoTicket"
+        ) {
+          cerrarModalRespaldoTicket();
+        }
+      }
+    );
+
     window.addEventListener(
       "storage",
       evento => {
@@ -2402,11 +3428,22 @@
 
     window.addEventListener(
       "load",
-      () => {
+      async () => {
         mostrarDatosSoporte();
         configurarSidebar();
         configurarFiltros();
-        cargarTickets();
+        configurarEnvioSolucion();
+
+        try {
+          await cargarTecnicosDesdeApi();
+        } catch (error) {
+          console.error(
+            "Error al cargar técnicos:",
+            error
+          );
+        }
+
+        await cargarTickets();
       }
     );
   </script>

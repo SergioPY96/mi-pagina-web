@@ -30,7 +30,9 @@ function normalizarTicketApi(ticket) {
     numeroTicket: ticket.numero_ticket,
 
     usuarioCreador:
-      localStorage.getItem("usuarioActivo") || "",
+      ticket.usuario_creador_cedula ||
+      localStorage.getItem("usuarioActivo") ||
+      "",
 
     usuarioCreadorNombre:
       ticket.usuario_creador ||
@@ -245,6 +247,113 @@ async function cerrarSesion() {
     localStorage.removeItem("dependenciaActivo");
 
     window.location.href = "login.html";
+  }
+}
+
+function sincronizarSesionUsuario(usuario) {
+  const tipoDependencia =
+    usuario.tipoDependencia || "";
+
+  const dependencia =
+    usuario.dependencia || "";
+
+  localStorage.setItem(
+    "usuarioActivo",
+    usuario.cedula || ""
+  );
+
+  localStorage.setItem(
+    "usuarioIdActivo",
+    String(usuario.id || "")
+  );
+
+  localStorage.setItem(
+    "nombreActivo",
+    usuario.nombreCompleto || ""
+  );
+
+  localStorage.setItem(
+    "tipoUsuarioActivo",
+    "Usuario"
+  );
+
+  localStorage.setItem(
+    "rolActivo",
+    usuario.rol || ""
+  );
+
+  localStorage.setItem(
+    "tipoDependenciaActivo",
+    tipoDependencia
+  );
+
+  localStorage.setItem(
+    "dependenciaActivo",
+    dependencia
+  );
+
+  localStorage.setItem(
+    "dependenciaIdActivo",
+    String(usuario.dependenciaId || "")
+  );
+
+  localStorage.setItem(
+    "sucursalActivo",
+    tipoDependencia === "Oficina Central"
+      ? `Oficina Central - ${dependencia}`
+      : dependencia
+  );
+}
+
+async function validarSesionUsuarioBackend() {
+  try {
+    const respuesta = await fetch(
+      "/api/auth/me",
+      {
+        method: "GET",
+        credentials: "same-origin"
+      }
+    );
+
+    const datos =
+      await obtenerRespuestaJson(respuesta);
+
+    if (
+      !respuesta.ok ||
+      !datos.autenticado ||
+      !datos.usuario
+    ) {
+      window.location.replace("login.html");
+      return false;
+    }
+
+    if (datos.usuario.rol !== "USUARIO") {
+      alert(
+        "La sesión activa corresponde a Soporte IT. " +
+        "Abra el portal de usuario en otro navegador " +
+        "o en una ventana de incógnito."
+      );
+
+      window.location.replace(
+        "login_admin.html"
+      );
+
+      return false;
+    }
+
+    sincronizarSesionUsuario(
+      datos.usuario
+    );
+
+    return true;
+  } catch (error) {
+    console.error(
+      "No fue posible validar la sesión:",
+      error
+    );
+
+    window.location.replace("login.html");
+    return false;
   }
 }
 
@@ -751,6 +860,39 @@ function controlarBienUso() {
       "labelCodigoReferencia"
     );
 
+  const bloqueTipoEquipo =
+    document.getElementById(
+      "bloqueTipoEquipoReportado"
+    );
+
+  const tipoEquipoReportado =
+    document.getElementById(
+      "tipoEquipoReportado"
+    );
+
+  const solicitaEquipoBienUso =
+    asistenciaEn ===
+      "Reparación de equipo informático" &&
+    tipoAsistencia ===
+      "Equipo bien de uso";
+
+  if (
+    bloqueTipoEquipo &&
+    tipoEquipoReportado
+  ) {
+    bloqueTipoEquipo.style.display =
+      solicitaEquipoBienUso
+        ? "flex"
+        : "none";
+
+    tipoEquipoReportado.disabled =
+      !solicitaEquipoBienUso;
+
+    if (!solicitaEquipoBienUso) {
+      tipoEquipoReportado.value = "";
+    }
+  }
+
   if (!bloque || !input || !label) {
     return;
   }
@@ -955,6 +1097,11 @@ async function crearTicket() {
       "bienUso"
     ).value.trim();
 
+  const tipoEquipoReportado =
+    document.getElementById(
+      "tipoEquipoReportado"
+    )?.value || "";
+
   const descripcion =
     document.getElementById(
       "descripcion"
@@ -990,6 +1137,20 @@ async function crearTicket() {
 
     alert(
       `Debe ingresar el ${textoCodigo.label.toLowerCase()}.`
+    );
+
+    return;
+  }
+
+  if (
+    asistenciaEn ===
+      "Reparación de equipo informático" &&
+    tipoAsistencia ===
+      "Equipo bien de uso" &&
+    !tipoEquipoReportado
+  ) {
+    alert(
+      "Debe seleccionar el equipo afectado."
     );
 
     return;
@@ -1052,7 +1213,9 @@ async function crearTicket() {
           descripcion,
 
           datosAdicionales: {
-            datosCreacionUsuario
+            datosCreacionUsuario,
+            tipoEquipoReportado:
+              tipoEquipoReportado || null
           }
         })
       }
@@ -1096,7 +1259,7 @@ async function crearTicket() {
     await cargarTickets();
 
     alert(
-      `Ticket ${datos.ticket.numero_ticket} creado correctamente.`
+      `N.º de ticket: ${datos.ticket.numero_ticket}`
     );
   } catch (error) {
     console.error(
@@ -1144,6 +1307,25 @@ function limpiarFormularioTicket() {
   if (bloqueCodigoReferencia) {
     bloqueCodigoReferencia.style.display =
       "none";
+  }
+
+  const bloqueTipoEquipo =
+    document.getElementById(
+      "bloqueTipoEquipoReportado"
+    );
+
+  const tipoEquipoReportado =
+    document.getElementById(
+      "tipoEquipoReportado"
+    );
+
+  if (bloqueTipoEquipo) {
+    bloqueTipoEquipo.style.display = "none";
+  }
+
+  if (tipoEquipoReportado) {
+    tipoEquipoReportado.value = "";
+    tipoEquipoReportado.disabled = true;
   }
 
   const labelCodigo =
@@ -1539,7 +1721,11 @@ async function cargarTickets() {
 
         <div class="ticket-card-header">
           <span class="ticket-id">
-            Ticket #${escaparHTML(ticket.id || "-")}
+            N.º de ticket: ${escaparHTML(
+              ticket.numeroTicket ||
+              ticket.id ||
+              "-"
+            )}
           </span>
         </div>
 
@@ -1682,7 +1868,7 @@ async function abrirDetalleTicket(id) {
   document.getElementById(
     "detalleTicketId"
   ).textContent =
-    `#${ticket.id}`;
+    `N.º ${ticket.numeroTicket || ticket.id}`;
 
   document.getElementById(
     "detalleTicketCreador"
@@ -2019,8 +2205,10 @@ async function cargarConversacionTicket(
         ? datosHistorial.historial
             .filter(
               item =>
-                item.accion ===
-                "RESPUESTA_SOPORTE"
+                [
+                  "RESPUESTA_SOPORTE",
+                  "EQUIPO_RESPALDO_ENVIADO"
+                ].includes(item.accion)
             )
             .map(item => ({
               id:
@@ -2030,7 +2218,7 @@ async function cargarConversacionTicket(
                 "SOPORTE",
 
               tipo:
-                "RESPUESTA_SOPORTE",
+                item.accion,
 
               usuario:
                 item.usuario ||
@@ -2155,6 +2343,10 @@ async function cargarConversacionTicket(
           mensaje.tipo ===
           "NO_CONFORMIDAD";
 
+        const esEnvioRespaldo =
+          mensaje.tipo ===
+          "EQUIPO_RESPALDO_ENVIADO";
+
         const bloque =
           document.createElement(
             "article"
@@ -2190,6 +2382,9 @@ async function cargarConversacionTicket(
         if (esNoConformidad) {
           autor.textContent =
             `Usuario · ${mensaje.usuario} · No conforme`;
+        } else if (esEnvioRespaldo) {
+          autor.textContent =
+            `Soporte · ${mensaje.usuario} · Equipo de respaldo enviado`;
         } else if (esSoporte) {
           autor.textContent =
             `Soporte · ${mensaje.usuario}`;
@@ -2704,9 +2899,16 @@ async function marcarNoConformeDetalle() {
 
 window.addEventListener(
   "load",
-  () => {
+  async () => {
+    const sesionValida =
+      await validarSesionUsuarioBackend();
+
+    if (!sesionValida) {
+      return;
+    }
+
     mostrarUsuario();
     mostrarDependenciaUsuario();
-    cargarTickets();
+    await cargarTickets();
   }
 );

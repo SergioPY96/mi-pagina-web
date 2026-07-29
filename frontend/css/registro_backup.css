@@ -757,7 +757,7 @@
 .table-wrapper.tabla-backup {
   width: 100%;
 
-  overflow-x: auto;
+  overflow-x: hidden;
 
   border:
     1px solid #e2e8f0;
@@ -769,7 +769,7 @@
 
 .tabla-backup table {
   width: 100%;
-  min-width: 1080px;
+  min-width: 0;
 
   border-collapse: separate;
   border-spacing: 0;
@@ -828,47 +828,59 @@
 
 .tabla-backup th:nth-child(1),
 .tabla-backup td:nth-child(1) {
-  width: 7%;
-  text-align: center;
+  width: 34%;
 }
 
 .tabla-backup th:nth-child(2),
 .tabla-backup td:nth-child(2) {
-  width: 12%;
+  width: 23%;
 }
 
 .tabla-backup th:nth-child(3),
 .tabla-backup td:nth-child(3) {
-  width: 14%;
+  width: 12%;
+  text-align: center;
 }
 
 .tabla-backup th:nth-child(4),
 .tabla-backup td:nth-child(4) {
-  width: 18%;
+  width: 17%;
+  text-align: center;
 }
 
 .tabla-backup th:nth-child(5),
 .tabla-backup td:nth-child(5) {
-  width: 9%;
+  width: 14%;
   text-align: center;
 }
 
-.tabla-backup th:nth-child(6),
-.tabla-backup td:nth-child(6) {
-  width: 13%;
-  text-align: center;
+.equipo-resumen-tabla {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.tabla-backup th:nth-child(7),
-.tabla-backup td:nth-child(7) {
-  width: 11%;
-  text-align: center;
+.equipo-resumen-tabla strong {
+  color: #0f172a;
+
+  font-size: 12px;
+  font-weight: 950;
 }
 
-.tabla-backup th:nth-child(8),
-.tabla-backup td:nth-child(8) {
-  width: 16%;
-  text-align: center;
+.equipo-resumen-tabla span {
+  color: #475569;
+
+  font-size: 10.8px;
+  font-weight: 800;
+}
+
+.equipo-resumen-tabla small {
+  color: #94a3b8;
+
+  font-size: 9.2px;
+  line-height: 1.35;
 }
 
 .sin-registros {
@@ -988,6 +1000,57 @@
 
 .btn-estado-backup:hover {
   background: #ffedd5;
+}
+
+.acciones-menu-backup {
+  width: 100%;
+}
+
+.acciones-menu-backup summary {
+  min-height: 34px;
+  padding: 0 11px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+
+  background: #eff6ff;
+  color: #1d4ed8;
+
+  font-size: 10px;
+  font-weight: 900;
+  list-style: none;
+  cursor: pointer;
+}
+
+.acciones-menu-backup summary::-webkit-details-marker {
+  display: none;
+}
+
+.acciones-menu-backup summary::after {
+  content: "▾";
+  margin-left: 7px;
+}
+
+.acciones-menu-backup[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.acciones-menu-lista {
+  margin-top: 7px;
+
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+
+.acciones-menu-lista .btn-detalle-backup,
+.acciones-menu-lista .btn-estado-backup {
+  width: 100%;
+  margin: 0;
 }
 
 /* =========================================================
@@ -1444,7 +1507,89 @@
   }
 
   .tabla-backup table {
-    min-width: 1080px;
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .tabla-backup thead {
+    display: none;
+  }
+
+  .tabla-backup tbody,
+  .tabla-backup tr,
+  .tabla-backup td {
+    display: block;
+    width: 100% !important;
+  }
+
+  .tabla-backup tbody {
+    padding: 10px;
+  }
+
+  .tabla-backup tbody tr {
+    margin-bottom: 10px;
+    overflow: hidden;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 13px;
+
+    background: #ffffff;
+  }
+
+  .tabla-backup tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .tabla-backup td {
+    padding: 10px 12px;
+
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+
+    text-align: left !important;
+  }
+
+  .tabla-backup td::before {
+    color: #64748b;
+
+    font-size: 9px;
+    font-weight: 950;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+  }
+
+  .tabla-backup td:nth-child(1)::before {
+    content: "Equipo";
+  }
+
+  .tabla-backup td:nth-child(2)::before {
+    content: "Ubicación";
+  }
+
+  .tabla-backup td:nth-child(3)::before {
+    content: "Estado";
+  }
+
+  .tabla-backup td:nth-child(4)::before {
+    content: "Último movimiento";
+  }
+
+  .tabla-backup td:nth-child(5)::before {
+    content: "Acciones";
+  }
+
+  .tabla-backup .sin-registros {
+    display: block;
+  }
+
+  .tabla-backup .sin-registros::before {
+    display: none;
+  }
+
+  .acciones-menu-backup summary {
+    width: 100%;
   }
 
   .modal-backup {

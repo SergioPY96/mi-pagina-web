@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import pool from "./config/database.js";
 import dependenciasRoutes from "./routes/dependencias.routes.js";
 import usuariosRoutes from "./routes/usuarios.routes.js";
@@ -10,9 +12,23 @@ import ticketsRoutes from "./routes/tickets.routes.js";
 import equiposRespaldoRoutes from "./routes/equipos-respaldo.routes.js";
 const PostgreSQLStore = connectPgSimple(session);
 const app = express();
+const directorioActual = path.dirname(
+  fileURLToPath(import.meta.url)
+);
+const directorioFrontend = path.resolve(
+  directorioActual,
+  "../../frontend"
+);
+const host = process.env.HOST || "127.0.0.1";
+const port = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
 app.set("trust proxy", 1);
+app.use(express.static(directorioFrontend));
+
+app.get("/", (req, res) => {
+  res.redirect("/login.html");
+});
 
 app.use(
   session({
@@ -62,8 +78,8 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-app.listen(3000, "127.0.0.1", () => {
+app.listen(port, host, () => {
   console.log(
-    "Backend escuchando en http://127.0.0.1:3000"
+    `Aplicación disponible en http://${host}:${port}`
   );
 });

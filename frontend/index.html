@@ -1268,7 +1268,11 @@
                   </span>
 
                   <strong>
-                    #${escaparHTML(ticket.id || "-")}
+                    N.º ${escaparHTML(
+                      ticket.numeroTicket ||
+                      ticket.id ||
+                      "-"
+                    )}
                   </strong>
                 </div>
 

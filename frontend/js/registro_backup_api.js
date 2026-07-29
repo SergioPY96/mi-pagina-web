@@ -456,7 +456,7 @@ function renderizarInventarioBackup() {
     cuerpoTabla.innerHTML = `
       <tr>
         <td
-          colspan="8"
+          colspan="5"
           class="sin-registros">
           No hay equipos de respaldo registrados.
         </td>
@@ -469,31 +469,46 @@ function renderizarInventarioBackup() {
   equipos.forEach(equipo => {
     const fila = cuerpoTabla.insertRow();
 
-    fila.insertCell(0).textContent =
-      `#${equipo.id || "-"}`;
+    fila.insertCell(0).innerHTML = `
+      <div class="equipo-resumen-tabla">
+        <strong>
+          ${escaparHTML(
+            equipo.codigoBienUso || "-"
+          )}
+        </strong>
+        <span>
+          ${escaparHTML(
+            equipo.tipoEquipo || "Equipo"
+          )}
+          ·
+          ${escaparHTML(
+            `${equipo.marcaEquipo || ""} ${equipo.modeloEquipo || ""}`.trim() ||
+            "Sin marca o modelo"
+          )}
+        </span>
+        <small>
+          ID #${escaparHTML(equipo.id || "-")}
+          ${
+            equipo.numeroSerie
+              ? ` · Serie ${escaparHTML(equipo.numeroSerie)}`
+              : ""
+          }
+        </small>
+      </div>
+    `;
 
     fila.insertCell(1).textContent =
-      equipo.codigoBienUso || "-";
-
-    fila.insertCell(2).textContent =
-      equipo.tipoEquipo || "-";
-
-    fila.insertCell(3).textContent =
-      `${equipo.marcaEquipo || ""} ${equipo.modeloEquipo || ""}`.trim() ||
-      "-";
-
-    fila.insertCell(4).textContent =
       equipo.ubicacionActual || "-";
 
-    fila.insertCell(5).innerHTML =
+    fila.insertCell(2).innerHTML =
       badgeEstadoBackup(equipo.estado);
 
-    fila.insertCell(6).textContent =
+    fila.insertCell(3).textContent =
       formatearFecha(
         equipo.ultimoMovimiento
       );
 
-    const acciones = fila.insertCell(7);
+    const acciones = fila.insertCell(4);
 
     let botonEnvio = "";
 
@@ -529,22 +544,28 @@ function renderizarInventarioBackup() {
     }
 
     acciones.innerHTML = `
-      <button
-        type="button"
-        class="btn-detalle-backup"
-        onclick="abrirModalDetalleBackup(${Number(equipo.id)})">
-        Ver detalle
-      </button>
+      <details class="acciones-menu-backup">
+        <summary>Acciones</summary>
 
-      <button
-        type="button"
-        class="btn-detalle-backup"
-        onclick="abrirModalHistorialBackup(${Number(equipo.id)})">
-        Historial
-      </button>
+        <div class="acciones-menu-lista">
+          <button
+            type="button"
+            class="btn-detalle-backup"
+            onclick="abrirModalDetalleBackup(${Number(equipo.id)})">
+            Ver detalle
+          </button>
 
-      ${botonEnvio}
-      ${botonEstado}
+          <button
+            type="button"
+            class="btn-detalle-backup"
+            onclick="abrirModalHistorialBackup(${Number(equipo.id)})">
+            Historial
+          </button>
+
+          ${botonEnvio}
+          ${botonEstado}
+        </div>
+      </details>
     `;
   });
 }
@@ -569,7 +590,7 @@ async function cargarInventarioBackup(
     cuerpoTabla.innerHTML = `
       <tr>
         <td
-          colspan="8"
+          colspan="5"
           class="sin-registros">
           Cargando inventario...
         </td>
@@ -599,7 +620,7 @@ async function cargarInventarioBackup(
       cuerpoTabla.innerHTML = `
         <tr>
           <td
-            colspan="8"
+            colspan="5"
             class="sin-registros">
             ${escaparHTML(error.message)}
           </td>

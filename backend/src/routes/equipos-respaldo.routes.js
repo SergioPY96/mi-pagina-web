@@ -676,6 +676,298 @@ router.post("/:id/enviar", async (req, res) => {
 });
 
 /*
+ * POST /api/equipos-respaldo/:id/enviar-ticket
+ * Envía un equipo disponible a la dependencia de un ticket.
+ */
+router.post("/:id/enviar-ticket", async (req, res) => {
+  const equipoId = obtenerId(req.params.id);
+  const ticketId = obtenerId(req.body.ticketId);
+  const recibidoPor =
+    limpiarTexto(req.body.recibidoPor);
+  const observacion =
+    limpiarTexto(req.body.observacion);
+
+  if (!equipoId || !ticketId || !recibidoPor) {
+    return res.status(400).json({
+      error:
+        "Equipo, ticket y persona receptora son obligatorios"
+    });
+  }
+
+  const cliente = await pool.connect();
+
+  try {
+    await cliente.query("BEGIN");
+
+    const ticketResultado = await cliente.query(
+      `
+        SELECT
+          t.id,
+          t.numero_ticket,
+          t.estado,
+          t.asistencia_en,
+          t.tipo_asistencia,
+          t.codigo_referencia,
+          t.descripcion,
+          t.datos_adicionales,
+          t.dependencia_id,
+          d.tipo AS tipo_dependencia,
+          d.nombre AS dependencia
+        FROM tickets t
+        INNER JOIN dependencias d
+          ON d.id = t.dependencia_id
+        WHERE t.id = $1
+        FOR UPDATE OF t
+      `,
+      [ticketId]
+    );
+
+    const ticket = ticketResultado.rows[0];
+
+    if (!ticket) {
+      await cliente.query("ROLLBACK");
+
+      return res.status(404).json({
+        error: "El ticket no existe"
+      });
+    }
+
+    if (ticket.estado === "Finalizado") {
+      await cliente.query("ROLLBACK");
+
+      return res.status(409).json({
+        error:
+          "No se puede enviar un respaldo para un ticket finalizado"
+      });
+    }
+
+    if (
+      ticket.asistencia_en !==
+        "Reparación de equipo informático" ||
+      ticket.tipo_asistencia !==
+        "Equipo bien de uso"
+    ) {
+      await cliente.query("ROLLBACK");
+
+      return res.status(409).json({
+        error:
+          "El ticket no corresponde a un equipo de bien de uso"
+      });
+    }
+
+    const tipoReportado = String(
+      ticket.datos_adicionales
+        ?.tipoEquipoReportado ||
+      (
+        /\bcpu\b/i.test(ticket.descripcion || "")
+          ? "CPU"
+          : ""
+      )
+    ).trim();
+
+    const equipo = await consultarEquipo(
+      cliente,
+      equipoId,
+      true
+    );
+
+    if (!equipo) {
+      await cliente.query("ROLLBACK");
+
+      return res.status(404).json({
+        error: "El equipo de respaldo no existe"
+      });
+    }
+
+    if (equipo.estado !== "Disponible") {
+      await cliente.query("ROLLBACK");
+
+      return res.status(409).json({
+        error:
+          "El equipo seleccionado ya no está disponible"
+      });
+    }
+
+    const ubicacionNueva =
+      ticket.tipo_dependencia ===
+        "Oficina Central" &&
+      !String(ticket.dependencia)
+        .toLowerCase()
+        .startsWith("oficina central")
+        ? `Oficina Central - ${ticket.dependencia}`
+        : ticket.dependencia;
+
+    await cliente.query(
+      `
+        UPDATE equipos_respaldo
+        SET
+          estado = 'Enviado',
+          ubicacion_actual = $1,
+          dependencia_actual_id = $2
+        WHERE id = $3
+      `,
+      [
+        ubicacionNueva,
+        ticket.dependencia_id,
+        equipoId
+      ]
+    );
+
+    const motivo =
+      `Respaldo enviado por el ticket ${ticket.numero_ticket}. ` +
+      `Equipo afectado: ${tipoReportado} ` +
+      `(${ticket.codigo_referencia || "sin código"}).`;
+
+    await cliente.query(
+      `
+        INSERT INTO equipo_respaldo_movimientos (
+          equipo_id,
+          tipo_movimiento,
+          estado_anterior,
+          estado_nuevo,
+          ubicacion_anterior,
+          ubicacion_nueva,
+          dependencia_origen_id,
+          dependencia_destino_id,
+          ticket_relacionado,
+          recibido_por,
+          motivo,
+          observacion,
+          usuario_id,
+          usuario_nombre_historico,
+          usuario_cedula_historica
+        )
+        VALUES (
+          $1, 'Envío', $2, 'Enviado',
+          $3, $4, $5, $6,
+          $7, $8, $9, $10,
+          $11, $12, $13
+        )
+      `,
+      [
+        equipoId,
+        equipo.estado,
+        equipo.ubicacion_actual,
+        ubicacionNueva,
+        equipo.dependencia_actual_id,
+        ticket.dependencia_id,
+        ticket.numero_ticket,
+        recibidoPor,
+        motivo,
+        observacion,
+        req.usuario.id,
+        req.usuario.nombreCompleto,
+        req.usuario.cedula
+      ]
+    );
+
+    const estadoNuevo = [
+      "Pendiente",
+      "Reabierto"
+    ].includes(ticket.estado)
+      ? "En proceso"
+      : ticket.estado;
+
+    await cliente.query(
+      `
+        UPDATE tickets
+        SET
+          estado = $1,
+          fecha_asignacion =
+            COALESCE(fecha_asignacion, NOW()),
+          soporte_responsable_id =
+            COALESCE(soporte_responsable_id, $2),
+          soporte_responsable_nombre_historico =
+            CASE
+              WHEN soporte_responsable_id IS NULL
+                THEN $3
+              ELSE soporte_responsable_nombre_historico
+            END,
+          soporte_responsable_cedula_historica =
+            CASE
+              WHEN soporte_responsable_id IS NULL
+                THEN $4
+              ELSE soporte_responsable_cedula_historica
+            END
+        WHERE id = $5
+      `,
+      [
+        estadoNuevo,
+        req.usuario.id,
+        req.usuario.nombreCompleto,
+        req.usuario.cedula,
+        ticketId
+      ]
+    );
+
+    await cliente.query(
+      `
+        INSERT INTO ticket_historial (
+          ticket_id,
+          usuario_id,
+          accion,
+          estado_anterior,
+          estado_nuevo,
+          detalle,
+          ip_address,
+          usuario_nombre_historico,
+          usuario_cedula_historica
+        )
+        VALUES (
+          $1, $2, 'EQUIPO_RESPALDO_ENVIADO',
+          $3, $4, $5, $6, $7, $8
+        )
+      `,
+      [
+        ticketId,
+        req.usuario.id,
+        ticket.estado,
+        estadoNuevo,
+        `Equipo backup ${equipo.codigo_bien_uso} enviado a ${ubicacionNueva}. Recibido por: ${recibidoPor}.`,
+        req.ip,
+        req.usuario.nombreCompleto,
+        req.usuario.cedula
+      ]
+    );
+
+    const equipoActualizado =
+      await consultarEquipo(
+        cliente,
+        equipoId
+      );
+
+    await cliente.query("COMMIT");
+
+    res.json({
+      mensaje:
+        `Equipo backup ${equipo.codigo_bien_uso} enviado a ${ubicacionNueva}`,
+      equipo: formatearEquipo(
+        equipoActualizado
+      ),
+      ticket: {
+        id: ticketId,
+        numeroTicket: ticket.numero_ticket,
+        estado: estadoNuevo
+      }
+    });
+  } catch (error) {
+    await cliente.query("ROLLBACK");
+
+    console.error(
+      "Error al enviar respaldo desde ticket:",
+      error
+    );
+
+    res.status(500).json({
+      error:
+        "No fue posible enviar el equipo de respaldo"
+    });
+  } finally {
+    cliente.release();
+  }
+});
+
+/*
  * PATCH /api/equipos-respaldo/:id/estado
  * Registra devolución, reparación o baja.
  */
