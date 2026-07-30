@@ -21,14 +21,31 @@ const directorioFrontend = path.resolve(
 );
 const host = process.env.HOST || "127.0.0.1";
 const port = Number(process.env.PORT) || 3000;
+const dominioUsuarios = (
+  process.env.USER_HOST || "ticket.laplata.com.py"
+).trim().toLowerCase();
+const dominioSoporte = (
+  process.env.SUPPORT_HOST || "soporteit.laplata.com.py"
+).trim().toLowerCase();
 
 app.use(express.json());
 app.set("trust proxy", 1);
-app.use(express.static(directorioFrontend));
 
 app.get("/", (req, res) => {
+  const dominioSolicitado = req.hostname.toLowerCase();
+
+  if (dominioSolicitado === dominioSoporte) {
+    return res.redirect("/login_admin.html");
+  }
+
+  if (dominioSolicitado === dominioUsuarios) {
+    return res.redirect("/login.html");
+  }
+
   res.redirect("/login.html");
 });
+
+app.use(express.static(directorioFrontend));
 
 app.use(
   session({
