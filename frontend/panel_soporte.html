@@ -994,6 +994,9 @@
 
     let ticketsApi = [];
     let tecnicosApi = [];
+    let cargaTicketsApiEnCurso = null;
+    let temporizadorActualizacionTickets = null;
+    const INTERVALO_ACTUALIZACION_TICKETS_MS = 5000;
 
     function obtenerTickets() {
       return ticketsApi;
@@ -1094,7 +1097,8 @@
       const respuesta = await fetch(
         "/api/tickets",
         {
-          credentials: "same-origin"
+          credentials: "same-origin",
+          cache: "no-store"
         }
       );
 
@@ -1128,6 +1132,17 @@
         : [];
 
       return ticketsApi;
+    }
+
+    function obtenerCargaTicketsDesdeApi() {
+      if (!cargaTicketsApiEnCurso) {
+        cargaTicketsApiEnCurso =
+          cargarTicketsDesdeApi().finally(() => {
+            cargaTicketsApiEnCurso = null;
+          });
+      }
+
+      return cargaTicketsApiEnCurso;
     }
 
     async function cargarTecnicosDesdeApi() {
@@ -1844,19 +1859,24 @@
        TABLA
     ====================================================== */
 
-    async function cargarTickets() {
+    async function cargarTickets(opciones = {}) {
+      const silencioso =
+        opciones?.silencioso === true;
+
       try {
-        await cargarTicketsDesdeApi();
+        await obtenerCargaTicketsDesdeApi();
       } catch (error) {
         console.error(
           "Error al cargar tickets:",
           error
         );
 
-        alert(
-          error.message ||
-          "No fue posible cargar los tickets."
-        );
+        if (!silencioso) {
+          alert(
+            error.message ||
+            "No fue posible cargar los tickets."
+          );
+        }
       }
 
       const ticketsActivos =
@@ -2005,6 +2025,36 @@
         celdaEstado.innerHTML =
           badgeEstadoTexto(ticket.estado);
       });
+    }
+
+    function actualizarTicketsSilenciosamente() {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+
+      cargarTickets({ silencioso: true });
+    }
+
+    function configurarActualizacionAutomaticaTickets() {
+      if (temporizadorActualizacionTickets) {
+        return;
+      }
+
+      temporizadorActualizacionTickets =
+        window.setInterval(
+          actualizarTicketsSilenciosamente,
+          INTERVALO_ACTUALIZACION_TICKETS_MS
+        );
+
+      window.addEventListener(
+        "focus",
+        actualizarTicketsSilenciosamente
+      );
+
+      document.addEventListener(
+        "visibilitychange",
+        actualizarTicketsSilenciosamente
+      );
     }
 
     /* =====================================================
@@ -3444,6 +3494,7 @@
         }
 
         await cargarTickets();
+        configurarActualizacionAutomaticaTickets();
       }
     );
   </script>
