@@ -251,41 +251,6 @@ async function guardarBienUso() {
   }
 }
 
-function actualizarResumenBienes(bienes) {
-  const resumen = document.getElementById("resumenBienes");
-  const computadoras = bienes.filter(bien =>
-    ["CPU", "Notebook"].includes(bien.tipoEquipo)
-  ).length;
-  const impresoras = bienes.filter(
-    bien => bien.tipoEquipo === "Impresora"
-  ).length;
-  const monitores = bienes.filter(
-    bien => bien.tipoEquipo === "Monitor"
-  ).length;
-  const routers = bienes.filter(
-    bien => bien.tipoEquipo === "Router"
-  ).length;
-
-  resumen.innerHTML = `
-    <div class="resumen-item">
-      <span>Total</span>
-      <strong>${bienes.length}</strong>
-    </div>
-    <div class="resumen-item">
-      <span>PC / Notebook</span>
-      <strong>${computadoras}</strong>
-    </div>
-    <div class="resumen-item">
-      <span>Impresora / Monitor</span>
-      <strong>${impresoras + monitores}</strong>
-    </div>
-    <div class="resumen-item">
-      <span>Routers</span>
-      <strong>${routers}</strong>
-    </div>
-  `;
-}
-
 function formatearFecha(fecha) {
   if (!fecha) {
     return "-";
@@ -302,8 +267,6 @@ function renderizarBienesUso() {
   );
   const tipoSeleccionado =
     document.getElementById("filtroTipoBienUso")?.value || "";
-
-  actualizarResumenBienes(bienesUsoApi);
 
   const bienesFiltrados = bienesUsoApi.filter(bien => {
     const coincideBusqueda = normalizarTexto(

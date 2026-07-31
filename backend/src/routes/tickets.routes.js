@@ -448,6 +448,7 @@ router.post(
         "Monitor",
         "Impresora",
         "Router",
+        "Teléfono IP",
         "Otro"
       ];
 

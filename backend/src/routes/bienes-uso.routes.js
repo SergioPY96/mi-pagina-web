@@ -14,6 +14,7 @@ const TIPOS_EQUIPO_PERMITIDOS = [
   "Impresora",
   "Monitor",
   "Router",
+  "Teléfono IP",
   "Otro"
 ];
 
