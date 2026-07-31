@@ -10,6 +10,7 @@ import usuariosRoutes from "./routes/usuarios.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import ticketsRoutes from "./routes/tickets.routes.js";
 import equiposRespaldoRoutes from "./routes/equipos-respaldo.routes.js";
+import bienesUsoRoutes from "./routes/bienes-uso.routes.js";
 const PostgreSQLStore = connectPgSimple(session);
 const app = express();
 const directorioActual = path.dirname(
@@ -75,6 +76,7 @@ app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/tickets", ticketsRoutes);
 app.use("/api/equipos-respaldo", equiposRespaldoRoutes);
+app.use("/api/bienes-uso", bienesUsoRoutes);
 app.get("/api/health", async (req, res) => {
   try {
     const resultado = await pool.query(

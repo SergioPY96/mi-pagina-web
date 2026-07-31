@@ -253,6 +253,16 @@
               <strong id="detalleCodigoReferencia">-</strong>
             </div>
 
+            <div
+              id="detalleBienUsoContenedor"
+              class="detalle-item detalle-item-ancho"
+              style="display: none;">
+              <span class="detalle-label">
+                Equipo registrado
+              </span>
+              <strong id="detalleBienUsoRegistrado">-</strong>
+            </div>
+
           </div>
         </section>
 
@@ -1063,6 +1073,8 @@
           ticket.soporte_responsable || "",
         datosCreacionUsuario:
           datosAdicionales.datosCreacionUsuario || null,
+        bienUsoRegistrado:
+          datosAdicionales.bienUso || null,
         tipoEquipoReportado:
           datosAdicionales.tipoEquipoReportado ||
           (
@@ -2508,6 +2520,26 @@
         ).textContent = codigoReferencia;
       } else {
         detalleCodigoContenedor.style.display = "none";
+      }
+
+      const detalleBienUsoContenedor =
+        document.getElementById(
+          "detalleBienUsoContenedor"
+        );
+      const bienUsoRegistrado =
+        ticket.bienUsoRegistrado;
+
+      if (bienUsoRegistrado) {
+        detalleBienUsoContenedor.style.display = "flex";
+        document.getElementById(
+          "detalleBienUsoRegistrado"
+        ).textContent = [
+          bienUsoRegistrado.tipoEquipo,
+          bienUsoRegistrado.descripcion,
+          bienUsoRegistrado.observacion
+        ].filter(Boolean).join(" · ");
+      } else {
+        detalleBienUsoContenedor.style.display = "none";
       }
 
       configurarBloqueRespaldo(ticket);

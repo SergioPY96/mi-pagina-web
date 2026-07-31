@@ -1,5 +1,6 @@
 let ticketDetalleSeleccionadoId = null;
 let ticketsApi = [];
+let bienesUsoApi = [];
 
 /* =========================
    STORAGE
@@ -121,6 +122,80 @@ async function cargarTicketsDesdeApi() {
     : [];
 
   return true;
+}
+
+async function cargarBienesUsoDesdeApi() {
+  const respuesta = await fetch("/api/bienes-uso", {
+    method: "GET",
+    credentials: "same-origin",
+    cache: "no-store"
+  });
+
+  const datos = await obtenerRespuestaJson(respuesta);
+
+  if (respuesta.status === 401) {
+    window.location.href = "login.html";
+    return false;
+  }
+
+  if (!respuesta.ok) {
+    throw new Error(
+      datos.error ||
+      "No fue posible consultar los bienes de uso"
+    );
+  }
+
+  bienesUsoApi = Array.isArray(datos.bienes)
+    ? datos.bienes.map(bien => ({
+        id: Number(bien.id),
+        codigo: bien.codigo || "",
+        tipoEquipo: bien.tipo_equipo || "",
+        descripcion: bien.descripcion || "",
+        observacion: bien.observacion || ""
+      }))
+    : [];
+
+  actualizarSelectorBienesUso();
+  return true;
+}
+
+function actualizarSelectorBienesUso() {
+  const selector = document.getElementById(
+    "bienUsoRegistrado"
+  );
+  const ayuda = document.getElementById(
+    "ayudaBienUsoRegistrado"
+  );
+
+  if (!selector) {
+    return;
+  }
+
+  selector.innerHTML = `
+    <option value="">Seleccionar bien de uso</option>
+  `;
+
+  bienesUsoApi.forEach(bien => {
+    const opcion = document.createElement("option");
+    opcion.value = String(bien.id);
+    opcion.textContent =
+      `${bien.codigo} · ${bien.tipoEquipo} · ${bien.descripcion}`;
+    selector.appendChild(opcion);
+  });
+
+  if (ayuda) {
+    ayuda.textContent = bienesUsoApi.length > 0
+      ? "Se muestran los equipos registrados para su dependencia."
+      : "No hay equipos registrados. Use el botón “Registro de código bien de uso” para agregar uno.";
+  }
+}
+
+function obtenerBienUsoSeleccionado() {
+  const id = Number(
+    document.getElementById("bienUsoRegistrado")?.value
+  );
+
+  return bienesUsoApi.find(bien => bien.id === id) || null;
 }
 
 function guardarTickets(tickets) {
@@ -870,6 +945,16 @@ function controlarBienUso() {
       "tipoEquipoReportado"
     );
 
+  const bloqueBienUsoRegistrado =
+    document.getElementById(
+      "bloqueBienUsoRegistrado"
+    );
+
+  const bienUsoRegistrado =
+    document.getElementById(
+      "bienUsoRegistrado"
+    );
+
   const solicitaEquipoBienUso =
     asistenciaEn ===
       "Reparación de equipo informático" &&
@@ -880,16 +965,22 @@ function controlarBienUso() {
     bloqueTipoEquipo &&
     tipoEquipoReportado
   ) {
-    bloqueTipoEquipo.style.display =
-      solicitaEquipoBienUso
-        ? "flex"
-        : "none";
+    bloqueTipoEquipo.style.display = "none";
+    tipoEquipoReportado.disabled = true;
+    tipoEquipoReportado.value = "";
+  }
 
-    tipoEquipoReportado.disabled =
+  if (
+    bloqueBienUsoRegistrado &&
+    bienUsoRegistrado
+  ) {
+    bloqueBienUsoRegistrado.style.display =
+      solicitaEquipoBienUso ? "flex" : "none";
+    bienUsoRegistrado.disabled =
       !solicitaEquipoBienUso;
 
     if (!solicitaEquipoBienUso) {
-      tipoEquipoReportado.value = "";
+      bienUsoRegistrado.value = "";
     }
   }
 
@@ -901,6 +992,13 @@ function controlarBienUso() {
     obtenerTextoCodigoReferencia(
       tipoAsistencia
     );
+
+  if (solicitaEquipoBienUso) {
+    bloque.style.display = "none";
+    input.value = "";
+    input.disabled = true;
+    return;
+  }
 
   if (
     requiereCodigoBienUso(
@@ -1092,12 +1190,25 @@ async function crearTicket() {
       "tipoAsistencia"
     ).value;
 
+  const solicitaEquipoBienUso =
+    asistenciaEn ===
+      "Reparación de equipo informático" &&
+    tipoAsistencia ===
+      "Equipo bien de uso";
+
+  const bienUsoSeleccionado =
+    solicitaEquipoBienUso
+      ? obtenerBienUsoSeleccionado()
+      : null;
+
   const codigoInput =
+    bienUsoSeleccionado?.codigo ||
     document.getElementById(
       "bienUso"
     ).value.trim();
 
   const tipoEquipoReportado =
+    bienUsoSeleccionado?.tipoEquipo ||
     document.getElementById(
       "tipoEquipoReportado"
     )?.value || "";
@@ -1124,10 +1235,24 @@ async function crearTicket() {
   }
 
   if (
+    solicitaEquipoBienUso &&
+    !bienUsoSeleccionado
+  ) {
+    alert(
+      bienesUsoApi.length > 0
+        ? "Debe seleccionar el equipo afectado."
+        : "Debe registrar primero un código de bien de uso para su dependencia."
+    );
+
+    return;
+  }
+
+  if (
     requiereCodigoBienUso(
       asistenciaEn,
       tipoAsistencia
     ) &&
+    !solicitaEquipoBienUso &&
     !codigoInput
   ) {
     const textoCodigo =
@@ -1199,6 +1324,9 @@ async function crearTicket() {
         body: JSON.stringify({
           asistenciaEn,
           tipoAsistencia,
+
+          bienUsoId:
+            bienUsoSeleccionado?.id || null,
 
           tipoCodigoReferencia:
             requiereCodigo
@@ -1326,6 +1454,25 @@ function limpiarFormularioTicket() {
   if (tipoEquipoReportado) {
     tipoEquipoReportado.value = "";
     tipoEquipoReportado.disabled = true;
+  }
+
+  const bloqueBienUsoRegistrado =
+    document.getElementById(
+      "bloqueBienUsoRegistrado"
+    );
+
+  const bienUsoRegistrado =
+    document.getElementById(
+      "bienUsoRegistrado"
+    );
+
+  if (bloqueBienUsoRegistrado) {
+    bloqueBienUsoRegistrado.style.display = "none";
+  }
+
+  if (bienUsoRegistrado) {
+    bienUsoRegistrado.value = "";
+    bienUsoRegistrado.disabled = true;
   }
 
   const labelCodigo =
@@ -2909,6 +3056,17 @@ window.addEventListener(
 
     mostrarUsuario();
     mostrarDependenciaUsuario();
+
+    try {
+      await cargarBienesUsoDesdeApi();
+    } catch (error) {
+      console.error(
+        "Error al cargar bienes de uso:",
+        error
+      );
+      alert(error.message);
+    }
+
     await cargarTickets();
   }
 );

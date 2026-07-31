@@ -114,6 +114,7 @@ router.get(
             d.nombre AS dependencia,
             t.asistencia_en,
             t.tipo_asistencia,
+            t.bien_uso_id,
             t.tipo_codigo_referencia,
             t.codigo_referencia,
             t.descripcion,
@@ -229,6 +230,7 @@ router.get(
             d.nombre AS dependencia,
             t.asistencia_en,
             t.tipo_asistencia,
+            t.bien_uso_id,
             t.tipo_codigo_referencia,
             t.codigo_referencia,
             t.descripcion,
@@ -310,6 +312,7 @@ router.post(
       const {
         asistenciaEn,
         tipoAsistencia,
+        bienUsoId,
         tipoCodigoReferencia,
         codigoReferencia,
         descripcion,
@@ -336,12 +339,12 @@ router.post(
         });
       }
 
-      const datosNormalizados =
+      const datosNormalizadosBase =
         datosAdicionales ?? {};
 
       if (
-        typeof datosNormalizados !== "object" ||
-        Array.isArray(datosNormalizados)
+        typeof datosNormalizadosBase !== "object" ||
+        Array.isArray(datosNormalizadosBase)
       ) {
         return res.status(400).json({
           error:
@@ -349,11 +352,80 @@ router.post(
         });
       }
 
+      const datosNormalizados = {
+        ...datosNormalizadosBase
+      };
+
       const requiereTipoEquipo =
         asistenciaLimpia ===
           "Reparación de equipo informático" &&
         tipoAsistenciaLimpio ===
           "Equipo bien de uso";
+
+      let bienUsoSeleccionado = null;
+      let bienUsoIdNormalizado = null;
+      let codigoReferenciaNormalizado =
+        limpiarTextoOpcional(codigoReferencia);
+      let tipoCodigoNormalizado =
+        limpiarTextoOpcional(tipoCodigoReferencia);
+
+      if (requiereTipoEquipo) {
+        bienUsoIdNormalizado = Number(bienUsoId);
+
+        if (
+          !Number.isInteger(bienUsoIdNormalizado) ||
+          bienUsoIdNormalizado <= 0
+        ) {
+          return res.status(400).json({
+            error:
+              "Debe seleccionar un bien de uso registrado"
+          });
+        }
+
+        const resultadoBien = await pool.query(
+          `
+            SELECT
+              id,
+              codigo,
+              tipo_equipo,
+              descripcion,
+              observacion
+            FROM bienes_uso
+            WHERE id = $1
+              AND dependencia_id = $2
+              AND activo = TRUE
+          `,
+          [
+            bienUsoIdNormalizado,
+            req.usuario.dependenciaId
+          ]
+        );
+
+        if (resultadoBien.rowCount === 0) {
+          return res.status(400).json({
+            error:
+              "El bien seleccionado no pertenece a su dependencia o ya no está disponible"
+          });
+        }
+
+        bienUsoSeleccionado = resultadoBien.rows[0];
+        codigoReferenciaNormalizado =
+          bienUsoSeleccionado.codigo;
+        tipoCodigoNormalizado =
+          "Código de bien de uso";
+        datosNormalizados.bienUso = {
+          id: bienUsoSeleccionado.id,
+          codigo: bienUsoSeleccionado.codigo,
+          tipoEquipo:
+            bienUsoSeleccionado.tipo_equipo,
+          descripcion:
+            bienUsoSeleccionado.descripcion,
+          observacion:
+            bienUsoSeleccionado.observacion || null
+        };
+        datosNormalizados.tipoEquipoReportado =
+          bienUsoSeleccionado.tipo_equipo;
+      }
 
       let tipoEquipoReportado = String(
         datosNormalizados.tipoEquipoReportado ??
@@ -375,6 +447,7 @@ router.post(
         "Notebook",
         "Monitor",
         "Impresora",
+        "UPS",
         "Otro"
       ];
 
@@ -399,6 +472,7 @@ router.post(
             dependencia_id,
             asistencia_en,
             tipo_asistencia,
+            bien_uso_id,
             tipo_codigo_referencia,
             codigo_referencia,
             descripcion,
@@ -406,7 +480,8 @@ router.post(
           )
           VALUES (
               $1, $2, $3, $4, $5,
-              $6, $7, $8, $9, $10
+              $6, $7, $8, $9, $10,
+              $11
             )
           RETURNING
             id,
@@ -415,6 +490,7 @@ router.post(
             dependencia_id,
             asistencia_en,
             tipo_asistencia,
+            bien_uso_id,
             tipo_codigo_referencia,
             codigo_referencia,
             descripcion,
@@ -431,12 +507,9 @@ router.post(
             req.usuario.dependenciaId,
             asistenciaLimpia,
             tipoAsistenciaLimpio,
-            limpiarTextoOpcional(
-              tipoCodigoReferencia
-            ),
-            limpiarTextoOpcional(
-              codigoReferencia
-            ),
+            bienUsoIdNormalizado,
+            tipoCodigoNormalizado,
+            codigoReferenciaNormalizado,
             descripcionLimpia,
             datosNormalizados
           ]

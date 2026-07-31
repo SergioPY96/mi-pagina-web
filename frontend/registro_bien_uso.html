@@ -6,14 +6,6 @@
   <title>La Plata Portal de tickets - Registro de Bien de Uso</title>
   <link rel="stylesheet" href="css/registro_bien_uso.css">
 
-  <script>
-    const usuarioActivo = localStorage.getItem("usuarioActivo");
-    const tipoUsuarioActivo = localStorage.getItem("tipoUsuarioActivo");
-
-    if (!usuarioActivo || tipoUsuarioActivo !== "Usuario") {
-      window.location.href = "login.html";
-    }
-  </script>
 </head>
 <body>
 
@@ -85,14 +77,14 @@
 
           <div class="form-grupo">
             <label for="codigoBienUso">Código de bien de uso</label>
-            <input type="text" id="codigoBienUso" placeholder="Ej. 2019.143">
+            <input type="text" id="codigoBienUso" maxlength="80" placeholder="Ej. 2019.143">
           </div>
 
           <div class="form-grupo">
             <label for="tipoEquipo">Tipo de equipo</label>
             <select id="tipoEquipo">
               <option value="">Seleccionar</option>
-              <option value="Computadora">Computadora</option>
+              <option value="CPU">CPU</option>
               <option value="Notebook">Notebook</option>
               <option value="Impresora">Impresora</option>
               <option value="Monitor">Monitor</option>
@@ -103,7 +95,7 @@
 
           <div class="form-grupo">
             <label for="descripcionEquipo">Descripción del equipo</label>
-            <input type="text" id="descripcionEquipo" placeholder="Ej. CPU Dell, Notebook HP, Impresora Epson">
+            <input type="text" id="descripcionEquipo" maxlength="200" placeholder="Ej. CPU Dell, Notebook HP, Impresora Epson">
           </div>
 
           <div class="form-grupo form-grupo-full">
