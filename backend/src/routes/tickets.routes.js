@@ -447,7 +447,7 @@ router.post(
         "Notebook",
         "Monitor",
         "Impresora",
-        "UPS",
+        "Router",
         "Otro"
       ];
 

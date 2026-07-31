@@ -13,7 +13,7 @@ const TIPOS_EQUIPO_PERMITIDOS = [
   "Notebook",
   "Impresora",
   "Monitor",
-  "UPS",
+  "Router",
   "Otro"
 ];
 

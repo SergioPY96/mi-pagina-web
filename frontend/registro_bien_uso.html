@@ -15,8 +15,8 @@
       <div class="logo-box">LP</div>
 
       <div class="titulo-header">
-        <h1>La Plata Portal de tickets</h1>
-        <p>Registro de códigos de bien de uso por dependencia</p>
+        <h1>La Plata | Portal de Tickets</h1>
+        <p>Gestión de equipos de la sucursal o dependencia</p>
       </div>
     </div>
 
@@ -52,10 +52,10 @@
     <section class="bienvenida">
       <div class="bienvenida-texto">
         <span class="bienvenida-tag">La Plata · Portal de tickets</span>
-        <h2>Registro de códigos de bien de uso</h2>
+        <h2>Bienes de uso de tu dependencia</h2>
         <p>
-          Registre los códigos de equipos informáticos asociados a la sucursal o dependencia actual.
-          Estos códigos podrán utilizarse al crear tickets de reparación de equipos.
+          Registra los equipos disponibles y selecciónalos posteriormente al crear
+          una solicitud de reparación para Soporte Técnico.
         </p>
       </div>
     </section>
@@ -88,7 +88,7 @@
               <option value="Notebook">Notebook</option>
               <option value="Impresora">Impresora</option>
               <option value="Monitor">Monitor</option>
-              <option value="UPS">UPS</option>
+              <option value="Router">Router</option>
               <option value="Otro">Otro</option>
             </select>
           </div>
@@ -120,19 +120,38 @@
         <div class="panel-header">
           <div>
             <h3>Bienes registrados</h3>
-            <p>Listado de bienes cargados para la sucursal o dependencia actual.</p>
+            <p>Inventario asociado a la sucursal o dependencia actual.</p>
           </div>
+
+          <span id="contadorBienes" class="panel-tag">0 equipos</span>
         </div>
 
         <div id="resumenBienes" class="resumen-bienes"></div>
 
-        <div class="buscador">
-          <label for="busquedaBienUso">Buscar registro</label>
-          <input 
-            type="text" 
-            id="busquedaBienUso" 
-            placeholder="Buscar por código, equipo o descripción..."
-            oninput="cargarBienesUso()">
+        <div class="toolbar-bienes">
+          <div class="buscador">
+            <label for="busquedaBienUso">Buscar registro</label>
+            <input
+              type="text"
+              id="busquedaBienUso"
+              placeholder="Código, tipo, descripción u observación..."
+              oninput="renderizarBienesUso()">
+          </div>
+
+          <div class="filtro-tipo">
+            <label for="filtroTipoBienUso">Tipo de equipo</label>
+            <select
+              id="filtroTipoBienUso"
+              onchange="renderizarBienesUso()">
+              <option value="">Todos los tipos</option>
+              <option value="CPU">CPU</option>
+              <option value="Notebook">Notebook</option>
+              <option value="Impresora">Impresora</option>
+              <option value="Monitor">Monitor</option>
+              <option value="Router">Router</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
         </div>
 
         <div id="listaBienesUso" class="lista-bienes"></div>

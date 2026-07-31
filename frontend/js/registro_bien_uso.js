@@ -259,6 +259,12 @@ function actualizarResumenBienes(bienes) {
   const impresoras = bienes.filter(
     bien => bien.tipoEquipo === "Impresora"
   ).length;
+  const monitores = bienes.filter(
+    bien => bien.tipoEquipo === "Monitor"
+  ).length;
+  const routers = bienes.filter(
+    bien => bien.tipoEquipo === "Router"
+  ).length;
 
   resumen.innerHTML = `
     <div class="resumen-item">
@@ -270,8 +276,12 @@ function actualizarResumenBienes(bienes) {
       <strong>${computadoras}</strong>
     </div>
     <div class="resumen-item">
-      <span>Impresoras</span>
-      <strong>${impresoras}</strong>
+      <span>Impresora / Monitor</span>
+      <strong>${impresoras + monitores}</strong>
+    </div>
+    <div class="resumen-item">
+      <span>Routers</span>
+      <strong>${routers}</strong>
     </div>
   `;
 }
@@ -290,19 +300,37 @@ function renderizarBienesUso() {
   const busqueda = normalizarTexto(
     document.getElementById("busquedaBienUso")?.value
   );
+  const tipoSeleccionado =
+    document.getElementById("filtroTipoBienUso")?.value || "";
 
   actualizarResumenBienes(bienesUsoApi);
 
-  const bienesFiltrados = bienesUsoApi.filter(bien =>
-    normalizarTexto(
+  const bienesFiltrados = bienesUsoApi.filter(bien => {
+    const coincideBusqueda = normalizarTexto(
       [
         bien.codigo,
         bien.tipoEquipo,
         bien.descripcion,
+        bien.dependencia,
+        bien.registradoPor,
         bien.observacion
       ].join(" ")
-    ).includes(busqueda)
-  );
+    ).includes(busqueda);
+    const coincideTipo =
+      !tipoSeleccionado ||
+      bien.tipoEquipo === tipoSeleccionado;
+
+    return coincideBusqueda && coincideTipo;
+  });
+
+  const contador = document.getElementById("contadorBienes");
+
+  if (contador) {
+    contador.textContent =
+      bienesFiltrados.length === bienesUsoApi.length
+        ? `${bienesUsoApi.length} ${bienesUsoApi.length === 1 ? "equipo" : "equipos"}`
+        : `${bienesFiltrados.length} de ${bienesUsoApi.length}`;
+  }
 
   if (bienesFiltrados.length === 0) {
     contenedor.innerHTML = `
@@ -320,17 +348,29 @@ function renderizarBienesUso() {
       : bien.registradoPorCedula || "-";
 
     return `
-      <div class="bien-card">
-        <h4>${escaparHTML(bien.codigo)}</h4>
+      <article class="bien-card">
+        <div class="bien-card-header">
+          <div>
+            <span class="bien-codigo-label">Código de bien de uso</span>
+            <h4>${escaparHTML(bien.codigo)}</h4>
+          </div>
+          <span class="bien-tipo-chip">
+            ${escaparHTML(bien.tipoEquipo)}
+          </span>
+        </div>
+
+        <div class="bien-descripcion">
+          <span>Descripción del equipo</span>
+          <strong>${escaparHTML(bien.descripcion)}</strong>
+        </div>
+
         <div class="bien-meta">
-          <p><span>Equipo</span>${escaparHTML(bien.tipoEquipo)}</p>
-          <p><span>Descripción</span>${escaparHTML(bien.descripcion)}</p>
-          <p><span>Fecha</span>${escaparHTML(formatearFecha(bien.fechaRegistro))}</p>
           <p><span>Registrado por</span>${escaparHTML(registradoPor)}</p>
           <p><span>Dependencia</span>${escaparHTML(bien.dependencia)}</p>
-          <p><span>Observación</span>${escaparHTML(bien.observacion || "Sin observación")}</p>
+          <p><span>Fecha de registro</span>${escaparHTML(formatearFecha(bien.fechaRegistro))}</p>
+          <p class="bien-meta-ancho"><span>Observación</span>${escaparHTML(bien.observacion || "Sin observación")}</p>
         </div>
-      </div>
+      </article>
     `;
   }).join("");
 }
