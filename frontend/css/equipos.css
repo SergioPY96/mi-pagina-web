@@ -1,50 +1,22 @@
-.equipo{
-    background:#c9c4c4;
-    padding:15px;
-    margin-bottom:10px;
-    border-radius:8px;
-    border-left:5px solid #303131;
-}
-
-.equipo button{
-    margin-top:5px;
-    padding:5px 10px;
-    border:none;
-    background:#87bfe2;
-    color:rgb(68, 60, 60);
-    cursor:pointer;
-}
-
-.equipo button:hover{
-    background:#5a7a7a;
-}
-
-.pagina-equipos{
-    background:#52555a;
-}
-
-.pagina-equipos header{
-    background:#cbd1d7;
-    color:rgb(129, 122, 122);
-}
-
-.pagina-equipos h1{
-    color:#2c3e50;
-}
-
-body{
-    background:#cbd5de;
-}
-
-header{
-    background:#4e7397;
-    color:white;
-}
-
-h1{
-    color:#ffffff;
-}
-
-h2{
-    color: #212122;
-}
+.mantenimiento-page { max-width: 1680px; margin: 0 auto; }
+.mantenimiento-hero { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:28px 30px; margin-bottom:22px; border:1px solid #dbeafe; border-radius:22px; background:linear-gradient(135deg,#fff 0%,#f4f8ff 100%); box-shadow:var(--shadow); }
+.mantenimiento-hero h2 { margin:8px 0; font-size:30px; letter-spacing:-.7px; }
+.mantenimiento-hero p { color:var(--text-soft); line-height:1.55; }
+.eyebrow { color:var(--primary); font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.8px; }
+.hero-count { min-width:120px; padding:18px 22px; text-align:center; border-radius:18px; color:#fff; background:linear-gradient(135deg,var(--primary),var(--primary-dark)); box-shadow:0 12px 28px rgba(37,99,235,.2); }
+.hero-count strong,.hero-count span { display:block; }.hero-count strong{font-size:29px}.hero-count span{font-size:12px;font-weight:800;text-transform:uppercase}
+.maintenance-grid { display:grid; grid-template-columns:minmax(350px, .8fr) minmax(560px, 1.45fr); gap:22px; align-items:start; }
+.maintenance-card { border:1px solid var(--border); border-radius:22px; background:#fff; box-shadow:var(--shadow); padding:24px; }
+.form-card { position:sticky; top:100px; }
+.section-heading { padding-bottom:18px; margin-bottom:20px; border-bottom:1px solid var(--border); }
+.section-heading>div { display:flex; align-items:center; gap:10px; }.section-heading h3{font-size:20px}.section-heading p{margin-top:6px;color:var(--text-soft);font-size:13px;line-height:1.45}
+.step { display:inline-grid; place-items:center; width:34px;height:30px;border-radius:10px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:900;border:1px solid #bfdbfe; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }.field{margin-bottom:15px}.field label{display:block;margin-bottom:7px;color:var(--text-secondary);font-size:12.5px;font-weight:850}.field input,.field select,.field textarea,.filters input,.filters select{width:100%;border:1px solid var(--border-strong);border-radius:12px;background:#f8fafc;color:var(--text);padding:12px 13px;outline:none;transition:.2s}.field textarea{resize:vertical;min-height:76px}.field input:focus,.field select:focus,.field textarea:focus,.filters input:focus,.filters select:focus{border-color:#60a5fa;background:#fff;box-shadow:0 0 0 3px rgba(59,130,246,.11)}.field small{display:block;margin-top:6px;color:var(--text-soft);font-size:11.5px;line-height:1.4}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:5px}.btn-primary,.btn-secondary,.item-actions button{border:0;border-radius:11px;padding:11px 16px;font-weight:850;cursor:pointer}.btn-primary{background:var(--primary);color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.18)}.btn-primary:hover{background:var(--primary-dark)}.btn-primary:disabled{opacity:.6;cursor:wait}.btn-secondary{border:1px solid var(--border-strong);background:#fff;color:var(--text-secondary)}
+.form-message{display:none;margin:8px 0;padding:11px 12px;border-radius:10px;font-size:12px;font-weight:700}.form-message.show{display:block}.form-message.success{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}.form-message.error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.filters { display:grid; grid-template-columns:minmax(230px,1fr) 180px 205px; gap:10px; margin-bottom:17px; }.search-box{position:relative}.search-box span{position:absolute;left:13px;top:12px;color:var(--primary);font-weight:900}.search-box input{padding-left:37px}
+.maintenance-list{display:grid;gap:12px}.maintenance-item{padding:17px;border:1px solid var(--border);border-radius:16px;background:var(--surface-soft)}.item-top{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}.item-code{font-size:16px;font-weight:950}.item-meta{margin-top:4px;color:var(--text-soft);font-size:12px}.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.badge{padding:5px 9px;border:1px solid #bfdbfe;border-radius:999px;background:var(--primary-soft);color:var(--primary-dark);font-size:11px;font-weight:850}.badge.correctivo{background:#fff7ed;border-color:#fed7aa;color:#9a3412}.badge.fuera{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.item-details{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:15px;padding-top:14px;border-top:1px solid var(--border)}.detail strong{display:block;margin-bottom:3px;color:var(--text-secondary);font-size:11px;text-transform:uppercase;letter-spacing:.25px}.detail span{display:block;color:var(--text-secondary);font-size:13px;line-height:1.45;white-space:pre-wrap}.detail.wide{grid-column:1/-1}.item-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.item-footer>span{color:var(--text-soft);font-size:11.5px}.item-actions{display:flex;gap:7px}.item-actions button{padding:7px 10px;font-size:11.5px;background:#fff;border:1px solid var(--border-strong);color:var(--text-secondary)}.item-actions .delete{color:var(--danger);border-color:#fecaca}
+.empty-state{padding:50px 20px;text-align:center;border:1px dashed var(--border-strong);border-radius:16px;color:var(--text-soft);background:var(--surface-soft)}
+@media(max-width:1100px){.maintenance-grid{grid-template-columns:1fr}.form-card{position:static}.filters{grid-template-columns:1fr 1fr}.search-box{grid-column:1/-1}}
+@media(max-width:700px){.main-content{padding:15px}.mantenimiento-hero{padding:21px;align-items:flex-start}.mantenimiento-hero h2{font-size:24px}.hero-count{min-width:82px;padding:13px}.maintenance-card{padding:17px}.form-row,.filters,.item-details{grid-template-columns:1fr}.search-box{grid-column:auto}.item-top,.item-footer{flex-direction:column}.badges{justify-content:flex-start}.item-actions{width:100%}.item-actions button{flex:1}.session-box{display:none}.brand-text p{display:none}}
