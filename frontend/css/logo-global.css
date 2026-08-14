@@ -1,0 +1,17 @@
+.logo-box,
+.sidebar-logo,
+.brand-logo {
+  padding: 0 !important;
+  background: #ffffff !important;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.app-logo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: inherit;
+}
