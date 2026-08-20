@@ -7,7 +7,13 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node src/server.js",
     "bootstrap:admin": "node scripts/crear-admin-inicial.js",
-    "recovery:admin": "node scripts/recuperar-admin.js"
+    "recovery:admin": "node scripts/recuperar-admin.js",
+    "db:baseline": "node scripts/migrar.js baseline",
+    "db:migrate": "node scripts/migrar.js up",
+    "db:migrate:status": "node scripts/migrar.js status",
+    "db:backup": "node scripts/respaldar-base.js",
+    "db:verify": "node scripts/verificar-base.js",
+    "db:release": "node scripts/release-base.js"
   },
   "keywords": [],
   "author": "",
