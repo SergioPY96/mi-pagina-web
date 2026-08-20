@@ -2385,11 +2385,6 @@
         cerrarModalRespaldoTicket();
         await cargarTickets();
         await abrirModal(ticketId);
-
-        alert(
-          datos.mensaje ||
-          "Equipo de respaldo enviado correctamente."
-        );
       } catch (error) {
         console.error(
           "Error al enviar respaldo:",
@@ -3227,11 +3222,6 @@
 
         cerrarModal();
         await cargarTickets();
-
-        alert(
-          datos.mensaje ||
-          "El ticket quedó pendiente de conformidad."
-        );
       } catch (error) {
         console.error(
           "Error al responder el ticket:",

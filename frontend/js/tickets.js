@@ -1385,10 +1385,6 @@ async function crearTicket() {
 
     limpiarFormularioTicket();
     await cargarTickets();
-
-    alert(
-      `N.º de ticket: ${datos.ticket.numero_ticket}`
-    );
   } catch (error) {
     console.error(
       "Error al crear el ticket:",
@@ -2687,11 +2683,6 @@ async function agregarComentarioTicket() {
     await cargarConversacionTicket(
       ticketId
     );
-
-    alert(
-      datos.mensaje ||
-      "Mensaje enviado correctamente."
-    );
   } catch (error) {
     console.error(
       "Error al registrar comentario:",
@@ -2932,11 +2923,6 @@ async function confirmarConformidadDetalle() {
 
     cerrarDetalleTicket();
     await cargarTickets();
-
-    alert(
-      datos.mensaje ||
-      "Ticket finalizado correctamente."
-    );
   } catch (error) {
     console.error(
       "Error al registrar la conformidad:",
@@ -3026,10 +3012,6 @@ async function marcarNoConformeDetalle() {
 
     cerrarDetalleTicket();
     await cargarTickets();
-
-    alert(
-      "El ticket fue marcado como no conforme y volvió a soporte."
-    );
   } catch (error) {
     console.error(
       "Error al registrar la no conformidad:",
