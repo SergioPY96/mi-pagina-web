@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node src/server.js",
-    "bootstrap:admin": "node scripts/crear-admin-inicial.js"
+    "bootstrap:admin": "node scripts/crear-admin-inicial.js",
+    "recovery:admin": "node scripts/recuperar-admin.js"
   },
   "keywords": [],
   "author": "",
