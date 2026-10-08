@@ -1,3 +1,4 @@
+import { cargarUsuarioVigente } from '../middleware/usuario-sucursal.middleware.js';
 import { Router } from "express";
 import bcrypt from "bcrypt";
 import pool from "../config/database.js";
@@ -137,20 +138,12 @@ router.post("/login", async (req, res) => {
     });
   }
 });
-router.get("/me", (req, res) => {
-  const usuario = req.session?.usuario;
-
-  if (!usuario) {
-    return res.status(401).json({
-      autenticado: false,
-      error: "No hay una sesión activa"
-    });
-  }
-
-  res.status(200).json({
-    autenticado: true,
-    usuario
-  });
+router.get("/me", cargarUsuarioVigente, async (req, res, next) => {
+  try {
+    await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json({ autenticado: true, usuario: req.usuario });
+  } catch (error) { next(error); }
 });
 
 router.post("/logout", (req, res) => {
