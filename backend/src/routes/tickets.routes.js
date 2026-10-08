@@ -1,5 +1,6 @@
 import { Router } from "express";
 import pool from "../config/database.js";
+import { cargarUsuarioVigente, exigirPasswordVigente } from "../middleware/usuario-sucursal.middleware.js";
 import {
   requerirAutenticacion,
   requerirRol,
@@ -305,6 +306,8 @@ router.get(
  */
 router.post(
   "/",
+  cargarUsuarioVigente,
+  exigirPasswordVigente,
   requerirAutenticacion,
   requerirRol("USUARIO"),
   async (req, res) => {
@@ -313,6 +316,8 @@ router.post(
         asistenciaEn,
         tipoAsistencia,
         bienUsoId,
+        codigoBienUsoManual,
+        tipoEquipoReportado: tipoEquipoManual,
         tipoCodigoReferencia,
         codigoReferencia,
         descripcion,
@@ -369,7 +374,31 @@ router.post(
       let tipoCodigoNormalizado =
         limpiarTextoOpcional(tipoCodigoReferencia);
 
-      if (requiereTipoEquipo) {
+      if (requiereTipoEquipo && (!req.usuario.dependenciaActiva ||
+          !["Sucursal", "Oficina Central"].includes(req.usuario.tipoDependencia))) {
+        return res.status(403).json({ error: "Debe tener una dependencia activa habilitada para esta solicitud" });
+      }
+
+      if (requiereTipoEquipo && req.usuario.tipoDependencia === "Oficina Central") {
+        if (Object.prototype.hasOwnProperty.call(req.body, "bienUsoId")) {
+          return res.status(400).json({ error: "Para Oficina Central debe informar el código manual, sin seleccionar un bien registrado" });
+        }
+        if (typeof codigoBienUsoManual !== "string" || !codigoBienUsoManual.trim()) {
+          return res.status(400).json({ error: "Ingrese el código del bien de uso" });
+        }
+        if (codigoBienUsoManual.trim().length > 80) {
+          return res.status(400).json({ error: "El código no puede superar 80 caracteres" });
+        }
+        codigoReferenciaNormalizado = codigoBienUsoManual.trim();
+        tipoCodigoNormalizado = "Código de bien de uso";
+        delete datosNormalizados.bienUso;
+        datosNormalizados.tipoEquipoReportado = typeof tipoEquipoManual === "string" ? tipoEquipoManual.trim() : "";
+      }
+
+      if (requiereTipoEquipo && req.usuario.tipoDependencia === "Sucursal") {
+        if (Object.prototype.hasOwnProperty.call(req.body, "codigoBienUsoManual")) {
+          return res.status(400).json({ error: "Seleccione un bien de uso registrado; no se admite un código manual para Sucursal" });
+        }
         bienUsoIdNormalizado = Number(bienUsoId);
 
         if (
@@ -434,6 +463,7 @@ router.post(
 
       if (
         requiereTipoEquipo &&
+        req.usuario.tipoDependencia !== "Oficina Central" &&
         !tipoEquipoReportado &&
         /\bcpu\b/i.test(descripcionLimpia)
       ) {

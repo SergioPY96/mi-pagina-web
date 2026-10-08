@@ -57,6 +57,9 @@ function normalizarTicketApi(ticket) {
     tipoAsistencia:
       ticket.tipo_asistencia || "",
 
+    tipoEquipoReportado:
+      datosAdicionales.tipoEquipoReportado || "",
+
     tipoCodigoReferencia:
       ticket.tipo_codigo_referencia || "Código",
 
@@ -381,6 +384,11 @@ function sincronizarSesionUsuario(usuario) {
 }
 
 window.usuarioSucursalHabilitado = false;
+let perfilTicketVigente = null;
+function modoBienUsoTicket() {
+  if (perfilTicketVigente?.rol !== "USUARIO" || perfilTicketVigente.dependenciaActiva !== true) return null;
+  return perfilTicketVigente.tipoDependencia;
+}
 function actualizarAccesosSucursal(usuario) {
   const habilitado = usuario?.rol === 'USUARIO' && usuario.tipoDependencia === 'Sucursal' && usuario.dependenciaActiva === true;
   window.usuarioSucursalHabilitado = habilitado;
@@ -392,6 +400,7 @@ function actualizarAccesosSucursal(usuario) {
 }
 
 async function validarSesionUsuarioBackend() {
+  perfilTicketVigente = null;
   actualizarAccesosSucursal(null);
   try {
     const respuesta = await fetch(
@@ -433,6 +442,7 @@ async function validarSesionUsuarioBackend() {
       datos.usuario
     );
     actualizarAccesosSucursal(datos.usuario);
+    perfilTicketVigente = datos.usuario;
 
     return true;
   } catch (error) {
@@ -975,13 +985,22 @@ function controlarBienUso() {
     tipoAsistencia ===
       "Equipo bien de uso";
 
+  const esSucursal = solicitaEquipoBienUso && modoBienUsoTicket() === "Sucursal";
+  const esOficina = solicitaEquipoBienUso && modoBienUsoTicket() === "Oficina Central";
+  const codigoManual = document.getElementById("codigoBienUsoManual");
+  document.getElementById("bloqueCodigoBienUsoManual").style.display = esOficina ? "flex" : "none";
+  codigoManual.disabled = !esOficina;
+  codigoManual.required = esOficina;
+  if (!esOficina) codigoManual.value = "";
+
   if (
     bloqueTipoEquipo &&
     tipoEquipoReportado
   ) {
-    bloqueTipoEquipo.style.display = "none";
-    tipoEquipoReportado.disabled = true;
-    tipoEquipoReportado.value = "";
+    bloqueTipoEquipo.style.display = esOficina ? "flex" : "none";
+    tipoEquipoReportado.disabled = !esOficina;
+    tipoEquipoReportado.required = esOficina;
+    if (!esOficina) tipoEquipoReportado.value = "";
   }
 
   if (
@@ -989,11 +1008,12 @@ function controlarBienUso() {
     bienUsoRegistrado
   ) {
     bloqueBienUsoRegistrado.style.display =
-      solicitaEquipoBienUso ? "flex" : "none";
+      esSucursal ? "flex" : "none";
     bienUsoRegistrado.disabled =
-      !solicitaEquipoBienUso;
+      !esSucursal;
+    bienUsoRegistrado.required = esSucursal;
 
-    if (!solicitaEquipoBienUso) {
+    if (!esSucursal) {
       bienUsoRegistrado.value = "";
     }
   }
@@ -1210,8 +1230,19 @@ async function crearTicket() {
     tipoAsistencia ===
       "Equipo bien de uso";
 
+  const esOficina = solicitaEquipoBienUso && modoBienUsoTicket() === "Oficina Central";
+  const esSucursal = solicitaEquipoBienUso && modoBienUsoTicket() === "Sucursal";
+  const codigoBienUsoManual = esOficina ? document.getElementById("codigoBienUsoManual").value.trim() : "";
+  if (solicitaEquipoBienUso && !esOficina && !esSucursal) {
+    alert("Debe tener una dependencia activa habilitada para esta solicitud.");
+    return;
+  }
+  if (esOficina && (!codigoBienUsoManual || codigoBienUsoManual.length > 80)) {
+    alert(!codigoBienUsoManual ? "Ingrese el código del bien de uso." : "El código no puede superar 80 caracteres.");
+    return;
+  }
   const bienUsoSeleccionado =
-    solicitaEquipoBienUso
+    esSucursal
       ? obtenerBienUsoSeleccionado()
       : null;
 
@@ -1249,13 +1280,11 @@ async function crearTicket() {
   }
 
   if (
-    solicitaEquipoBienUso &&
+    esSucursal &&
     !bienUsoSeleccionado
   ) {
     alert(
-      bienesUsoApi.length > 0
-        ? "Debe seleccionar el equipo afectado."
-        : "Debe registrar primero un código de bien de uso para su dependencia."
+      "Debe seleccionar un bien de uso registrado"
     );
 
     return;
@@ -1289,7 +1318,7 @@ async function crearTicket() {
     !tipoEquipoReportado
   ) {
     alert(
-      "Debe seleccionar el equipo afectado."
+      esOficina ? "Seleccione el tipo de equipo." : "Debe seleccionar el equipo afectado."
     );
 
     return;
@@ -1339,8 +1368,9 @@ async function crearTicket() {
           asistenciaEn,
           tipoAsistencia,
 
-          bienUsoId:
-            bienUsoSeleccionado?.id || null,
+          ...(esOficina
+            ? { codigoBienUsoManual, tipoEquipoReportado }
+            : { bienUsoId: bienUsoSeleccionado?.id || null }),
 
           tipoCodigoReferencia:
             requiereCodigo
@@ -1428,6 +1458,8 @@ function limpiarFormularioTicket() {
     document.getElementById(
       "bienUso"
     );
+
+  controlarBienUso();
 
   const bloqueCodigoReferencia =
     document.getElementById(
@@ -2060,7 +2092,8 @@ async function abrirDetalleTicket(id) {
   document.getElementById(
     "detalleTicketBienUso"
   ).textContent =
-    codigoReferencia;
+    tipoAsistencia === "Equipo bien de uso" && typeof ticket.tipoEquipoReportado === "string" && ticket.tipoEquipoReportado
+      ? `${codigoReferencia} · ${ticket.tipoEquipoReportado}` : codigoReferencia;
 
   document.getElementById(
     "detalleTicketEstado"

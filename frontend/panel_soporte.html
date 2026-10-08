@@ -2508,6 +2508,8 @@
       const bienUsoRegistrado =
         ticket.bienUsoRegistrado;
 
+      const etiquetaBienUso = detalleBienUsoContenedor.querySelector(".detalle-label");
+      etiquetaBienUso.textContent = bienUsoRegistrado ? "Equipo registrado" : "Tipo de equipo";
       if (bienUsoRegistrado) {
         detalleBienUsoContenedor.style.display = "flex";
         document.getElementById(
@@ -2517,6 +2519,9 @@
           bienUsoRegistrado.descripcion,
           bienUsoRegistrado.observacion
         ].filter(Boolean).join(" · ");
+      } else if (ticket.tipoAsistencia === "Equipo bien de uso" && ticket.tipoEquipoReportado) {
+        detalleBienUsoContenedor.style.display = "flex";
+        document.getElementById("detalleBienUsoRegistrado").textContent = ticket.tipoEquipoReportado;
       } else {
         detalleBienUsoContenedor.style.display = "none";
       }
