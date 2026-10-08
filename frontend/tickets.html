@@ -10,7 +10,7 @@
 
   <link
     rel="stylesheet"
-    href="css/tickets.css?v=2">
+    href="css/tickets.css?v=5">
 
   <script>
     const usuarioActivo =
@@ -59,30 +59,12 @@
         id="btnRegistroBienUso"
         hidden
         onclick="window.location.href='registro_bien_uso.html'">
-        Registro de código bien de uso
+        Registrar bien de uso
       </button>
 
       <div class="usuario-panel">
 
-        <div class="usuario-info">
-          <span class="usuario-label">
-            Usuario conectado
-          </span>
-
-          <strong id="usuarioLogueado">
-            Usuario
-          </strong>
-        </div>
-
-        <div class="dependencia-topbar">
-          <span id="tipoDependenciaUsuarioHeader">
-            Asignado a
-          </span>
-
-          <strong id="dependenciaUsuarioHeader">
-            Cargando...
-          </strong>
-        </div>
+        <strong id="usuarioResumenHeader">Usuario</strong>
 
         <button
           type="button"
@@ -111,8 +93,7 @@
         </h2>
 
         <p>
-          Registre nuevos tickets y realice seguimiento de los casos
-          activos asociados a su sucursal o dependencia.
+          Registre nuevas solicitudes y realice el seguimiento de sus casos
         </p>
 
       </div>
@@ -158,10 +139,6 @@
               Complete los datos de la solicitud
             </p>
           </div>
-
-          <span class="panel-tag">
-            Solicitud
-          </span>
 
         </div>
 
@@ -362,8 +339,7 @@
 
             <textarea
               id="descripcion"
-              placeholder="Describa brevemente el inconveniente o solicitud...">
-            </textarea>
+              placeholder="Describa brevemente el inconveniente o solicitud..."></textarea>
 
           </div>
         </div>
@@ -387,12 +363,11 @@
 
           <div>
             <h3>
-              Tickets activos de la sucursal
+              Tickets activos
             </h3>
 
             <p>
-              Seguimiento de los tickets activos asociados a la sucursal
-              o dependencia actual.
+              Consulte el estado de sus solicitudes en curso.
             </p>
           </div>
 
@@ -414,72 +389,26 @@
 
   <!-- MODAL DETALLE TICKET -->
   <div
-    id="modalDetalleTicket"
+    id="modalDetalleTicket" role="dialog" aria-modal="true" aria-labelledby="tituloDetalleTicket"
     class="modal"
     style="display:none;">
 
     <div class="modal-contenido modal-detalle-ticket">
 
       <div class="modal-header">
-
-        <h3>
-          Detalle del ticket
-          <span id="detalleTicketId"></span>
-        </h3>
-
-        <button
-          type="button"
-          class="btn-cerrar-modal"
-          onclick="cerrarDetalleTicket()">
-          ✖
-        </button>
-
+        <h3 id="tituloDetalleTicket" tabindex="-1">Detalle del ticket <span id="detalleTicketId"></span></h3>
+        <span id="detalleTicketEstado"></span>
+        <button type="button" class="btn-cerrar-modal" aria-label="Cerrar detalle del ticket" onclick="cerrarDetalleTicket()">✖</button>
       </div>
-
       <div class="detalle-ticket-usuario">
-
-        <p>
-          <strong>Creado por:</strong>
-          <span id="detalleTicketCreador"></span>
-        </p>
-
-        <p>
-          <strong>Tipo de dependencia:</strong>
-          <span id="detalleTicketTipoDependencia"></span>
-        </p>
-
-        <p>
-          <strong>Dependencia:</strong>
-          <span id="detalleTicketDependencia"></span>
-        </p>
-
-        <p>
-          <strong>Asistencia en:</strong>
-          <span id="detalleTicketAsistenciaEn"></span>
-        </p>
-
-        <p>
-          <strong>Tipo de asistencia:</strong>
-          <span id="detalleTicketEquipo"></span>
-        </p>
-
-        <p>
-          <strong id="detalleLabelCodigoReferencia">
-            Código:
-          </strong>
-
-          <span id="detalleTicketBienUso"></span>
-        </p>
-
-        <p>
-          <strong>Estado:</strong>
-          <span id="detalleTicketEstado"></span>
-        </p>
-
-        <p>
-          <strong>Fecha:</strong>
-          <span id="detalleTicketFecha"></span>
-        </p>
+        <div class="detalle-general-grid">
+          <p><strong>Creado por</strong><span id="detalleTicketCreador"></span></p>
+          <p><strong>Fecha</strong><span id="detalleTicketFecha"></span></p>
+          <p><strong>Dependencia</strong><span id="detalleTicketDependencia"></span><span id="detalleTicketTipoDependencia" hidden></span></p>
+          <p><strong id="detalleLabelCodigoReferencia">Código</strong><span id="detalleTicketBienUso"></span></p>
+          <p><strong>Asistencia</strong><span id="detalleTicketAsistenciaEn"></span></p>
+          <p><strong>Tipo de asistencia</strong><span id="detalleTicketEquipo"></span></p>
+        </div>
 
         <!-- DATOS DE CREACIÓN DE USUARIO -->
         <div
@@ -520,7 +449,7 @@
         <div class="detalle-bloque-ticket">
 
           <label>
-            Descripción inicial
+            Descripción del problema
           </label>
 
           <div
@@ -550,7 +479,7 @@
           <div class="nuevo-comentario-ticket">
 
             <label for="nuevoComentarioTicket">
-              Mensaje u observación
+              Responder
             </label>
 
             <textarea

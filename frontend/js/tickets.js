@@ -443,6 +443,7 @@ async function validarSesionUsuarioBackend() {
     );
     actualizarAccesosSucursal(datos.usuario);
     perfilTicketVigente = datos.usuario;
+    mostrarUsuario(datos.usuario);
 
     return true;
   } catch (error) {
@@ -539,25 +540,14 @@ function obtenerUsuarioActivoActual() {
   };
 }
 
-function mostrarUsuario() {
-  const usuarioActual =
-    obtenerUsuarioActivoActual();
-
-  const usuarioLogueado =
-    document.getElementById("usuarioLogueado");
-
-  if (!usuarioLogueado) {
-    return;
-  }
-
-  if (usuarioActual.nombre) {
-    usuarioLogueado.textContent =
-      `${usuarioActual.nombre} (${usuarioActual.cedula})`;
-  } else {
-    usuarioLogueado.textContent =
-      usuarioActual.cedula ||
-      "Usuario";
-  }
+function mostrarUsuario(perfil) {
+  const resumen = document.getElementById('usuarioResumenHeader');
+  if (!resumen) return;
+  const nombre = String(perfil?.nombreCompleto ?? '').trim();
+  const dependencia = String(perfil?.dependencia ?? '').trim();
+  resumen.textContent = nombre
+    ? (dependencia ? nombre + ' (' + dependencia + ')' : nombre)
+    : 'Usuario';
 }
 
 function obtenerDependenciaVisible(
@@ -615,32 +605,6 @@ function mostrarDependenciaUsuario() {
       tipoDependencia,
       dependencia
     );
-
-  const tipoHeader =
-    document.getElementById(
-      "tipoDependenciaUsuarioHeader"
-    );
-
-  const dependenciaHeader =
-    document.getElementById(
-      "dependenciaUsuarioHeader"
-    );
-
-  if (tipoHeader) {
-    if (tipoDependencia === "Oficina Central") {
-      tipoHeader.textContent =
-        "Oficina asignada";
-    } else {
-      tipoHeader.textContent =
-        "Sucursal asignada";
-    }
-  }
-
-  if (dependenciaHeader) {
-    dependenciaHeader.textContent =
-      dependenciaVisible ||
-      "Sin asignar";
-  }
 
   const label =
     document.getElementById(
@@ -1787,6 +1751,16 @@ function actualizarResumenTickets(tickets) {
   `;
 }
 
+function formatearFechaListaTicket(ticket) {
+  const fecha = ticket.fechaISO ? new Date(ticket.fechaISO) : null;
+  if (!fecha || Number.isNaN(fecha.getTime())) return ticket.fecha || "-";
+  const dia = fecha.toLocaleDateString("es-PY");
+  const hora = fecha.toLocaleTimeString("es-PY", {
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  });
+  return `${dia} · ${hora}`;
+}
+
 async function cargarTickets() {
   const listaTickets =
     document.getElementById(
@@ -1859,7 +1833,7 @@ async function cargarTickets() {
         </strong>
 
         <p>
-          No existen solicitudes activas para esta sucursal o dependencia.
+          No existen solicitudes activas en este momento.
         </p>
 
       </div>
@@ -1902,7 +1876,7 @@ async function cargarTickets() {
 
     card.onclick = () =>
       abrirDetalleTicket(
-        ticket.id
+        ticket.id, card.querySelector(".btn-ver-detalle")
       );
 
     card.innerHTML = `
@@ -1910,7 +1884,7 @@ async function cargarTickets() {
 
         <div class="ticket-card-header">
           <span class="ticket-id">
-            N.º de ticket: ${escaparHTML(
+            N.º ${escaparHTML(
               ticket.numeroTicket ||
               ticket.id ||
               "-"
@@ -1925,51 +1899,10 @@ async function cargarTickets() {
           )}
         </h4>
 
-        <div class="ticket-meta-grid">
-
-          <p>
-            <span>Creado por</span>
-            ${escaparHTML(creador)}
-          </p>
-
-          <p>
-            <span>Dependencia</span>
-            ${escaparHTML(
-              dependenciaVisible
-            )}
-          </p>
-
-          <p>
-            <span>Fecha</span>
-            ${escaparHTML(
-              ticket.fecha || "-"
-            )}
-          </p>
-
-          <p>
-            <span>Asistencia en</span>
-            ${escaparHTML(
-              asistenciaEn
-            )}
-          </p>
-
-          <p>
-            <span>
-              Tipo de asistencia
-            </span>
-
-            ${escaparHTML(
-              tipoAsistencia
-            )}
-          </p>
-
-          <p>
-            <span>Código</span>
-            ${escaparHTML(
-              codigoReferencia
-            )}
-          </p>
-
+        <div class="ticket-meta-resumen">
+          <p>${escaparHTML(creador)} · ${escaparHTML(dependenciaVisible)}</p>
+          <p>${escaparHTML(asistenciaEn)} · ${escaparHTML(tipoAsistencia)}</p>
+          <p>${escaparHTML(formatearFechaListaTicket(ticket))} · Código: <strong>${escaparHTML(codigoReferencia)}</strong></p>
         </div>
       </div>
 
@@ -1983,7 +1916,7 @@ async function cargarTickets() {
         <button
           type="button"
           class="btn-ver-detalle"
-          onclick="event.stopPropagation(); abrirDetalleTicket(${Number(ticket.id)});">
+          onclick="event.stopPropagation(); abrirDetalleTicket(${Number(ticket.id)}, this);">
           Ver detalle
         </button>
 
@@ -2000,7 +1933,50 @@ async function cargarTickets() {
    DETALLE DEL TICKET
 ========================= */
 
-async function abrirDetalleTicket(id) {
+let contextoDetalleTicket = null;
+
+function activarDetalleTicket(origen) {
+  const modal = document.getElementById("modalDetalleTicket");
+  if (!contextoDetalleTicket) {
+    contextoDetalleTicket = {
+      origen,
+      overflow: document.body.style.overflow,
+      overflowRaiz: document.documentElement.style.overflow,
+      fondo: [...document.body.children].filter(n => n !== modal && !["SCRIPT", "STYLE"].includes(n.tagName)).map(n => [n, n.inert])
+    };
+    contextoDetalleTicket.fondo.forEach(([n]) => { n.inert = true; });
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+  }
+  modal.style.display = "flex";
+  modal.querySelector(".modal-contenido").scrollTop = 0;
+  document.getElementById("tituloDetalleTicket").focus({ preventScroll: true });
+}
+
+document.addEventListener("keydown", event => {
+  if (!contextoDetalleTicket) return;
+  const modal = document.getElementById("modalDetalleTicket");
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    cerrarDetalleTicket();
+  } else if (event.key === "Tab") {
+    const controles = [...modal.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+      .filter(n => !n.disabled && n.tabIndex >= 0 && n.getClientRects().length && getComputedStyle(n).visibility !== "hidden");
+    const primero = controles[0];
+    const ultimo = controles[controles.length - 1];
+    const actual = controles.indexOf(document.activeElement);
+    if (!primero) {
+      event.preventDefault();
+      document.getElementById("tituloDetalleTicket").focus();
+    } else if (actual < 0 || (event.shiftKey && document.activeElement === primero) || (!event.shiftKey && document.activeElement === ultimo)) {
+      event.preventDefault();
+      (event.shiftKey ? ultimo : primero).focus();
+    }
+  }
+});
+
+async function abrirDetalleTicket(id, origen = document.activeElement) {
   const tickets =
     obtenerTickets();
 
@@ -2072,7 +2048,8 @@ async function abrirDetalleTicket(id) {
   document.getElementById(
     "detalleTicketDependencia"
   ).textContent =
-    dependenciaVisible;
+    tipoDependencia && !normalizarTexto(dependenciaVisible).includes(normalizarTexto(tipoDependencia))
+      ? `${dependenciaVisible} · ${tipoDependencia}` : dependenciaVisible;
 
   document.getElementById(
     "detalleTicketAsistenciaEn"
@@ -2106,7 +2083,7 @@ async function abrirDetalleTicket(id) {
   document.getElementById(
     "detalleTicketFecha"
   ).textContent =
-    ticket.fecha || "-";
+    formatearFechaListaTicket(ticket);
 
   document.getElementById(
     "detalleTicketDescripcion"
@@ -2125,9 +2102,7 @@ async function abrirDetalleTicket(id) {
     ticket.id
   );
 
-  document.getElementById(
-    "modalDetalleTicket"
-  ).style.display = "flex";
+  activarDetalleTicket(origen);
 }
 
 function mostrarDetalleCreacionUsuario(ticket) {
@@ -2537,9 +2512,11 @@ async function cargarConversacionTicket(
           mensaje.tipo ===
           "NO_CONFORMIDAD";
 
-        const esEnvioRespaldo =
-          mensaje.tipo ===
-          "EQUIPO_RESPALDO_ENVIADO";
+        const esEventoEquipo = [
+          "EQUIPO_RESPALDO_ENVIADO", "EQUIPO_RESPALDO_DESPACHADO",
+          "EQUIPO_RESPALDO_RECIBIDO", "EQUIPO_RESPALDO_DEVOLUCION_INICIADA",
+          "EQUIPO_RESPALDO_DEVUELTO"
+        ].includes(mensaje.tipo);
 
         const bloque =
           document.createElement(
@@ -2549,7 +2526,7 @@ async function cargarConversacionTicket(
         bloque.className = [
           "mensaje-conversacion",
 
-          esSoporte
+          esEventoEquipo ? "mensaje-conversacion-evento" : esSoporte
             ? "mensaje-conversacion-soporte"
             : "mensaje-conversacion-usuario",
 
@@ -2576,9 +2553,8 @@ async function cargarConversacionTicket(
         if (esNoConformidad) {
           autor.textContent =
             `Usuario · ${mensaje.usuario} · No conforme`;
-        } else if (esEnvioRespaldo) {
-          autor.textContent =
-            `Soporte · ${mensaje.usuario} · Equipo de respaldo enviado`;
+        } else if (esEventoEquipo) {
+          autor.textContent = "Movimiento de equipo";
         } else if (esSoporte) {
           autor.textContent =
             `Soporte · ${mensaje.usuario}`;
@@ -2625,14 +2601,24 @@ async function cargarConversacionTicket(
           texto
         );
 
+        if (esEventoEquipo) {
+          const registro = document.createElement("small");
+          registro.className = "evento-registro";
+          registro.textContent = `Registrado por ${mensaje.usuario} · ${fecha.textContent}`;
+          fecha.remove();
+          bloque.appendChild(registro);
+        }
+
         lista.appendChild(
           bloque
         );
       }
     );
 
-    lista.scrollTop =
-      lista.scrollHeight;
+    if (contextoDetalleTicket) {
+      const contenido = document.querySelector("#modalDetalleTicket .modal-contenido");
+      contenido.scrollTop = contenido.scrollHeight;
+    }
   } catch (error) {
     console.error(
       "Error al cargar la conversación:",
@@ -2751,6 +2737,16 @@ async function agregarComentarioTicket() {
 }
 
 function cerrarDetalleTicket() {
+  if (contextoDetalleTicket) {
+    const contexto = contextoDetalleTicket;
+    contextoDetalleTicket = null;
+    document.body.style.overflow = contexto.overflow;
+    document.documentElement.style.overflow = contexto.overflowRaiz;
+    contexto.fondo.forEach(([n, inert]) => { n.inert = inert; });
+    const destino = contexto.origen?.isConnected && contexto.origen !== document.body
+      ? contexto.origen : document.querySelector("#listaTickets .btn-ver-detalle") || document.getElementById("asistenciaEn");
+    destino?.focus({ preventScroll: true });
+  }
   const modal =
     document.getElementById(
       "modalDetalleTicket"
@@ -3087,7 +3083,6 @@ window.addEventListener(
       return;
     }
 
-    mostrarUsuario();
     mostrarDependenciaUsuario();
 
     try {

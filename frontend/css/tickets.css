@@ -47,6 +47,7 @@ body {
   );
   color: white;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 18px;
@@ -101,12 +102,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 14px;
   flex-wrap: nowrap;
   min-width: 0;
+  max-width: 100%;
 }
 
 .btn-registro-bien-top {
+  flex-shrink: 0;
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -126,7 +129,8 @@ body {
 
 .usuario-panel {
   min-width: 0;
-  max-width: 560px;
+  max-width: 100%;
+  flex: 0 1 auto;
   background: rgba(255, 255, 255, 0.09);
   border: 1px solid rgba(255, 255, 255, 0.16);
   padding: 7px 9px 7px 12px;
@@ -134,60 +138,23 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px 18px;
+  flex-wrap: nowrap;
 }
 
-.usuario-info {
-  display: flex;
-  flex-direction: column;
+#usuarioResumenHeader {
   min-width: 0;
-  max-width: 220px;
-}
-
-.usuario-label {
-  font-size: 11.5px;
-  color: #cbd5e1;
-  line-height: 1.2;
-}
-
-#usuarioLogueado {
+  flex: 0 1 auto;
   color: #ffffff;
   font-size: 14px;
-  font-weight: 900;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dependencia-topbar {
-  min-width: 145px;
-  max-width: 190px;
-  padding-left: 12px;
-  border-left: 1px solid rgba(255, 255, 255, 0.18);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.dependencia-topbar span {
-  font-size: 11.5px;
-  color: #cbd5e1;
-  line-height: 1.2;
-  font-weight: 700;
-}
-
-.dependencia-topbar strong {
-  color: #ffffff;
-  font-size: 13.5px;
-  font-weight: 900;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .btn-salir {
+  flex: 0 0 auto;
   background: #ffffff;
   color: #0f172a;
   border: none;
@@ -227,12 +194,12 @@ body {
   );
   color: white;
   border-radius: 20px;
-  padding: 24px 28px;
+  padding: 18px 28px;
   box-shadow: var(--shadow-strong);
   margin-bottom: 22px;
   position: relative;
   overflow: hidden;
-  min-height: 135px;
+  min-height: 112px;
   display: flex;
   align-items: center;
 }
@@ -261,12 +228,12 @@ body {
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 900;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .bienvenida-texto h2 {
   font-size: 28px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   letter-spacing: -0.5px;
 }
 
@@ -282,8 +249,8 @@ body {
 
 .layout-tickets {
   display: grid;
-  grid-template-columns: 365px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 0.34fr) minmax(0, 0.66fr);
+  gap: 16px;
   align-items: start;
 }
 
@@ -303,6 +270,35 @@ body {
 .panel-formulario {
   position: sticky;
   top: 90px;
+}
+
+#seccionMisTickets > .panel {
+  min-width: 0;
+  padding: 22px;
+}
+
+
+#seccionMisTickets .form-grupo {
+  min-width: 0;
+}
+
+#seccionMisTickets .form-grupo input,
+#seccionMisTickets .form-grupo select {
+  min-width: 0;
+  min-height: 42px;
+}
+
+#seccionMisTickets .form-grupo textarea {
+  min-width: 0;
+  min-height: 104px;
+}
+
+#seccionMisTickets .acciones-formulario {
+  margin-top: 16px;
+}
+
+#seccionMisTickets .panel-listado > .panel-header {
+  margin-bottom: 18px;
 }
 
 .panel-header {
@@ -326,16 +322,6 @@ body {
   line-height: 1.35;
 }
 
-.panel-tag {
-  background: #dbeafe;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-  font-size: 11.5px;
-  font-weight: 900;
-  padding: 6px 11px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
 
 /* =====================================================
    FORMULARIO
@@ -403,6 +389,10 @@ body {
 .form-grupo textarea {
   min-height: 112px;
   resize: vertical;
+}
+
+#seccionMisTickets #descripcion {
+  padding: 8px 12px;
 }
 
 .acciones-formulario {
@@ -494,16 +484,22 @@ body {
 .resumen-solicitudes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 16px;
+  grid-auto-rows: 1fr;
 }
 
 .resumen-item,
 .resumen-card {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 13px;
-  padding: 9px 10px;
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .resumen-item span,
@@ -512,13 +508,14 @@ body {
   color: #64748b;
   font-size: 11.5px;
   font-weight: 800;
-  margin-bottom: 2px;
+  line-height: 1.35;
 }
 
 .resumen-item strong,
 .resumen-card strong {
   color: #0f172a;
-  font-size: 18px;
+  font-size: 22px;
+  line-height: 1.1;
   font-weight: 900;
 }
 
@@ -536,10 +533,10 @@ body {
   background: #ffffff;
   border: 1px solid #dbe3ef;
   border-radius: 16px;
-  padding: 16px;
+  padding: 12px 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 115px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 12px;
   align-items: stretch;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.035);
   transition: 0.2s ease;
@@ -560,41 +557,44 @@ body {
   justify-content: flex-start;
   align-items: center;
   gap: 12px;
-  margin-bottom: 9px;
+  margin-bottom: 5px;
 }
 
 .ticket-id {
   color: #0f172a;
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .ticket-card h4 {
   font-size: 15px;
   color: #0f172a;
-  margin-bottom: 10px;
+  margin-bottom: 7px;
   line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
-.ticket-meta-grid {
+.ticket-meta-resumen {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  gap: 4px;
 }
 
-.ticket-meta-grid p {
+.ticket-meta-resumen p {
   font-size: 12.5px;
-  color: #334155;
+  color: #475569;
   line-height: 1.35;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
-.ticket-meta-grid p span {
-  display: block;
-  color: #64748b;
-  font-size: 11.5px;
-  font-weight: 900;
-  margin-bottom: 2px;
+.ticket-meta-resumen strong {
+  color: #334155;
+  font-weight: 600;
 }
 
 /* =====================================================
@@ -605,14 +605,16 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 9px;
   min-width: 105px;
 }
 
 .ticket-card-accion .badge {
-  width: 100%;
-  max-width: 105px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
 }
 
 .ticket-card-accion .btn-ver-detalle {
@@ -652,6 +654,11 @@ body {
   padding: 30px 20px;
   text-align: center;
   color: #64748b;
+}
+
+#listaTickets .sin-tickets-card {
+  min-height: 0;
+  padding: 20px 18px;
 }
 
 .sin-tickets-icono {
@@ -1129,27 +1136,6 @@ body {
     position: static;
   }
 
-  .topbar {
-    height: auto;
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .topbar-derecha {
-    width: 100%;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .usuario-panel {
-    max-width: none;
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .dependencia-topbar {
-    min-width: 140px;
-  }
 }
 
 @media (max-width: 768px) {
@@ -1179,26 +1165,7 @@ body {
   }
 
   .usuario-panel {
-    width: 100%;
-    flex: 1 1 100%;
-  }
-
-  .usuario-info {
-    max-width: calc(100% - 130px);
-  }
-
-  .dependencia-topbar {
-    width: 100%;
-    max-width: none;
-    padding-left: 0;
-    padding-top: 8px;
-    margin-top: 4px;
-    border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.18);
-  }
-
-  .dependencia-topbar strong {
-    white-space: normal;
+    flex-wrap: wrap;
   }
 
   .btn-registro-bien-top {
@@ -1214,7 +1181,7 @@ body {
   }
 
   .bienvenida {
-    padding: 20px;
+    padding: 16px 20px;
     border-radius: 18px;
     min-height: auto;
   }
@@ -1226,6 +1193,10 @@ body {
   .panel {
     padding: 18px;
     border-radius: 18px;
+  }
+
+  #seccionMisTickets > .panel {
+    padding: 18px;
   }
 
   .panel-header {
@@ -1257,19 +1228,23 @@ body {
     align-items: flex-start;
   }
 
-  .ticket-meta-grid {
-    grid-template-columns: 1fr;
-  }
-
   .ticket-card-accion {
-    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     min-width: 0;
   }
 
   .ticket-card-accion .badge,
   .ticket-card-accion .btn-ver-detalle {
-    width: 100%;
+    width: auto;
     max-width: none;
+  }
+
+  .ticket-card-accion .btn-ver-detalle {
+    min-height: 44px;
+    padding: 10px 14px;
   }
 
   .modal {
@@ -1313,6 +1288,109 @@ body {
   }
 }
 
+/* Compactación vertical exclusiva del layout de escritorio. */
+@media (min-width: 1101px) and (max-height: 820px) {
+  .topbar {
+    min-height: 60px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .contenedor {
+    padding-top: 12px;
+    padding-bottom: 22px;
+  }
+
+  .bienvenida {
+    min-height: 0;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+
+  .bienvenida-tag {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+
+  .bienvenida-texto h2 {
+    margin-bottom: 4px;
+  }
+
+  #pestanasPortal {
+    margin-top: 12px;
+    margin-bottom: 12px;
+  }
+
+  #pestanasPortal button {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  #seccionMisTickets > .panel {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  #seccionMisTickets .panel-formulario {
+    position: static;
+  }
+
+  #seccionMisTickets .panel-header,
+  #seccionMisTickets .panel-listado > .panel-header {
+    margin-bottom: 12px;
+  }
+
+  #seccionMisTickets .panel-header h3 {
+    margin-bottom: 3px;
+  }
+
+  #seccionMisTickets .form-grid {
+    gap: 10px;
+  }
+
+  #seccionMisTickets .form-grupo label {
+    margin-bottom: 5px;
+  }
+
+  #seccionMisTickets .form-grupo input,
+  #seccionMisTickets .form-grupo select {
+    min-height: 40px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  #seccionMisTickets #descripcion {
+    min-height: 80px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  #seccionMisTickets .acciones-formulario {
+    margin-top: 12px;
+  }
+
+  #resumenTickets {
+    margin-bottom: 12px;
+  }
+
+  #resumenTickets .resumen-item,
+  #resumenTickets .resumen-card {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  #listaTickets .sin-tickets-card {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  #listaTickets .sin-tickets-icono {
+    margin-bottom: 6px;
+  }
+}
+
 @media (max-width: 480px) {
   .logo-box {
     width: 38px;
@@ -1328,15 +1406,6 @@ body {
     font-size: 11.5px;
   }
 
-  .usuario-info {
-    max-width: 100%;
-    width: 100%;
-  }
-
-  .btn-salir {
-    width: 100%;
-  }
-
   .resumen-solicitudes {
     grid-template-columns: 1fr;
   }
@@ -1348,4 +1417,58 @@ body {
   .mensaje-conversacion {
     max-width: 100%;
   }
+}
+
+/* Detalle del ticket: estilos aislados de los modales de respaldo. */
+#modalDetalleTicket .modal-contenido {
+  padding: 22px;
+  overscroll-behavior: contain;
+}
+#modalDetalleTicket .modal-header { gap: 10px; margin-bottom: 18px; }
+#modalDetalleTicket .modal-header h3 { flex: 1; min-width: 0; font-size: 19px; overflow-wrap: anywhere; }
+#modalDetalleTicket .badge { white-space: normal; text-align: center; line-height: 1.3; }
+#modalDetalleTicket .detalle-ticket-usuario { gap: 12px; }
+#modalDetalleTicket .detalle-general-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
+#modalDetalleTicket .detalle-general-grid p { margin: 0; color: #334155; overflow-wrap: anywhere; }
+#modalDetalleTicket .detalle-general-grid strong { display: block; color: #64748b; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+#modalDetalleTicket .detalle-bloque-ticket { margin-top: 0; min-width: 0; }
+#modalDetalleTicket .detalle-bloque-ticket > label { font-weight: 700; }
+#modalDetalleTicket .detalle-texto-ticket {
+  min-height: 0; max-height: none; overflow: visible;
+  background: #f8fafc; border: 0; border-left: 3px solid #dbe3ef;
+  border-radius: 0; padding: 10px 12px;
+}
+#modalDetalleTicket .lista-conversacion-ticket {
+  min-height: 0; max-height: none; overflow: visible;
+  padding: 10px 0; gap: 10px; border: 0; background: transparent;
+}
+#modalDetalleTicket .mensaje-conversacion { padding: 10px 12px; max-width: 86%; min-width: 0; box-shadow: none; }
+#modalDetalleTicket .mensaje-conversacion-header { gap: 4px 10px; margin-bottom: 4px; }
+#modalDetalleTicket .mensaje-conversacion-header strong { font-weight: 600; overflow-wrap: anywhere; }
+#modalDetalleTicket .mensaje-conversacion-header small { white-space: normal; }
+#modalDetalleTicket .mensaje-conversacion-evento { align-self: center; width: 100%; max-width: 100%; background: #f1f5f9; border-color: #e2e8f0; border-radius: 8px; }
+#modalDetalleTicket .evento-registro { display: block; color: #64748b; font-size: 11.5px; margin-top: 6px; overflow-wrap: anywhere; }
+#modalDetalleTicket .nuevo-comentario-ticket { gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+#modalDetalleTicket .nuevo-comentario-ticket > label { font-size: 13px; font-weight: 700; }
+#modalDetalleTicket .nuevo-comentario-ticket textarea { min-height: 76px; padding: 10px 12px; }
+#modalDetalleTicket .nuevo-comentario-ticket small { font-size: 12px; color: #64748b; line-height: 1.4; }
+#modalDetalleTicket .btn-agregar-comentario { min-height: 40px; }
+#modalDetalleTicket .btn-agregar-comentario:active:not(:disabled) { background: #17396f; transform: none; }
+#modalDetalleTicket button:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+#modalDetalleTicket #tituloDetalleTicket:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+#modalDetalleTicket .modal-botones { margin-top: 14px; flex-wrap: wrap; }
+#modalDetalleTicket .btn-cancelar { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; font-weight: 600; }
+#modalDetalleTicket .btn-cancelar:hover { background: #e2e8f0; }
+@media (max-width: 768px) {
+  #modalDetalleTicket .modal-contenido { padding: 18px; }
+  #modalDetalleTicket .detalle-general-grid { grid-template-columns: 1fr; gap: 10px; }
+  #modalDetalleTicket .modal-header { flex-wrap: wrap; }
+  #modalDetalleTicket .modal-header h3 { flex-basis: calc(100% - 50px); order: 0; }
+  #modalDetalleTicket .btn-cerrar-modal { order: 1; }
+  #modalDetalleTicket #detalleTicketEstado { order: 2; }
+  #modalDetalleTicket .btn-agregar-comentario { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  #modalDetalleTicket .modal-contenido { padding: 14px; }
+  #modalDetalleTicket .mensaje-conversacion { max-width: 100%; }
 }
