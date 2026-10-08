@@ -578,13 +578,7 @@
                 readonly>
             </label>
 
-            <label class="gestion-control formulario-respaldo-ancho">
-              <span>Recibido por *</span>
-              <input
-                type="text"
-                id="recibidoPorRespaldoTicket"
-                placeholder="Nombre de la persona que recibirá el equipo">
-            </label>
+
 
             <label class="gestion-control formulario-respaldo-ancho">
               <span>Observación del envío</span>
@@ -2176,9 +2170,6 @@
         ticket.numeroTicket ||
         `#${ticket.id}`;
 
-      document.getElementById(
-        "recibidoPorRespaldoTicket"
-      ).value = "";
 
       document.getElementById(
         "observacionRespaldoTicket"
@@ -2316,19 +2307,15 @@
           "equipoRespaldoTicket"
         ).value;
 
-      const recibidoPor =
-        document.getElementById(
-          "recibidoPorRespaldoTicket"
-        ).value.trim();
 
       const observacion =
         document.getElementById(
           "observacionRespaldoTicket"
         ).value.trim();
 
-      if (!ticket || !equipoId || !recibidoPor) {
+      if (!ticket || !equipoId) {
         alert(
-          "Seleccione el equipo e indique quién lo recibirá."
+          "Seleccione el equipo para iniciar el traslado."
         );
         return;
       }
@@ -2353,7 +2340,6 @@
             },
             body: JSON.stringify({
               ticketId: ticket.id,
-              recibidoPor,
               observacion
             })
           }
@@ -2695,14 +2681,18 @@
                   item =>
                     [
                       "RESPUESTA_SOPORTE",
-                      "EQUIPO_RESPALDO_ENVIADO"
+                      "EQUIPO_RESPALDO_ENVIADO",
+                      "EQUIPO_RESPALDO_DESPACHADO",
+                      "EQUIPO_RESPALDO_RECIBIDO",
+                      "EQUIPO_RESPALDO_DEVOLUCION_INICIADA",
+                      "EQUIPO_RESPALDO_DEVUELTO"
                     ].includes(item.accion)
                 )
                 .map(item => ({
                   id:
                     `historial-${item.id}`,
                   origen:
-                    "SOPORTE",
+                    ["EQUIPO_RESPALDO_RECIBIDO", "EQUIPO_RESPALDO_DEVOLUCION_INICIADA"].includes(item.accion) ? "USUARIO" : "SOPORTE",
                   tipo:
                     item.accion,
                   usuario:

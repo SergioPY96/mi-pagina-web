@@ -1,3 +1,6 @@
+import { iniciarTraslado, registrarEventoTicket } from "../services/traslados-respaldo.service.js";
+import equiposUsuarioRoutes from "./equipos-respaldo-usuario.routes.js";
+import { CONSULTA_TRANSFERENCIA_PENDIENTE } from "../services/transferencias-respaldo.service.js";
 import { Router } from "express";
 import pool from "../config/database.js";
 import {
@@ -7,6 +10,8 @@ import {
 } from "../middleware/auth.middleware.js";
 
 const router = Router();
+// Rutas acotadas del portal; el resto conserva los permisos administrativos.
+router.use('/mis-equipos', equiposUsuarioRoutes);
 
 const UBICACION_SOPORTE =
   "Oficina Central - Soporte IT";
@@ -47,6 +52,8 @@ function obtenerId(valor) {
 function formatearEquipo(equipo) {
   return {
     id: equipo.id,
+    trasladoActivo: equipo.traslado_activo || null,
+    solicitudTransferenciaPendiente: equipo.solicitud_transferencia_pendiente || null,
     codigoBienUso: equipo.codigo_bien_uso,
     tipoEquipo: equipo.tipo_equipo,
     marcaEquipo: equipo.marca,
@@ -96,6 +103,7 @@ function formatearEquipo(equipo) {
 function formatearMovimiento(movimiento) {
   return {
     id: movimiento.id,
+    trasladoId: movimiento.traslado_id,
     equipoId: movimiento.equipo_id,
     tipo: movimiento.tipo_movimiento,
     estadoAnterior: movimiento.estado_anterior,
@@ -122,6 +130,21 @@ function formatearMovimiento(movimiento) {
   };
 }
 
+// Subconsulta indexada por equipo: forma parte de la misma consulta del inventario.
+const CONSULTA_TRASLADO_ACTIVO = `(
+  SELECT json_build_object(
+    'id', t.id, 'tipo', t.tipo, 'estado', t.estado,
+    'origenId', t.dependencia_origen_id, 'origenNombre', t.origen_nombre_historico,
+    'destinoId', t.dependencia_destino_id, 'destinoNombre', t.destino_nombre_historico,
+    'destinoEsSoporte', t.dependencia_destino_id = (
+      SELECT MIN(d.id) FROM dependencias d
+      WHERE d.tipo = 'Oficina Central' AND d.nombre = 'Soporte' AND d.activa = TRUE
+      HAVING COUNT(*) = 1
+    )
+  ) FROM equipo_respaldo_traslados t
+  WHERE t.equipo_id = e.id AND t.estado = 'En traslado'
+) AS traslado_activo`;
+
 async function consultarEquipo(
   ejecutor,
   equipoId,
@@ -131,6 +154,8 @@ async function consultarEquipo(
     `
       SELECT
         e.*,
+        ${CONSULTA_TRASLADO_ACTIVO},
+        ${CONSULTA_TRANSFERENCIA_PENDIENTE},
         COALESCE(
           u.nombre_completo,
           e.registrado_por_nombre_historico
@@ -188,6 +213,8 @@ router.get("/", async (req, res) => {
       `
         SELECT
           e.*,
+          ${CONSULTA_TRASLADO_ACTIVO},
+          ${CONSULTA_TRANSFERENCIA_PENDIENTE},
           COALESCE(
             u.nombre_completo,
             e.registrado_por_nombre_historico
@@ -477,199 +504,42 @@ router.get("/:id/movimientos", async (req, res) => {
 
 /*
  * POST /api/equipos-respaldo/:id/enviar
- * Envía o transfiere un equipo.
+ * Inicia un traslado de un equipo disponible.
  */
 router.post("/:id/enviar", async (req, res) => {
   const equipoId = obtenerId(req.params.id);
-
-  const tipoDestino =
-    limpiarTexto(req.body.tipoDependenciaDestino);
-
-  const dependenciaDestino =
-    limpiarTexto(req.body.dependenciaDestino);
-
-  const ticketRelacionado =
-    limpiarTexto(req.body.ticketRelacionado);
-
-  const recibidoPor =
-    limpiarTexto(req.body.recibidoPor);
-
-  const motivo =
-    limpiarTexto(req.body.motivoEnvio);
-
-  const observacion =
-    limpiarTexto(req.body.observacionEnvio);
-
-  if (!equipoId) {
-    return res.status(400).json({
-      error: "El identificador del equipo no es válido"
-    });
-  }
-
-  if (
-    !["Sucursal", "Oficina Central"].includes(
-      tipoDestino
-    ) ||
-    !dependenciaDestino ||
-    !recibidoPor ||
-    !motivo
-  ) {
-    return res.status(400).json({
-      error:
-        "Destino, recibido por y motivo son obligatorios"
-    });
-  }
-
-  const ubicacionNueva =
-    tipoDestino === "Oficina Central"
-      ? `Oficina Central - ${dependenciaDestino}`
-      : dependenciaDestino;
-
+  const destinoId = obtenerId(req.body.dependenciaDestinoId);
+  const motivo = limpiarTexto(req.body.motivoEnvio);
+  const observacion = limpiarTexto(req.body.observacionEnvio);
+  const referencia = limpiarTexto(req.body.ticketRelacionado);
+  if (!equipoId || !destinoId || !motivo) return res.status(400).json({ error: 'Equipo, destino y motivo son obligatorios' });
   const cliente = await pool.connect();
-
   try {
-    await cliente.query("BEGIN");
-
-    const equipo = await consultarEquipo(
-      cliente,
-      equipoId,
-      true
-    );
-
+    await cliente.query('BEGIN');
+    let ticketId = null;
+    if (referencia) {
+      const ticket = await cliente.query('SELECT id, dependencia_id FROM tickets WHERE numero_ticket = $1 FOR UPDATE', [referencia]);
+      if (!ticket.rowCount || String(ticket.rows[0].dependencia_id) !== String(destinoId)) {
+        await cliente.query('ROLLBACK');
+        return res.status(400).json({ error: 'El ticket debe existir y pertenecer al destino seleccionado' });
+      }
+      ticketId = ticket.rows[0].id;
+    }
+    const equipo = await consultarEquipo(cliente, equipoId, true);
     if (!equipo) {
-      await cliente.query("ROLLBACK");
-
-      return res.status(404).json({
-        error: "El equipo no existe"
-      });
+      await cliente.query('ROLLBACK');
+      return res.status(404).json({ error: 'El equipo no existe' });
     }
-
-    if (
-      !["Disponible", "Enviado"].includes(
-        equipo.estado
-      )
-    ) {
-      await cliente.query("ROLLBACK");
-
-      return res.status(409).json({
-        error:
-          "El equipo no está disponible para envío o transferencia"
-      });
-    }
-
-    const dependenciaResultado =
-      await cliente.query(
-        `
-          SELECT id
-          FROM dependencias
-          WHERE tipo = $1
-            AND (
-              nombre = $2
-              OR codigo = $2
-            )
-          LIMIT 1
-        `,
-        [
-          tipoDestino,
-          dependenciaDestino
-        ]
-      );
-
-    const dependenciaDestinoId =
-      dependenciaResultado.rows[0]?.id || null;
-
-    const tipoMovimiento =
-      equipo.estado === "Enviado"
-        ? "Transferencia"
-        : "Envío";
-
-    await cliente.query(
-      `
-        UPDATE equipos_respaldo
-        SET
-          estado = 'Enviado',
-          ubicacion_actual = $1,
-          dependencia_actual_id = $2
-        WHERE id = $3
-      `,
-      [
-        ubicacionNueva,
-        dependenciaDestinoId,
-        equipoId
-      ]
-    );
-
-    await cliente.query(
-      `
-        INSERT INTO equipo_respaldo_movimientos (
-          equipo_id,
-          tipo_movimiento,
-          estado_anterior,
-          estado_nuevo,
-          ubicacion_anterior,
-          ubicacion_nueva,
-          dependencia_origen_id,
-          dependencia_destino_id,
-          ticket_relacionado,
-          recibido_por,
-          motivo,
-          observacion,
-          usuario_id,
-          usuario_nombre_historico,
-          usuario_cedula_historica
-        )
-        VALUES (
-          $1, $2, $3, 'Enviado',
-          $4, $5, $6, $7,
-          $8, $9, $10, $11,
-          $12, $13, $14
-        )
-      `,
-      [
-        equipoId,
-        tipoMovimiento,
-        equipo.estado,
-        equipo.ubicacion_actual,
-        ubicacionNueva,
-        equipo.dependencia_actual_id,
-        dependenciaDestinoId,
-        ticketRelacionado,
-        recibidoPor,
-        motivo,
-        observacion,
-        req.usuario.id,
-        req.usuario.nombreCompleto,
-        req.usuario.cedula
-      ]
-    );
-
-    const equipoActualizado =
-      await consultarEquipo(
-        cliente,
-        equipoId
-      );
-
-    await cliente.query("COMMIT");
-
-    res.json({
-      mensaje:
-        "Movimiento del equipo registrado correctamente",
-      equipo: formatearEquipo(
-        equipoActualizado
-      )
-    });
+    const traslado = await iniciarTraslado(cliente, equipo, destinoId, ticketId, motivo, observacion, req.usuario);
+    await registrarEventoTicket(cliente, ticketId, req.usuario, 'EQUIPO_RESPALDO_DESPACHADO',
+      'Traslado #' + traslado.id + ': ' + equipo.codigo_bien_uso + ' · ' + equipo.tipo_equipo + ' ' + equipo.marca + ' ' + equipo.modelo + ' hacia ' + traslado.destino_nombre_historico, req.ip);
+    const actualizado = await consultarEquipo(cliente, equipoId);
+    await cliente.query('COMMIT');
+    res.json({ mensaje: 'Equipo en traslado. La dependencia destino debe confirmar la recepción.', traslado, equipo: formatearEquipo(actualizado) });
   } catch (error) {
-    await cliente.query("ROLLBACK");
-
-    console.error(
-      "Error al enviar o transferir equipo:",
-      error
-    );
-
-    res.status(500).json({
-      error:
-        "No fue posible registrar el movimiento"
-    });
+    await cliente.query('ROLLBACK');
+    console.error('Error al iniciar traslado:', error);
+    res.status(error.status || (error.code === '23505' ? 409 : 500)).json({ error: error.status ? error.message : 'No fue posible iniciar el traslado' });
   } finally {
     cliente.release();
   }
@@ -682,15 +552,13 @@ router.post("/:id/enviar", async (req, res) => {
 router.post("/:id/enviar-ticket", async (req, res) => {
   const equipoId = obtenerId(req.params.id);
   const ticketId = obtenerId(req.body.ticketId);
-  const recibidoPor =
-    limpiarTexto(req.body.recibidoPor);
   const observacion =
     limpiarTexto(req.body.observacion);
 
-  if (!equipoId || !ticketId || !recibidoPor) {
+  if (!equipoId || !ticketId) {
     return res.status(400).json({
       error:
-        "Equipo, ticket y persona receptora son obligatorios"
+        "Equipo y ticket son obligatorios"
     });
   }
 
@@ -788,78 +656,8 @@ router.post("/:id/enviar-ticket", async (req, res) => {
       });
     }
 
-    const ubicacionNueva =
-      ticket.tipo_dependencia ===
-        "Oficina Central" &&
-      !String(ticket.dependencia)
-        .toLowerCase()
-        .startsWith("oficina central")
-        ? `Oficina Central - ${ticket.dependencia}`
-        : ticket.dependencia;
-
-    await cliente.query(
-      `
-        UPDATE equipos_respaldo
-        SET
-          estado = 'Enviado',
-          ubicacion_actual = $1,
-          dependencia_actual_id = $2
-        WHERE id = $3
-      `,
-      [
-        ubicacionNueva,
-        ticket.dependencia_id,
-        equipoId
-      ]
-    );
-
-    const motivo =
-      `Respaldo enviado por el ticket ${ticket.numero_ticket}. ` +
-      `Equipo afectado: ${tipoReportado} ` +
-      `(${ticket.codigo_referencia || "sin código"}).`;
-
-    await cliente.query(
-      `
-        INSERT INTO equipo_respaldo_movimientos (
-          equipo_id,
-          tipo_movimiento,
-          estado_anterior,
-          estado_nuevo,
-          ubicacion_anterior,
-          ubicacion_nueva,
-          dependencia_origen_id,
-          dependencia_destino_id,
-          ticket_relacionado,
-          recibido_por,
-          motivo,
-          observacion,
-          usuario_id,
-          usuario_nombre_historico,
-          usuario_cedula_historica
-        )
-        VALUES (
-          $1, 'Envío', $2, 'Enviado',
-          $3, $4, $5, $6,
-          $7, $8, $9, $10,
-          $11, $12, $13
-        )
-      `,
-      [
-        equipoId,
-        equipo.estado,
-        equipo.ubicacion_actual,
-        ubicacionNueva,
-        equipo.dependencia_actual_id,
-        ticket.dependencia_id,
-        ticket.numero_ticket,
-        recibidoPor,
-        motivo,
-        observacion,
-        req.usuario.id,
-        req.usuario.nombreCompleto,
-        req.usuario.cedula
-      ]
-    );
+    const motivo = 'Respaldo para ticket ' + ticket.numero_ticket + '. Equipo afectado: ' + tipoReportado + ' (' + (ticket.codigo_referencia || 'sin código') + ').';
+    const traslado = await iniciarTraslado(cliente, equipo, ticket.dependencia_id, ticketId, motivo, observacion, req.usuario);
 
     const estadoNuevo = [
       "Pendiente",
@@ -900,35 +698,9 @@ router.post("/:id/enviar-ticket", async (req, res) => {
       ]
     );
 
-    await cliente.query(
-      `
-        INSERT INTO ticket_historial (
-          ticket_id,
-          usuario_id,
-          accion,
-          estado_anterior,
-          estado_nuevo,
-          detalle,
-          ip_address,
-          usuario_nombre_historico,
-          usuario_cedula_historica
-        )
-        VALUES (
-          $1, $2, 'EQUIPO_RESPALDO_ENVIADO',
-          $3, $4, $5, $6, $7, $8
-        )
-      `,
-      [
-        ticketId,
-        req.usuario.id,
-        ticket.estado,
-        estadoNuevo,
-        `Equipo backup ${equipo.codigo_bien_uso} enviado a ${ubicacionNueva}. Recibido por: ${recibidoPor}.`,
-        req.ip,
-        req.usuario.nombreCompleto,
-        req.usuario.cedula
-      ]
-    );
+    await registrarEventoTicket(cliente, ticketId, req.usuario, 'EQUIPO_RESPALDO_DESPACHADO',
+      'Traslado #' + traslado.id + ': ' + equipo.codigo_bien_uso + ' · ' + equipo.tipo_equipo + ' ' + equipo.marca + ' ' + equipo.modelo + ' hacia ' + traslado.destino_nombre_historico,
+      req.ip, ticket.estado, estadoNuevo);
 
     const equipoActualizado =
       await consultarEquipo(
@@ -940,7 +712,7 @@ router.post("/:id/enviar-ticket", async (req, res) => {
 
     res.json({
       mensaje:
-        `Equipo backup ${equipo.codigo_bien_uso} enviado a ${ubicacionNueva}`,
+        `Equipo backup ${equipo.codigo_bien_uso} en traslado hacia ${traslado.destino_nombre_historico}`,
       equipo: formatearEquipo(
         equipoActualizado
       ),
@@ -958,8 +730,8 @@ router.post("/:id/enviar-ticket", async (req, res) => {
       error
     );
 
-    res.status(500).json({
-      error:
+    res.status(error.status || (error.code === "23505" ? 409 : 500)).json({
+      error: error.status ? error.message :
         "No fue posible enviar el equipo de respaldo"
     });
   } finally {
@@ -1088,12 +860,12 @@ router.patch("/:id/estado", async (req, res) => {
       });
     }
 
-    if (equipo.estado === "Baja") {
+    if (["Baja", "En traslado", "En uso"].includes(equipo.estado)) {
       await cliente.query("ROLLBACK");
 
       return res.status(409).json({
         error:
-          "Un equipo dado de baja no puede modificarse"
+          "No se puede cambiar directamente el estado de un equipo dado de baja, en traslado o en uso"
       });
     }
 

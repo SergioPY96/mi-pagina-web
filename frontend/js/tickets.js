@@ -380,12 +380,25 @@ function sincronizarSesionUsuario(usuario) {
   );
 }
 
+window.usuarioSucursalHabilitado = false;
+function actualizarAccesosSucursal(usuario) {
+  const habilitado = usuario?.rol === 'USUARIO' && usuario.tipoDependencia === 'Sucursal' && usuario.dependenciaActiva === true;
+  window.usuarioSucursalHabilitado = habilitado;
+  document.getElementById('btnRegistroBienUso').hidden = !habilitado;
+  document.getElementById('tabRespaldos').hidden = !habilitado;
+  document.getElementById('tabMisTickets').hidden = !habilitado;
+  document.getElementById('pestanasPortal').hidden = !habilitado;
+  window.dispatchEvent(new CustomEvent('acceso-sucursal-actualizado', { detail: habilitado }));
+}
+
 async function validarSesionUsuarioBackend() {
+  actualizarAccesosSucursal(null);
   try {
     const respuesta = await fetch(
       "/api/auth/me",
       {
         method: "GET",
+        cache: "no-store",
         credentials: "same-origin"
       }
     );
@@ -419,6 +432,7 @@ async function validarSesionUsuarioBackend() {
     sincronizarSesionUsuario(
       datos.usuario
     );
+    actualizarAccesosSucursal(datos.usuario);
 
     return true;
   } catch (error) {
@@ -2350,7 +2364,11 @@ async function cargarConversacionTicket(
               item =>
                 [
                   "RESPUESTA_SOPORTE",
-                  "EQUIPO_RESPALDO_ENVIADO"
+                  "EQUIPO_RESPALDO_ENVIADO",
+                  "EQUIPO_RESPALDO_DESPACHADO",
+                  "EQUIPO_RESPALDO_RECIBIDO",
+                  "EQUIPO_RESPALDO_DEVOLUCION_INICIADA",
+                  "EQUIPO_RESPALDO_DEVUELTO"
                 ].includes(item.accion)
             )
             .map(item => ({
@@ -2358,7 +2376,7 @@ async function cargarConversacionTicket(
                 `historial-${item.id}`,
 
               origen:
-                "SOPORTE",
+                ["EQUIPO_RESPALDO_RECIBIDO", "EQUIPO_RESPALDO_DEVOLUCION_INICIADA"].includes(item.accion) ? "USUARIO" : "SOPORTE",
 
               tipo:
                 item.accion,

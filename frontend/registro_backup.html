@@ -10,7 +10,7 @@
   <title>La Plata Soporte IT - Equipos de respaldo</title>
 
   <link rel="stylesheet" href="css/panel_soporte.css">
-  <link rel="stylesheet" href="css/registro_backup.css?v=3">
+  <link rel="stylesheet" href="css/registro_backup.css?v=6">
 
   <script>
     document.documentElement.style.visibility = "hidden";
@@ -458,6 +458,7 @@
 
         </div>
 
+        <p id="mensajeInventarioBackup" role="status"></p>
         <div
           id="resumenBackup"
           class="resumen-backup">
@@ -500,7 +501,9 @@
 
               <option value="">Todos los estados</option>
               <option value="Disponible">Disponible</option>
-              <option value="Enviado">Enviado</option>
+              <option value="Enviado">Enviado (histórico)</option>
+              <option value="En traslado">En traslado</option>
+              <option value="En uso">En uso</option>
               <option value="En reparación">En reparación</option>
               <option value="Baja">Baja</option>
 
@@ -534,7 +537,7 @@
         <div class="ayuda-listado-backup">
 
           <span>
-            “Enviar equipo” permite asignarlo o transferirlo a otra sucursal.
+            “Enviar equipo” inicia un traslado; el destino confirma la recepción.
           </span>
 
           <span>
@@ -570,6 +573,29 @@
     </section>
 
   </main>
+
+  <div id="modalDevolucionSoporte" class="modal-backup" role="dialog" aria-modal="true" aria-labelledby="tituloDevolucionSoporte">
+    <div class="modal-backup-contenido">
+      <div class="modal-backup-header"><h3 id="tituloDevolucionSoporte">Devolución a Soporte IT</h3><button type="button" class="btn-cerrar-modal" id="cerrarDevolucionSoporte" aria-label="Cerrar devolución">✕</button></div>
+      <div class="modal-backup-body">
+        <div id="detalleDevolucionSoporte"></div><p id="errorRecepcionSoporte" role="alert"></p>
+        <div id="revisionTransferenciaSoporte" hidden>
+          <div class="form-grupo"><label for="motivoRechazoTransferencia">Motivo del rechazo (obligatorio al rechazar)</label><textarea id="motivoRechazoTransferencia" maxlength="2000"></textarea></div>
+          <div class="modal-backup-acciones"><button type="button" class="btn-cancelar-backup" id="rechazarTransferenciaSoporte">Rechazar</button><button type="button" class="btn-guardar-backup" id="aprobarTransferenciaSoporte">Aprobar traslado</button></div>
+        </div>
+        <button type="button" class="btn-guardar-backup" id="mostrarRecepcionSoporte" hidden>Recepcionar</button>
+        <form id="formRecepcionSoporte" hidden>
+          <p>Confirme que recibió físicamente el equipo y seleccione cómo queda en Soporte IT.</p>
+          <div class="form-grid-backup">
+            <div class="form-grupo"><label for="estadoFinalSoporte">Estado después de recepción *</label><select id="estadoFinalSoporte" required><option value="">Seleccionar</option><option value="Disponible">Disponible</option><option value="En reparación">En reparación</option></select></div>
+            <div class="form-grupo"><label for="estadoFisicoSoporte">Estado físico *</label><select id="estadoFisicoSoporte" required><option value="">Seleccionar</option><option value="Bueno">Bueno</option><option value="Regular">Regular</option><option value="Requiere revisión">Requiere revisión</option></select></div>
+            <div class="form-grupo form-grupo-full"><label for="observacionRecepcionSoporte">Observación (obligatoria para reparación)</label><textarea id="observacionRecepcionSoporte" maxlength="2000"></textarea></div>
+          </div>
+          <div class="modal-backup-acciones"><button type="submit" class="btn-guardar-backup" id="confirmarRecepcionSoporte">Confirmar recepción física</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL DE ENVÍO O TRANSFERENCIA -->
   <div
@@ -630,7 +656,6 @@
 
               <option value="">Seleccionar</option>
               <option value="Sucursal">Sucursal</option>
-              <option value="Oficina Central">Oficina Central</option>
 
             </select>
 
@@ -665,23 +690,12 @@
 
           </div>
 
-          <div class="form-grupo">
 
-            <label for="recibidoPor">
-              Recibido por *
-            </label>
-
-            <input
-              type="text"
-              id="recibidoPor"
-              placeholder="Nombre de quien recibe">
-
-          </div>
 
           <div class="form-grupo form-grupo-full">
 
             <label for="motivoEnvio">
-              Motivo del envío o transferencia *
+              Motivo del envío *
             </label>
 
             <textarea
@@ -1306,7 +1320,8 @@
 
   </div>
 
-  <script src="js/registro_backup_api.js?v=5"></script>
+  <script src="js/registro_backup_api.js?v=9"></script>
+  <script src="js/devoluciones_soporte.js?v=3"></script>
 
   <script>
     window.addEventListener("DOMContentLoaded", () => {

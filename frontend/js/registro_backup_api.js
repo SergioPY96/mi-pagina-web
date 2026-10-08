@@ -96,37 +96,17 @@ async function cerrarSesionAdmin() {
   }
 }
 
-function generarOpcionesSucursales() {
-  let opciones =
-    '<option value="">Seleccionar sucursal</option>';
-
-  for (let numero = 1; numero <= 100; numero++) {
-    const sucursal =
-      String(numero).padStart(2, "0");
-
-    opciones += `
-      <option value="Sucursal ${sucursal}">
-        Sucursal ${sucursal}
-      </option>
-    `;
-  }
-
-  return opciones;
+let dependenciasBackup = [];
+async function cargarDependenciasBackup() {
+  const datos = await solicitarApi('/api/dependencias');
+  dependenciasBackup = datos.dependencias.filter(d => d.tipo === 'Sucursal' && d.activa === true);
+  controlarDestinoBackup();
 }
-
-function generarOpcionesOficina() {
-  return `
-    <option value="">Seleccionar oficina o área</option>
-    <option value="Soporte IT">Soporte IT</option>
-    <option value="Administración">Administración</option>
-    <option value="Gerencia">Gerencia</option>
-    <option value="Depósito Central">Depósito Central</option>
-    <option value="Sistemas">Sistemas</option>
-    <option value="Auditoría">Auditoría</option>
-    <option value="Marketing">Marketing</option>
-    <option value="Oficina Central">Oficina Central</option>
-  `;
+function opcionesDependenciaBackup(tipo) {
+  return '<option value="">Seleccionar destino</option>' + dependenciasBackup.filter(d => d.tipo === tipo)
+    .map(d => '<option value="' + Number(d.id) + '">' + escaparHTML(d.nombre) + '</option>').join('');
 }
+function generarOpcionesSucursales() { return opcionesDependenciaBackup('Sucursal'); }
 
 function controlarDestinoBackup() {
   const tipoDestino =
@@ -152,16 +132,6 @@ function controlarDestinoBackup() {
 
     destino.innerHTML =
       generarOpcionesSucursales();
-
-    return;
-  }
-
-  if (tipoDestino === "Oficina Central") {
-    etiqueta.textContent =
-      "Oficina / Área destino *";
-
-    destino.innerHTML =
-      generarOpcionesOficina();
 
     return;
   }
@@ -297,6 +267,7 @@ async function registrarEquipoBackup() {
 }
 
 function badgeEstadoBackup(estado) {
+  if (["En traslado", "En uso"].includes(estado)) return `<span class="badge-backup">${escaparHTML(estado)}</span>`;
   if (estado === "Disponible") {
     return `
       <span class="badge-backup badge-devuelto">
@@ -362,6 +333,8 @@ function actualizarResumenBackup(equipos) {
   ).length;
 
   resumen.innerHTML = `
+    <div class="resumen-item-backup"><span>En traslado</span><strong>${equipos.filter(e => e.estado === "En traslado").length}</strong></div>
+    <div class="resumen-item-backup"><span>En uso</span><strong>${equipos.filter(e => e.estado === "En uso").length}</strong></div>
     <div class="resumen-item-backup">
       <span>Disponibles</span>
       <strong>${disponibles}</strong>
@@ -501,7 +474,7 @@ function renderizarInventarioBackup() {
       equipo.ubicacionActual || "-";
 
     fila.insertCell(2).innerHTML =
-      badgeEstadoBackup(equipo.estado);
+      badgeEstadoBackup(equipo.estado) + (equipo.solicitudTransferenciaPendiente ? '<small class="solicitud-traslado-pendiente">Solicitud de traslado pendiente</small>' : '');
 
     fila.insertCell(3).textContent =
       formatearFecha(
@@ -513,8 +486,7 @@ function renderizarInventarioBackup() {
     let botonEnvio = "";
 
     if (
-      equipo.estado === "Disponible" ||
-      equipo.estado === "Enviado"
+      equipo.estado === "Disponible"
     ) {
       botonEnvio = `
         <button
@@ -532,7 +504,7 @@ function renderizarInventarioBackup() {
 
     let botonEstado = "";
 
-    if (equipo.estado !== "Baja") {
+    if (!["Baja", "En traslado", "En uso"].includes(equipo.estado)) {
       botonEstado = `
         <button
           type="button"
@@ -562,12 +534,24 @@ function renderizarInventarioBackup() {
             Historial
           </button>
 
+          ${accionesTrasladoInventario(equipo)}
           ${botonEnvio}
           ${botonEstado}
         </div>
       </details>
     `;
   });
+}
+
+function accionesTrasladoInventario(equipo) {
+  if (equipo.solicitudTransferenciaPendiente) return `<button type="button" class="btn-detalle-backup" onclick="abrirTrasladoInventario(${Number(equipo.id)})">Revisar solicitud de traslado</button>`;
+  const traslado = equipo.trasladoActivo;
+  if (equipo.estado !== 'En traslado' || !traslado || traslado.estado !== 'En traslado') return '';
+  const recibir = traslado.tipo === 'Devolución' && traslado.destinoEsSoporte === true;
+  return `
+    <button type="button" class="btn-detalle-backup" onclick="abrirTrasladoInventario(${Number(equipo.id)}, false)">Ver traslado</button>
+    ${recibir ? `<button type="button" class="btn-estado-backup" onclick="abrirTrasladoInventario(${Number(equipo.id)}, true)">Recepcionar devolución</button>` : ''}
+  `;
 }
 
 async function cargarInventarioBackup(
@@ -659,9 +643,6 @@ function limpiarFormularioEnvio() {
     "ticketRelacionado"
   ).value = "";
 
-  document.getElementById(
-    "recibidoPor"
-  ).value = "";
 
   document.getElementById(
     "motivoEnvio"
@@ -678,8 +659,7 @@ function abrirModalEnvioBackup(id) {
   if (!equipo) return;
 
   if (
-    equipo.estado === "Baja" ||
-    equipo.estado === "En reparación"
+    equipo.estado !== "Disponible"
   ) {
     alert(
       "El equipo no está disponible para envío en su estado actual."
@@ -715,7 +695,7 @@ function abrirModalEnvioBackup(id) {
   ).textContent =
     equipo.estado === "Enviado"
       ? `Ubicación actual: ${equipo.ubicacionActual}`
-      : "Seleccione el destino y los datos de recepción.";
+      : "Seleccione el destino. El usuario confirmará la recepción.";
 
   document.getElementById(
     "modalEnvioBackup"
@@ -762,10 +742,6 @@ async function guardarEnvioEquipo() {
       ).value
     );
 
-  const recibidoPor =
-    document.getElementById(
-      "recibidoPor"
-    ).value.trim();
 
   const motivoEnvio =
     document.getElementById(
@@ -781,11 +757,10 @@ async function guardarEnvioEquipo() {
     !id ||
     !tipoDependenciaDestino ||
     !dependenciaDestino ||
-    !recibidoPor ||
     !motivoEnvio
   ) {
     alert(
-      "Completa el destino, recibido por y motivo del envío."
+      "Completa el destino y motivo del envío."
     );
 
     return;
@@ -800,9 +775,8 @@ async function guardarEnvioEquipo() {
         method: "POST",
         body: JSON.stringify({
           tipoDependenciaDestino,
-          dependenciaDestino,
+          dependenciaDestinoId: dependenciaDestino,
           ticketRelacionado,
-          recibidoPor,
           motivoEnvio,
           observacionEnvio
         })
@@ -1313,8 +1287,7 @@ function abrirModalDetalleBackup(id) {
   let botones = "";
 
   if (
-    equipo.estado === "Disponible" ||
-    equipo.estado === "Enviado"
+    equipo.estado === "Disponible"
   ) {
     botones += `
       <button
@@ -1330,7 +1303,7 @@ function abrirModalDetalleBackup(id) {
     `;
   }
 
-  if (equipo.estado !== "Baja") {
+  if (!["Baja", "En traslado", "En uso"].includes(equipo.estado)) {
     botones += `
       <button
         type="button"
@@ -1454,7 +1427,7 @@ function abrirModalCambioEstado(id) {
 
   if (
     !equipo ||
-    equipo.estado === "Baja"
+    ["Baja", "En traslado", "En uso"].includes(equipo.estado)
   ) {
     return;
   }
@@ -1716,7 +1689,7 @@ if (overlay && sidebar) {
 window.addEventListener(
   "DOMContentLoaded",
   () => {
-    controlarDestinoBackup();
+    cargarDependenciasBackup().catch(error => alert(error.message));
     cargarInventarioBackup(true);
   }
 );

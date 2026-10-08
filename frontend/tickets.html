@@ -27,6 +27,7 @@
     }
   </script>
   <link rel="stylesheet" href="css/logo-global.css?v=1">
+  <link rel="stylesheet" href="css/respaldos_usuario.css?v=5">
 </head>
 
 <body>
@@ -55,6 +56,8 @@
       <button
         type="button"
         class="btn-registro-bien-top"
+        id="btnRegistroBienUso"
+        hidden
         onclick="window.location.href='registro_bien_uso.html'">
         Registro de código bien de uso
       </button>
@@ -115,7 +118,33 @@
       </div>
     </section>
 
-    <section class="layout-tickets">
+    <nav id="pestanasPortal" class="portal-pestanas" aria-label="Secciones del portal" hidden>
+      <button type="button" id="tabMisTickets" hidden aria-selected="true" aria-controls="seccionMisTickets">Mis tickets</button>
+      <button type="button" id="tabRespaldos" hidden aria-selected="false" aria-controls="seccionRespaldosUsuario">Equipos de respaldo</button>
+    </nav>
+    <section class="panel" id="seccionRespaldosUsuario" hidden>
+      <div class="panel-header"><div><h3>Equipos de respaldo</h3><p>Consulte los equipos enviados y los ya recepcionados.</p></div>
+        <button type="button" class="btn-ver-detalle" id="actualizarRespaldos">Actualizar</button></div>
+      <p id="mensajeRespaldosUsuario" role="status"></p>
+      <section class="respaldo-bandeja" aria-labelledby="tituloEnCamino">
+        <h4 id="tituloEnCamino">EN CAMINO</h4>
+        <div id="listaRespaldosUsuario"></div>
+      </section>
+      <section class="respaldo-bandeja" aria-labelledby="tituloRecepcionados">
+        <h4 id="tituloRecepcionados">EQUIPOS RECEPCIONADOS</h4>
+        <div id="listaAsignadosUsuario"></div>
+      </section>
+      <section class="respaldo-bandeja" aria-labelledby="tituloDevolucionesUsuario">
+        <h4 id="tituloDevolucionesUsuario">EQUIPOS EN DEVOLUCIÓN</h4>
+        <div id="listaDevolucionesUsuario"></div>
+      </section>
+      <section class="respaldo-bandeja" id="seccionSalientesUsuario" aria-labelledby="tituloSalientesUsuario" hidden>
+        <h4 id="tituloSalientesUsuario">TRASLADOS SALIENTES</h4>
+        <div id="listaSalientesUsuario"></div>
+        <details id="historialTransferenciasUsuario" hidden><summary>Solicitudes anteriores</summary><div id="listaHistorialTransferenciasUsuario"></div></details>
+      </section>
+    </section>
+    <section class="layout-tickets" id="seccionMisTickets">
 
       <!-- FORMULARIO -->
       <div class="panel panel-formulario">
@@ -548,7 +577,42 @@
     </div>
   </div>
 
-  <script src="js/tickets.js?v=9"></script>
+  <div id="modalDetalleRespaldo" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="tituloDetalleRespaldo">
+    <div class="modal-contenido">
+      <div class="modal-header"><h3 id="tituloDetalleRespaldo">Detalle del traslado de respaldo</h3><button type="button" id="cerrarDetalleRespaldo" class="btn-cerrar-modal" aria-label="Cerrar detalle">✕</button></div>
+      <div id="contenidoDetalleRespaldo"></div><p id="errorDetalleRespaldo" role="alert"></p>
+      <div class="modal-botones"><button type="button" class="btn-conforme" id="recepcionarRespaldo" hidden>Recepcionar equipo</button></div>
+      <div id="confirmacionRecepcionRespaldo" hidden>
+        <h4>¿Confirma que recibió físicamente este equipo?</h4><p id="textoConfirmacionRespaldo"></p>
+        <div class="modal-botones"><button type="button" class="btn-cancelar" id="cancelarRecepcionRespaldo">Cancelar</button><button type="button" class="btn-conforme" id="confirmarRecepcionRespaldo">Confirmar recepción</button></div>
+      </div>
+    </div>
+  </div>
+  <script src="js/tickets.js?v=14"></script>
+  <div id="modalEquipoAsignado" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="tituloEquipoAsignado">
+    <div class="modal-contenido">
+      <div class="modal-header"><h3 id="tituloEquipoAsignado">Detalle del equipo recepcionado</h3><button type="button" id="cerrarEquipoAsignado" class="btn-cerrar-modal" aria-label="Cerrar detalle del equipo">✕</button></div>
+      <div id="contenidoEquipoAsignado"></div>
+      <p id="errorDevolucionUsuario" role="alert"></p>
+      <div class="modal-botones"><button type="button" class="btn-ver-detalle" id="iniciarDevolucionUsuario" hidden>Iniciar devolución a Soporte IT</button><button type="button" class="btn-ver-detalle" id="iniciarTransferenciaUsuario" hidden>Solicitar traslado a otra sucursal</button></div>
+      <form id="formTransferenciaUsuario" hidden>
+        <h4>Solicitar traslado a otra sucursal</h4>
+        <p>El equipo continuará En uso en su sucursal hasta que Soporte apruebe el traslado.</p>
+        <div class="form-grupo"><label for="destinoTransferenciaUsuario">Sucursal destino *</label><select id="destinoTransferenciaUsuario" required></select></div>
+        <div class="form-grupo"><label for="motivoTransferenciaUsuario">Motivo *</label><textarea id="motivoTransferenciaUsuario" required maxlength="2000"></textarea></div>
+        <div class="form-grupo"><label for="observacionTransferenciaUsuario">Observación opcional</label><textarea id="observacionTransferenciaUsuario" maxlength="2000"></textarea></div>
+        <div class="modal-botones"><button type="button" class="btn-cancelar" id="cancelarTransferenciaUsuario">Cancelar</button><button type="submit" class="btn-conforme" id="confirmarTransferenciaUsuario">Enviar solicitud</button></div>
+      </form>
+      <form id="formDevolucionUsuario" hidden>
+        <h4>Devolver a Oficina Central - Soporte IT</h4>
+        <p>El equipo quedará en traslado hasta que Soporte confirme su recepción.</p>
+        <div class="form-grupo"><label for="motivoDevolucionUsuario">Motivo *</label><textarea id="motivoDevolucionUsuario" required maxlength="2000"></textarea></div>
+        <div class="form-grupo"><label for="observacionDevolucionUsuario">Observación opcional</label><textarea id="observacionDevolucionUsuario" maxlength="2000"></textarea></div>
+        <div class="modal-botones"><button type="button" class="btn-cancelar" id="cancelarDevolucionUsuario">Cancelar</button><button type="submit" class="btn-conforme" id="confirmarDevolucionUsuario">Confirmar devolución</button></div>
+      </form>
+    </div>
+  </div>
+  <script src="js/respaldos_usuario.js?v=6"></script>
 
 </body>
 </html>

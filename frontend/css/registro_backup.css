@@ -1728,3 +1728,11 @@
     text-align: left;
   }
 }
+#detalleDevolucionSoporte p { margin: 10px 0; }
+#errorRecepcionSoporte { color: #a52020; margin: 12px 0; }
+#mensajeInventarioBackup { margin: 16px; color: #17603a; }
+#modalDevolucionSoporte [hidden] { display: none !important; }
+.solicitud-traslado-pendiente { display: block; margin-top: 6px; color: #795418; font-size: .8rem; overflow-wrap: anywhere; }
+#revisionTransferenciaSoporte { margin-top: 20px; }
+#revisionTransferenciaSoporte textarea { width: 100%; box-sizing: border-box; }
+#revisionTransferenciaSoporte .modal-backup-acciones { flex-wrap: wrap; }

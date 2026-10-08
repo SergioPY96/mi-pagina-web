@@ -1,3 +1,4 @@
+import trasladosRespaldoRoutes from "./routes/traslados-respaldo.routes.js";
 import "dotenv/config";
 import express from "express";
 import session from "express-session";
@@ -77,6 +78,7 @@ app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/tickets", ticketsRoutes);
 app.use("/api/equipos-respaldo", equiposRespaldoRoutes);
+app.use("/api/traslados-respaldo", trasladosRespaldoRoutes);
 app.use("/api/bienes-uso", bienesUsoRoutes);
 app.use("/api/mantenimientos", mantenimientosRoutes);
 app.get("/api/health", async (req, res) => {
