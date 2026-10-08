@@ -79,6 +79,11 @@ async function validarSesionUsuario() {
       return false;
     }
 
+    if (datos.usuario.tipoDependencia !== 'Sucursal' || datos.usuario.dependenciaActiva !== true) {
+      window.location.replace('tickets.html');
+      return false;
+    }
+
     usuarioSesion = datos.usuario;
     return true;
   } catch (error) {
@@ -106,23 +111,12 @@ function obtenerDependenciaVisible() {
 }
 
 function mostrarDatosUsuario() {
-  const usuarioLogueado =
-    document.getElementById("usuarioLogueado");
-  const tipoDependencia = document.getElementById(
-    "tipoDependenciaUsuarioHeader"
-  );
-  const dependencia = document.getElementById(
-    "dependenciaUsuarioHeader"
-  );
-
-  usuarioLogueado.textContent =
-    `${usuarioSesion.nombreCompleto} (${usuarioSesion.cedula})`;
-  tipoDependencia.textContent =
-    usuarioSesion.tipoDependencia === "Oficina Central"
-      ? "Oficina asignada"
-      : "Sucursal asignada";
-  dependencia.textContent =
-    obtenerDependenciaVisible() || "Sin asignar";
+  const resumen = document.getElementById('usuarioResumenHeader');
+  const nombre = String(usuarioSesion?.nombreCompleto ?? '').trim();
+  const dependencia = String(usuarioSesion?.dependencia ?? '').trim();
+  resumen.textContent = nombre
+    ? (dependencia ? nombre + ' (' + dependencia + ')' : nombre)
+    : 'Usuario';
 }
 
 function limpiarFormulario() {
@@ -346,5 +340,6 @@ window.addEventListener("load", async () => {
   }
 
   mostrarDatosUsuario();
+  document.body.style.display = '';
   await cargarBienesUso();
 });

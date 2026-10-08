@@ -1,9 +1,5 @@
 import { Router } from "express";
-import {
-  requerirAutenticacion,
-  requerirPasswordActualizada,
-  requerirRol
-} from "../middleware/auth.middleware.js";
+import { cargarUsuarioVigente, exigirPasswordVigente, exigirUsuarioSucursal } from '../middleware/usuario-sucursal.middleware.js';
 import pool from "../config/database.js";
 
 const router = Router();
@@ -18,10 +14,7 @@ const TIPOS_EQUIPO_PERMITIDOS = [
   "Otro"
 ];
 
-router.use(
-  requerirAutenticacion,
-  requerirPasswordActualizada
-);
+router.use(cargarUsuarioVigente, exigirPasswordVigente);
 
 function limpiarTexto(valor) {
   return String(valor ?? "").trim();
@@ -100,7 +93,7 @@ router.get("/", async (req, res) => {
  */
 router.post(
   "/",
-  requerirRol("USUARIO"),
+  exigirUsuarioSucursal,
   async (req, res) => {
     try {
       const codigo = limpiarTexto(req.body.codigo);

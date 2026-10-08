@@ -32,6 +32,7 @@ body {
   background: linear-gradient(90deg, #0b1220 0%, #0f172a 55%, #1e293b 100%);
   color: white;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 18px;
@@ -83,12 +84,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 14px;
+  max-width: 100%;
   flex-wrap: nowrap;
   min-width: 0;
 }
 
 .btn-volver-tickets {
+  flex-shrink: 0;
   height: 38px;
   padding: 0 15px;
   border-radius: 11px;
@@ -113,33 +116,29 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.16);
   padding: 7px 9px 7px 12px;
   border-radius: 13px;
-  min-width: 270px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px 18px;
+  flex-wrap: nowrap;
 }
 
-.usuario-info {
-  display: flex;
-  flex-direction: column;
+#usuarioResumenHeader {
   min-width: 0;
-}
-
-.usuario-label {
-  font-size: 11.5px;
-  color: #cbd5e1;
-  line-height: 1.2;
-}
-
-#usuarioLogueado {
+  flex: 0 1 auto;
   color: #ffffff;
   font-size: 14px;
-  font-weight: 900;
-  line-height: 1.2;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .btn-salir {
+  flex: 0 0 auto;
   height: 34px;
   background: #ffffff;
   color: #0f172a;
@@ -561,17 +560,7 @@ body {
     position: static;
   }
 
-  .topbar {
-    height: auto;
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
 
-  .topbar-right {
-    width: 100%;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
 }
 
 @media (max-width: 768px) {
@@ -607,6 +596,7 @@ body {
   .usuario-panel {
     min-width: 0;
     width: 100%;
+    flex-wrap: wrap;
   }
 
   .contenedor {
@@ -658,71 +648,6 @@ body {
   }
 }
 
-/* AJUSTE NUEVO - TOPBAR CON DEPENDENCIA */
-
-.usuario-panel {
-  min-width: 0;
-  max-width: 560px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  padding: 7px 9px 7px 12px;
-  border-radius: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.usuario-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  max-width: 220px;
-}
-
-.usuario-label {
-  font-size: 11.5px;
-  color: #cbd5e1;
-  line-height: 1.2;
-}
-
-#usuarioLogueado {
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 900;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dependencia-topbar {
-  min-width: 145px;
-  max-width: 190px;
-  padding-left: 12px;
-  border-left: 1px solid rgba(255, 255, 255, 0.18);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.dependencia-topbar span {
-  font-size: 11.5px;
-  color: #cbd5e1;
-  line-height: 1.2;
-  font-weight: 700;
-}
-
-.dependencia-topbar strong {
-  color: #ffffff;
-  font-size: 13.5px;
-  font-weight: 900;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* AJUSTE NUEVO - LISTADO MÁS COMPLETO */
 
 .bien-meta {
@@ -731,37 +656,7 @@ body {
 
 /* RESPONSIVE NUEVO */
 
-@media (max-width: 1100px) {
-  .usuario-panel {
-    max-width: none;
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .dependencia-topbar {
-    min-width: 140px;
-  }
-}
-
 @media (max-width: 768px) {
-  .usuario-panel {
-    width: 100%;
-  }
-
-  .dependencia-topbar {
-    width: 100%;
-    max-width: none;
-    padding-left: 0;
-    padding-top: 8px;
-    margin-top: 4px;
-    border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.18);
-  }
-
-  .dependencia-topbar strong {
-    white-space: normal;
-  }
-
   .bien-meta {
     grid-template-columns: 1fr;
   }
