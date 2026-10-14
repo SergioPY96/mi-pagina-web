@@ -174,7 +174,7 @@ for (const base of ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://[:
 process.env.FIRMA_MOVIL_BASE_URL = 'http://firma.test'; process.env.NODE_ENV = 'production'; assert.throws(movil.baseMovil);
 let llamados = 0, codigo; const limite = limitar(2);
 const res = { set() { return this; }, status(c) { codigo = c; return this; }, json() {} };
-for (let i = 0; i < 3; i++) limite({ socket: { remoteAddress: 'test' } }, res, () => llamados++);
+for (let i = 0; i < 3; i++) limite({ ip: '203.0.113.10' }, res, () => llamados++);
 assert.equal(llamados, 2); assert.equal(codigo, 429);
 const migracion = await fs.readFile(new URL('../migrations/020_tokens_firma_movil.sql', import.meta.url), 'utf8');
 validarSqlNoDestructivo('020_tokens_firma_movil.sql', prepararSql(migracion));

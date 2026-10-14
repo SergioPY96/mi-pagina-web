@@ -10,6 +10,7 @@ import connectPgSimple from "connect-pg-simple";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pool from "./config/database.js";
+import { obtenerTrustProxyHops } from './config/proxy.js';
 import dependenciasRoutes from "./routes/dependencias.routes.js";
 import usuariosRoutes from "./routes/usuarios.routes.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -38,7 +39,7 @@ const dominioSoporte = (
 // Ampliación acotada a los endpoints que reciben una firma PNG en base64.
 app.use(['/api/firma-movil/firma', '/api/firmas/mi-firma', /^\/api\/personal-logistica\/\d+\/firma$/, /^\/api\/traslados-respaldo\/\d+\/recepcionar$/], express.json({ limit: '360kb' }));
 app.use(express.json());
-app.set("trust proxy", 1);
+app.set("trust proxy", obtenerTrustProxyHops());
 
 app.get("/", (req, res) => {
   const dominioSolicitado = req.hostname.toLowerCase();

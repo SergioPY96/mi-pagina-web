@@ -12,9 +12,10 @@ export function privado(req, res, next) {
     'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin' });
   next();
 }
-// Límites en memoria por conexión/IP; no confiar en X-Forwarded-For del cliente.
-// Adecuado para una instancia LOCAL/TEST. Un despliegue con réplicas necesita un almacén compartido.
-export function limitar(maximo, ventana = 60000, clave = req => req.socket.remoteAddress) {
+// Express resuelve IPv4/IPv6 según TRUST_PROXY_HOPS; no leer X-Forwarded-For aquí.
+// Contadores por proceso: una instancia aplica estos límites; varias necesitan
+// decidir si requieren un límite global con almacenamiento compartido.
+export function limitar(maximo, ventana = 60000, clave = req => String(req.ip || 'sin-ip')) {
   const intentos = new Map();
   return (req, res, next) => {
     const ahora = Date.now(), k = clave(req);
