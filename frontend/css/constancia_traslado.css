@@ -1,0 +1,39 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #111; background: #e9edf2; font-family: Arial, sans-serif; }
+.herramientas { padding: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.herramientas h1 { font-size: 20px; margin: 0; }
+.herramientas button, .herramientas select { padding: 9px 14px; }
+.herramientas p { flex-basis: 100%; margin: 0; font-size: 13px; }
+#mensaje { margin: 12px 16px; }
+.hoja { width: 190mm; padding: 0; margin: 20px auto; background: white; }
+.copia { height: 134mm; padding: 3mm; font-size: 9pt; display: flex; flex-direction: column; }
+.copia + .copia { margin-top: 7mm; border-top: 1px dashed #777; }
+.cabecera { display: grid; grid-template-columns: 27mm 1fr 49mm; border: 1px solid #111; min-height: 21mm; }
+.cabecera img { width: 24mm; height: 19mm; object-fit: contain; padding: 1mm; }
+.cabecera h2 { font-size: 12pt; text-align: center; align-self: center; margin: 0; padding: 2mm; }
+.control { border-left: 1px solid #111; padding: 1mm 2mm; font-size: 8pt; line-height: 1.4; }
+.control div { white-space: nowrap; }
+.archivo { margin: 2mm 0; text-align: right; font-weight: bold; }
+.datos { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.datos th, .datos td { border: 1px solid #111; padding: 1.3mm 2mm; vertical-align: top; text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; }
+.datos th { width: 40mm; font-size: .94em; }
+.datos td { min-height: 5mm; }
+.firmas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 3mm; }
+.firma { min-width: 0; text-align: center; border: 1px solid #111; padding: 1.5mm; }
+.firma + .firma { border-left: 0; }
+.firma h3 { font-size: 9pt; margin: 0 0 1mm; }
+.firma-imagen { height: 18mm; display: flex; align-items: center; justify-content: center; }
+.firma-imagen img { max-height: 100%; max-width: 95%; object-fit: contain; }
+.firma-nombre { min-height: 4mm; overflow-wrap: anywhere; font-size: 8pt; }
+.firma small { display: block; font-size: 7pt; }
+.pie { margin: auto 0 0; padding-top: 1mm; font-size: 7pt; text-align: right; }
+@media screen and (max-width: 760px) { .hoja { margin-left: 12px; margin-right: 12px; } }
+@page { size: A4 portrait; margin: 10mm; }
+@media print {
+  html, body { width: 190mm; margin: 0; padding: 0; background: white; }
+  .herramientas, #mensaje { display: none !important; }
+  .hoja { width: 190mm; margin: 0; }
+  .copia { break-inside: avoid; page-break-inside: avoid; }
+  body.documento-invalido .hoja { display: none; }
+  body.documento-invalido #mensaje { display: block !important; }
+}

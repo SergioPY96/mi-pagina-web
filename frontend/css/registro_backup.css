@@ -828,12 +828,12 @@
 
 .tabla-backup th:nth-child(1),
 .tabla-backup td:nth-child(1) {
-  width: 34%;
+  width: 30%;
 }
 
 .tabla-backup th:nth-child(2),
 .tabla-backup td:nth-child(2) {
-  width: 23%;
+  width: 21%;
 }
 
 .tabla-backup th:nth-child(3),
@@ -844,13 +844,13 @@
 
 .tabla-backup th:nth-child(4),
 .tabla-backup td:nth-child(4) {
-  width: 17%;
+  width: 16%;
   text-align: center;
 }
 
 .tabla-backup th:nth-child(5),
 .tabla-backup td:nth-child(5) {
-  width: 14%;
+  width: 21%;
   text-align: center;
 }
 
@@ -1736,3 +1736,103 @@
 #revisionTransferenciaSoporte { margin-top: 20px; }
 #revisionTransferenciaSoporte textarea { width: 100%; box-sizing: border-box; }
 #revisionTransferenciaSoporte .modal-backup-acciones { flex-wrap: wrap; }
+
+/* Catálogo administrativo de Personal de Logística */
+.acceso-personal-logistica { margin-top: 16px; max-width: 100%; height: auto; padding: 10px 15px; white-space: normal; }
+#personalLogistica { scroll-margin-top: 110px; }
+@media (max-width: 768px) {
+  #personalLogistica { scroll-margin-top: 210px; }
+}
+#personalLogistica, #personalLogistica *, #modalPersonalLogistica, #modalPersonalLogistica * { box-sizing: border-box; }
+#personalLogistica { margin: 24px 0; padding: 24px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; min-width: 0; }
+#personalLogistica h2 { margin-bottom: 16px; }
+#personalLogistica .logistica-controles, #modalPersonalLogistica .logistica-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#personalLogistica button, #personalLogistica select, #modalPersonalLogistica button, #modalPersonalLogistica input { font: inherit; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 100%; }
+#personalLogistica button, #modalPersonalLogistica button { background: #eff6ff; color: #1e3a8a; cursor: pointer; }
+#personalLogistica button:disabled, #modalPersonalLogistica button:disabled { opacity: .6; cursor: wait; }
+#personalLogistica table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+#personalLogistica th, #personalLogistica td { text-align: left; padding: 12px 6px; overflow-wrap: anywhere; border-bottom: 1px solid #e2e8f0; }
+#mensajePersonalLogistica { margin: 12px 0; overflow-wrap: anywhere; }
+#modalPersonalLogistica { margin: auto; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border: 1px solid #cbd5e1; border-radius: 16px; padding: 24px; }
+#modalPersonalLogistica::backdrop { background: rgba(15, 23, 42, .55); }
+#formPersonalLogistica { display: grid; gap: 14px; }
+#nombrePersonalLogistica { width: 100%; box-sizing: border-box; min-width: 0; }
+#errorPersonalLogistica { color: #b91c1c; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #personalLogistica { padding: 14px; }
+  #personalLogistica thead { display: none; }
+  #personalLogistica tr { display: grid; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+  #personalLogistica td { display: block; border: 0; padding: 5px 0; }
+}
+
+/* Las acciones se ajustan al ancho real del inventario, no al texto más largo. */
+.table-wrapper.tabla-backup { container-type: inline-size; container-name: inventario-backup; }
+.tabla-backup .acciones-menu-backup,
+.tabla-backup .acciones-menu-lista { min-width: 0; max-width: 100%; }
+.tabla-backup .acciones-menu-lista { grid-template-columns: minmax(0, 1fr); }
+.tabla-backup .acciones-menu-backup summary,
+.tabla-backup .acciones-menu-lista button {
+  box-sizing: border-box;
+  width: 100%; min-width: 0; max-width: 100%;
+  white-space: normal; overflow-wrap: anywhere;
+  padding: 8px 10px; line-height: 1.4;
+}
+.tabla-backup .acciones-menu-backup summary::after { flex-shrink: 0; }
+@container inventario-backup (max-width: 760px) {
+  .tabla-backup table, .tabla-backup tbody { display: block; width: 100%; }
+  .tabla-backup thead { display: none; }
+  .tabla-backup tbody { padding: 10px; box-sizing: border-box; }
+  .tabla-backup tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%; margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 13px;
+  }
+  .tabla-backup td {
+    display: block; width: auto !important; min-width: 0;
+    padding: 10px 12px; text-align: left !important; overflow-wrap: anywhere;
+  }
+  .tabla-backup td::before { display: block; margin-bottom: 6px; font-weight: 700; color: #64748b; }
+  .tabla-backup td:nth-child(1)::before { content: "Equipo"; }
+  .tabla-backup td:nth-child(2)::before { content: "Ubicación"; }
+  .tabla-backup td:nth-child(3)::before { content: "Estado"; }
+  .tabla-backup td:nth-child(4)::before { content: "Último movimiento"; }
+  .tabla-backup td:nth-child(5)::before { content: "Acciones"; }
+  .tabla-backup td:nth-child(5), .tabla-backup td.sin-registros { grid-column: 1 / -1; }
+  .tabla-backup td.sin-registros::before { display: none; }
+}
+@container inventario-backup (max-width: 420px) {
+  .tabla-backup tbody tr { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+  .tabla-backup td:nth-child(5) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Detalle administrativo del traslado: presentación aislada de sus acciones. */
+#modalDevolucionSoporte .modal-backup-contenido { max-width: 100%; }
+#modalDevolucionSoporte .modal-backup-body { overflow-wrap: anywhere; }
+#modalDevolucionSoporte .traslado-equipo-destacado {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 16px; margin-bottom: 14px;
+  background: #eff6ff; border: 1px solid #dbeafe; border-radius: 12px;
+}
+#modalDevolucionSoporte .traslado-equipo-destacado > div { min-width: 0; }
+#modalDevolucionSoporte .traslado-equipo-destacado h4 { margin: 5px 0 0; color: #0f172a; font-size: 17px; }
+#modalDevolucionSoporte .traslado-etiqueta { color: #475569; font-size: 12px; font-weight: 600; }
+#modalDevolucionSoporte .traslado-detalle-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+#modalDevolucionSoporte .traslado-seccion { min-width: 0; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; }
+#modalDevolucionSoporte .traslado-seccion h4 { margin: 0 0 14px; color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: .7px; }
+#modalDevolucionSoporte .traslado-seccion dl { display: grid; gap: 13px; margin: 0; }
+#modalDevolucionSoporte .traslado-campo { min-width: 0; }
+#modalDevolucionSoporte .traslado-campo dt { color: #64748b; font-size: 12px; margin-bottom: 4px; }
+#modalDevolucionSoporte .traslado-campo dd { margin: 0; color: #0f172a; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+#modalDevolucionSoporte .traslado-trazabilidad { grid-column: 1 / -1; }
+#modalDevolucionSoporte .traslado-trazabilidad dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#modalDevolucionSoporte .traslado-fecha { display: block; color: #64748b; font-size: 12px; margin-top: 4px; }
+#modalDevolucionSoporte .traslado-transporta { padding: 12px; background: #eff6ff; border-radius: 8px; border-left: 3px solid #2563eb; }
+#modalDevolucionSoporte .traslado-transporta dd { font-weight: 700; }
+#modalDevolucionSoporte #mostrarRecepcionSoporte { align-self: flex-end; max-width: 100%; white-space: normal; }
+@media (max-width: 640px) {
+  #modalDevolucionSoporte .traslado-detalle-grid,
+  #modalDevolucionSoporte .traslado-trazabilidad dl { grid-template-columns: minmax(0, 1fr); }
+  #modalDevolucionSoporte .traslado-seccion { padding: 13px; }
+  #modalDevolucionSoporte #mostrarRecepcionSoporte { width: 100%; }
+}

@@ -111,6 +111,7 @@
   </style>
 
   <script src="js/ticket_referencia.js?v=1"></script>
+  <script src="js/logistica_selector.js?v=1"></script>
   <script>
     document.documentElement.style.visibility = "hidden";
 
@@ -148,6 +149,7 @@
     })();
   </script>
   <link rel="stylesheet" href="css/logo-global.css?v=1">
+  <link rel="stylesheet" href="css/firma_usuario.css?v=1">
 </head>
 
 <body>
@@ -582,6 +584,10 @@
 
 
             <label class="gestion-control formulario-respaldo-ancho">
+              <span>Personal de Logística *</span>
+              <select id="logisticaTicket" required><option value="">Seleccione Personal de Logística</option></select>
+            </label>
+            <label class="gestion-control formulario-respaldo-ancho">
               <span>Observación del envío</span>
               <textarea
                 id="observacionRespaldoTicket"
@@ -738,6 +744,7 @@
         <strong id="nombreSoporteHeader">Soporte IT</strong>
       </div>
 
+      <button type="button" class="btn-salir-admin" data-mi-firma>Mi firma registrada</button>
       <button
         type="button"
         class="btn-salir-admin"
@@ -2185,6 +2192,7 @@
         "estadoModalRespaldoTicket"
       ).textContent =
         "Consultando el inventario de equipos backup...";
+      cargarSelectorLogistica("logisticaTicket");
 
       modal.classList.add("activo");
 
@@ -2310,9 +2318,9 @@
           "observacionRespaldoTicket"
         ).value.trim();
 
-      if (!ticket || !equipoId) {
+      if (!ticket || !equipoId || !document.getElementById("logisticaTicket").value) {
         alert(
-          "Seleccione el equipo para iniciar el traslado."
+          "Seleccione el equipo y Personal de Logística para iniciar el traslado."
         );
         return;
       }
@@ -2337,6 +2345,7 @@
             },
             body: JSON.stringify({
               ticketId: ticket.id,
+              personalLogisticaId: document.getElementById("logisticaTicket").value,
               observacion
             })
           }
@@ -3511,5 +3520,6 @@
     );
   </script>
 
+  <script src="js/firma_usuario.js?v=4"></script>
 </body>
 </html>

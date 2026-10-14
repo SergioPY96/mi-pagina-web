@@ -1,4 +1,5 @@
 import { iniciarTraslado, registrarEventoTicket } from "../services/traslados-respaldo.service.js";
+import { bloquearUsuarioDespacho } from '../services/firmas.service.js';
 import equiposUsuarioRoutes from "./equipos-respaldo-usuario.routes.js";
 import { CONSULTA_TRANSFERENCIA_PENDIENTE } from "../services/transferencias-respaldo.service.js";
 import { Router } from "express";
@@ -106,6 +107,7 @@ function formatearMovimiento(movimiento) {
     trasladoId: movimiento.traslado_id,
     equipoId: movimiento.equipo_id,
     tipo: movimiento.tipo_movimiento,
+    personalLogisticaNombreHistorico: movimiento.personal_logistica_nombre_historico ?? null,
     estadoAnterior: movimiento.estado_anterior,
     estadoNuevo: movimiento.estado_nuevo,
     ubicacionAnterior:
@@ -467,15 +469,17 @@ router.get("/:id/movimientos", async (req, res) => {
       `
         SELECT
           m.*,
+          t.personal_logistica_nombre_historico,
           COALESCE(
-            u.nombre_completo,
-            m.usuario_nombre_historico
+            m.usuario_nombre_historico,
+            u.nombre_completo
           ) AS usuario_nombre,
           COALESCE(
-            u.cedula,
-            m.usuario_cedula_historica
+            m.usuario_cedula_historica,
+            u.cedula
           ) AS usuario_cedula
         FROM equipo_respaldo_movimientos m
+        LEFT JOIN equipo_respaldo_traslados t ON t.id = m.traslado_id
         LEFT JOIN usuarios u
           ON u.id = m.usuario_id
         WHERE m.equipo_id = $1
@@ -516,6 +520,7 @@ router.post("/:id/enviar", async (req, res) => {
   const cliente = await pool.connect();
   try {
     await cliente.query('BEGIN');
+    await bloquearUsuarioDespacho(cliente, req.usuario.id);
     let ticketId = null;
     if (referencia) {
       const ticket = await cliente.query('SELECT id, dependencia_id FROM tickets WHERE numero_ticket = $1 FOR UPDATE', [referencia]);
@@ -530,7 +535,7 @@ router.post("/:id/enviar", async (req, res) => {
       await cliente.query('ROLLBACK');
       return res.status(404).json({ error: 'El equipo no existe' });
     }
-    const traslado = await iniciarTraslado(cliente, equipo, destinoId, ticketId, motivo, observacion, req.usuario);
+    const traslado = await iniciarTraslado(cliente, equipo, destinoId, ticketId, motivo, observacion, req.usuario, req.body.personalLogisticaId);
     await registrarEventoTicket(cliente, ticketId, req.usuario, 'EQUIPO_RESPALDO_DESPACHADO',
       'Traslado #' + traslado.id + ': ' + equipo.codigo_bien_uso + ' · ' + equipo.tipo_equipo + ' ' + equipo.marca + ' ' + equipo.modelo + ' hacia ' + traslado.destino_nombre_historico, req.ip);
     const actualizado = await consultarEquipo(cliente, equipoId);
@@ -567,6 +572,7 @@ router.post("/:id/enviar-ticket", async (req, res) => {
   try {
     await cliente.query("BEGIN");
 
+    await bloquearUsuarioDespacho(cliente, req.usuario.id);
     const ticketResultado = await cliente.query(
       `
         SELECT
@@ -657,7 +663,7 @@ router.post("/:id/enviar-ticket", async (req, res) => {
     }
 
     const motivo = 'Respaldo para ticket ' + ticket.numero_ticket + '. Equipo afectado: ' + tipoReportado + ' (' + (ticket.codigo_referencia || 'sin código') + ').';
-    const traslado = await iniciarTraslado(cliente, equipo, ticket.dependencia_id, ticketId, motivo, observacion, req.usuario);
+    const traslado = await iniciarTraslado(cliente, equipo, ticket.dependencia_id, ticketId, motivo, observacion, req.usuario, req.body.personalLogisticaId);
 
     const estadoNuevo = [
       "Pendiente",

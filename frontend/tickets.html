@@ -12,6 +12,7 @@
     rel="stylesheet"
     href="css/tickets.css?v=5">
 
+  <script src="js/logistica_selector.js?v=1"></script>
   <script>
     const usuarioActivo =
       localStorage.getItem("usuarioActivo");
@@ -27,7 +28,8 @@
     }
   </script>
   <link rel="stylesheet" href="css/logo-global.css?v=1">
-  <link rel="stylesheet" href="css/respaldos_usuario.css?v=5">
+  <link rel="stylesheet" href="css/respaldos_usuario.css?v=7">
+  <link rel="stylesheet" href="css/firma_usuario.css?v=2">
 </head>
 
 <body>
@@ -514,7 +516,15 @@
   <div id="modalDetalleRespaldo" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="tituloDetalleRespaldo">
     <div class="modal-contenido">
       <div class="modal-header"><h3 id="tituloDetalleRespaldo">Detalle del traslado de respaldo</h3><button type="button" id="cerrarDetalleRespaldo" class="btn-cerrar-modal" aria-label="Cerrar detalle">✕</button></div>
+      <a id="remisionUsuario" class="btn-cancelar" target="_blank" rel="noopener" hidden>Ver / Imprimir remisión</a>
       <div id="contenidoDetalleRespaldo"></div><p id="errorDetalleRespaldo" role="alert"></p>
+      <form id="formDespachoTransferencia" hidden>
+        <h4>Despachar transferencia</h4>
+        <p>Confirme la entrega física del equipo a Logística para el destino indicado.</p>
+        <label for="logisticaDespacho">Personal de Logística *</label>
+        <select id="logisticaDespacho" required><option value="">Seleccione Personal de Logística</option></select>
+        <div class="modal-botones"><button type="submit" id="confirmarDespachoTransferencia" class="btn-conforme">Confirmar despacho</button></div>
+      </form>
       <div class="modal-botones"><button type="button" class="btn-conforme" id="recepcionarRespaldo" hidden>Recepcionar equipo</button></div>
       <div id="confirmacionRecepcionRespaldo" hidden>
         <h4>¿Confirma que recibió físicamente este equipo?</h4><p id="textoConfirmacionRespaldo"></p>
@@ -540,6 +550,7 @@
       </form>
       <form id="formDevolucionUsuario" hidden>
         <h4>Devolver a Oficina Central - Soporte IT</h4>
+<div class="form-grupo"><label for="logisticaDevolucion">Personal de Logística *</label><select id="logisticaDevolucion" required><option value="">Seleccione Personal de Logística</option></select></div>
         <p>El equipo quedará en traslado hasta que Soporte confirme su recepción.</p>
         <div class="form-grupo"><label for="motivoDevolucionUsuario">Motivo *</label><textarea id="motivoDevolucionUsuario" required maxlength="2000"></textarea></div>
         <div class="form-grupo"><label for="observacionDevolucionUsuario">Observación opcional</label><textarea id="observacionDevolucionUsuario" maxlength="2000"></textarea></div>
@@ -547,7 +558,8 @@
       </form>
     </div>
   </div>
-  <script src="js/respaldos_usuario.js?v=6"></script>
+  <script src="js/firma_usuario.js?v=4"></script>
+  <script src="js/respaldos_usuario.js?v=12"></script>
 
 </body>
 </html>

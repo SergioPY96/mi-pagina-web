@@ -1,9 +1,11 @@
+import { recibirEnSucursal } from '../services/recepciones-respaldo.service.js';
 import { Router } from 'express';
+import { confirmarMovil, revocarOperacion } from '../services/firma-movil.service.js';
+import { bloquearTitular } from '../services/firmas.service.js';
 import pool from '../config/database.js';
 import { cargarUsuarioVigente, exigirPasswordVigente, exigirUsuarioSucursal } from '../middleware/usuario-sucursal.middleware.js';
-import { conflicto, nombreDependencia, registrarEventoTicket } from '../services/traslados-respaldo.service.js';
 import { iniciarDevolucion, recibirDevolucion, obtenerSoporte } from '../services/devoluciones-respaldo.service.js';
-import { solicitarTransferencia, decidirTransferencia } from '../services/transferencias-respaldo.service.js';
+import { solicitarTransferencia, decidirTransferencia, despacharTransferencia } from '../services/transferencias-respaldo.service.js';
 
 const router = Router();
 router.use(cargarUsuarioVigente, exigirPasswordVigente, (req, res, next) => {
@@ -13,23 +15,29 @@ router.use(cargarUsuarioVigente, exigirPasswordVigente, (req, res, next) => {
 });
 
 const consulta = `SELECT t.*, e.codigo_bien_uso, e.tipo_equipo, e.marca, e.modelo, e.estado AS equipo_estado,
-  tk.numero_ticket FROM equipo_respaldo_traslados t
+  tk.numero_ticket,
+  EXISTS (SELECT 1 FROM public.equipo_respaldo_recepciones r WHERE r.traslado_id = t.id AND r.metodo = 'FIRMA_REGISTRADA') AS firma_registrada
+  FROM equipo_respaldo_traslados t
   JOIN equipos_respaldo e ON e.id = t.equipo_id
   LEFT JOIN tickets tk ON tk.id = t.ticket_id`;
 function formatear(t, usuario) {
   return {
     trasladoId: t.id, tipo: t.tipo, estado: t.estado, fechaSalida: t.fecha_salida,
     iniciadoPor: t.solicitado_por_nombre_historico,
+    despachadoPor: t.despachado_por_nombre_historico,
+    personalLogisticaId: t.personal_logistica_id ?? null,
+    personalLogisticaNombreHistorico: t.personal_logistica_nombre_historico ?? null,
     fechaSolicitud: t.fecha_solicitud, fechaAprobacion: t.fecha_aprobacion,
     aprobadoPor: t.aprobado_por_nombre_historico, fechaRechazo: t.fecha_rechazo,
     rechazadoPor: t.rechazado_por_nombre_historico, motivoRechazo: t.motivo_rechazo,
     fechaRecepcion: t.fecha_recepcion, motivo: t.motivo, observacion: t.observacion,
-    recibidoPor: t.recibido_por_nombre_historico,
+    recibidoPor: t.recibido_por_nombre_historico, firmaRegistrada: t.firma_registrada === true,
     equipo: { id: t.equipo_id, codigoBienUso: t.codigo_bien_uso, tipoEquipo: t.tipo_equipo, marca: t.marca, modelo: t.modelo, estado: t.equipo_estado },
     origen: { id: t.dependencia_origen_id, nombre: t.origen_nombre_historico },
     destino: { id: t.dependencia_destino_id, nombre: t.destino_nombre_historico },
     ticket: t.ticket_id ? { id: t.ticket_id, numeroTicket: t.numero_ticket } : null,
-    accionesPermitidas: usuario.rol === 'USUARIO' && ['Envío', 'Transferencia'].includes(t.tipo) && String(t.dependencia_destino_id) === String(usuario.dependenciaId) && t.estado === 'En traslado' ? ['recepcionar'] :
+    accionesPermitidas: usuario.rol === 'USUARIO' && t.tipo === 'Transferencia' && t.estado === 'Aprobado' && String(t.dependencia_origen_id) === String(usuario.dependenciaId) ? ['despachar'] :
+      usuario.rol === 'USUARIO' && ['Envío', 'Transferencia'].includes(t.tipo) && String(t.dependencia_destino_id) === String(usuario.dependenciaId) && t.estado === 'En traslado' ? ['recepcionar'] :
       ['SOPORTE_IT', 'ADMINISTRADOR'].includes(usuario.rol) && t.tipo === 'Transferencia' && t.estado === 'Pendiente de aprobación' ? ['aprobar', 'rechazar'] : []
   };
 }
@@ -51,6 +59,14 @@ router.get('/mis-movimientos', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+router.get('/personal-logistica-activo', async (req, res, next) => {
+  if (req.usuario.rol !== 'USUARIO') return res.status(403).json({ error: 'Consulta exclusiva del portal de sucursal.' });
+  try {
+    const { rows } = await pool.query('SELECT id, nombre FROM public.personal_logistica WHERE activo = TRUE ORDER BY nombre, id');
+    res.json(rows);
+  } catch (error) { next(error); }
+});
+
 router.get('/devoluciones-soporte', async (req, res, next) => {
   if (!['SOPORTE_IT', 'ADMINISTRADOR'].includes(req.usuario.rol)) return res.status(403).json({ error: 'Acceso exclusivo de Soporte' });
   try {
@@ -65,12 +81,12 @@ router.post('/devolucion', async (req, res, next) => {
   const motivo = String(req.body.motivo || '').trim();
   const observacion = String(req.body.observacion || '').trim() || null;
   if (!idValido(req.body.equipoId) || !motivo) return res.status(400).json({ error: 'Equipo y motivo son obligatorios' });
-  if (Object.keys(req.body).some(campo => !['equipoId', 'motivo', 'observacion'].includes(campo))) return res.status(400).json({ error: 'El formulario contiene campos no permitidos' });
+  if (Object.keys(req.body).some(campo => !['equipoId', 'motivo', 'observacion', 'personalLogisticaId'].includes(campo))) return res.status(400).json({ error: 'El formulario contiene campos no permitidos' });
   let cliente;
   try {
     cliente = await pool.connect();
     await cliente.query('BEGIN');
-    const traslado = await iniciarDevolucion(cliente, req.body.equipoId, motivo, observacion, req.usuario, req.ip);
+    const traslado = await iniciarDevolucion(cliente, req.body.equipoId, motivo, observacion, req.usuario, req.ip, req.body.personalLogisticaId);
     await cliente.query('COMMIT');
     res.status(201).json({ mensaje: 'Devolución iniciada hacia Soporte IT.', trasladoId: traslado.id });
   } catch (error) {
@@ -82,6 +98,10 @@ router.post('/devolucion', async (req, res, next) => {
 
 router.post('/:id/recepcionar-soporte', async (req, res, next) => {
   if (!['SOPORTE_IT', 'ADMINISTRADOR'].includes(req.usuario.rol)) return res.status(403).json({ error: 'Solo Soporte puede recepcionar devoluciones' });
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || req.body.autorizarFirma !== true ||
+      Object.keys(req.body).some(k => !['estadoFinal', 'estadoFisico', 'observacion', 'autorizarFirma'].includes(k))) {
+    return res.status(400).json({ error: 'Autorice el uso de su firma registrada; no envíe firmas ni campos adicionales.' });
+  }
   const { estadoFinal, estadoFisico } = req.body;
   const observacion = String(req.body.observacion || '').trim() || null;
   if (!idValido(req.params.id) || !['Disponible', 'En reparación'].includes(estadoFinal) ||
@@ -92,7 +112,7 @@ router.post('/:id/recepcionar-soporte', async (req, res, next) => {
   try {
     cliente = await pool.connect();
     await cliente.query('BEGIN');
-    await recibirDevolucion(cliente, req.params.id, estadoFinal, estadoFisico, observacion, req.usuario, req.ip);
+    await recibirDevolucion(cliente, req.params.id, estadoFinal, estadoFisico, observacion, req.usuario, req.ip, { autorizarFirma: req.body.autorizarFirma });
     await cliente.query('COMMIT');
     res.json({ mensaje: `Devolución recibida. Equipo ${estadoFinal.toLowerCase()} en Soporte IT.` });
   } catch (error) {
@@ -140,7 +160,7 @@ for (const aprobar of [true, false]) {
       await cliente.query('BEGIN');
       await decidirTransferencia(cliente, req.params.id, aprobar, motivo, req.usuario);
       await cliente.query('COMMIT');
-      res.json({ mensaje: aprobar ? 'Traslado aprobado. El equipo está En traslado.' : 'Solicitud rechazada. El equipo continúa En uso en origen.' });
+      res.json({ mensaje: aprobar ? 'Transferencia aprobada. Pendiente de despacho por la sucursal de origen.' : 'Solicitud rechazada. El equipo continúa En uso en origen.' });
     } catch (error) {
       if (cliente) await cliente.query('ROLLBACK');
       if (error.status || error.code === '23505') return res.status(error.status || 409).json({ error: error.status ? error.message : 'Existe otra operación incompatible' });
@@ -148,6 +168,27 @@ for (const aprobar of [true, false]) {
     } finally { cliente?.release(); }
   });
 }
+
+router.post('/:id/despachar', async (req, res, next) => {
+  if (req.usuario.rol !== 'USUARIO') return res.status(403).json({ error: 'Solo la sucursal de origen puede despachar.' });
+  const body = req.body;
+  if (!idValido(req.params.id) || !body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || !Object.hasOwn(body, 'personalLogisticaId')) {
+    return res.status(400).json({ error: 'Seleccione únicamente Personal de Logística.' });
+  }
+  let cliente;
+  try {
+    cliente = await pool.connect();
+    await cliente.query('BEGIN');
+    await despacharTransferencia(cliente, req.params.id, req.usuario.id, body.personalLogisticaId);
+    await cliente.query('COMMIT');
+    res.json({ mensaje: 'Transferencia despachada. El equipo está En traslado.' });
+  } catch (error) {
+    if (cliente) await cliente.query('ROLLBACK');
+    if (error.status) return res.status(error.status).json({ error: error.message });
+    next(error);
+  } finally { cliente?.release(); }
+});
 
 router.get('/:id', async (req, res, next) => {
   if (!idValido(req.params.id)) return res.status(400).json({ error: 'ID de traslado inválido' });
@@ -170,28 +211,19 @@ router.post('/:id/recepcionar', async (req, res, next) => {
   try {
     cliente = await pool.connect();
     await cliente.query('BEGIN');
-    const resultado = await cliente.query('SELECT * FROM equipo_respaldo_traslados WHERE id = $1 AND dependencia_destino_id = $2 FOR UPDATE', [req.params.id, req.usuario.dependenciaId]);
-    const traslado = resultado.rows[0];
-    if (!traslado) throw conflicto('Traslado no encontrado o sin permiso', 404);
-    if (!['Envío','Transferencia'].includes(traslado.tipo)) throw conflicto('Esta recepción solo admite envíos o transferencias hacia la dependencia');
-    if (traslado.tipo === 'Transferencia' && !['En traslado','Recibido'].includes(traslado.estado)) throw conflicto('Traslado no encontrado o sin permiso', 404);
-    const equipo = (await cliente.query('SELECT * FROM equipos_respaldo WHERE id = $1 FOR UPDATE', [traslado.equipo_id])).rows[0];
-    if (traslado.estado !== 'En traslado' || equipo.estado !== 'En traslado') throw conflicto('El traslado ya fue recibido o no está disponible para recepción');
-    if (String(equipo.dependencia_actual_id) !== String(traslado.dependencia_origen_id)) throw conflicto('La custodia del equipo no coincide con el origen');
-    const destino = (await cliente.query('SELECT * FROM dependencias WHERE id = $1', [traslado.dependencia_destino_id])).rows[0];
-    const ubicacion = nombreDependencia(destino);
-    await cliente.query("UPDATE equipo_respaldo_traslados SET estado = 'Recibido', recibido_por_id = $2, recibido_por_nombre_historico = $3, fecha_recepcion = NOW() WHERE id = $1", [traslado.id, req.usuario.id, req.usuario.nombreCompleto]);
-    await cliente.query("UPDATE equipos_respaldo SET estado = 'En uso', dependencia_actual_id = $2, ubicacion_actual = $3 WHERE id = $1", [equipo.id, destino.id, ubicacion]);
-    await cliente.query(`INSERT INTO equipo_respaldo_movimientos
-      (equipo_id, traslado_id, tipo_movimiento, estado_anterior, estado_nuevo,
-       ubicacion_anterior, ubicacion_nueva, dependencia_origen_id, dependencia_destino_id,
-       recibido_por, usuario_id, usuario_nombre_historico, usuario_cedula_historica, motivo, ticket_relacionado)
-      VALUES ($1,$2,'Recepción','En traslado','En uso',$3,$4,$5,$6,$7,$8,$7,$9,$10,
-        (SELECT numero_ticket FROM tickets WHERE id = $11))`,
-    [equipo.id, traslado.id, equipo.ubicacion_actual, ubicacion, traslado.dependencia_origen_id,
-      destino.id, req.usuario.nombreCompleto, req.usuario.id, req.usuario.cedula, traslado.motivo, traslado.ticket_id]);
-    await registrarEventoTicket(cliente, traslado.ticket_id, req.usuario, 'EQUIPO_RESPALDO_RECIBIDO',
-      `Traslado #${traslado.id}: ${equipo.codigo_bien_uso} · ${equipo.tipo_equipo} ${equipo.marca} ${equipo.modelo} recibido en ${ubicacion} por ${req.usuario.nombreCompleto}.`, req.ip);
+    if (Object.hasOwn(req.body || {}, 'tokenId')) {
+      if (req.get('X-Firma-Movil') !== '1') throw Object.assign(new Error('Solicitud no autorizada.'), { status: 403 });
+      await confirmarMovil(cliente, req.usuario.id, req.sessionID, req.params.id, req.body, req.ip);
+    } else {
+      // Mantener operativo el circuito previo mientras 020 espera su aplicación.
+      // Con 020 instalada, cerrar autorizaciones antes de bloquear traslado/equipo.
+      const instalada = (await cliente.query("SELECT to_regclass('public.firma_registro_tokens') AS tabla")).rows[0]?.tabla;
+      if (instalada) {
+        await bloquearTitular(cliente, req.usuario.id);
+        await revocarOperacion(cliente, req.usuario.id, req.params.id);
+      }
+      await recibirEnSucursal(cliente, req.params.id, req.usuario.id, req.body, req.ip);
+    }
     await cliente.query('COMMIT');
     res.json({ mensaje: 'Recepción confirmada. El equipo quedó en uso en su dependencia.' });
   } catch (error) {
@@ -202,7 +234,7 @@ router.post('/:id/recepcionar', async (req, res, next) => {
 });
 
 router.use((error, req, res, next) => {
-  console.error('Error en traslados de respaldo:', error);
+  console.error('Error en traslados de respaldo:', error.code || 'ERROR_INTERNO');
   res.status(500).json({ error: 'No fue posible completar la operación de traslado' });
 });
 export default router;

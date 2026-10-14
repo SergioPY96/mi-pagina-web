@@ -38,8 +38,8 @@
           <p><span>Solicitud</span>${texto(fecha(t.fechaSolicitud))}</p>
           <p><span>Motivo</span>${texto(t.motivo)}</p></div></div>
         <div class="ticket-card-accion"><span class="badge badge-proceso">${texto(t.estado)}</span>
-          <button type="button" class="btn-ver-detalle" data-traslado="${texto(t.trasladoId)}">Ver traslado</button></div></article>`).join('');
-      const salientesActivos = transferenciasSalientes.filter(t => t.estado === 'En traslado');
+          <button type="button" class="btn-ver-detalle" data-traslado="${texto(t.trasladoId)}">${t.accionesPermitidas?.includes('despachar') ? 'Despachar transferencia' : 'Ver traslado'}</button></div></article>`).join('');
+      const salientesActivos = transferenciasSalientes.filter(t => ['Aprobado','En traslado'].includes(t.estado));
       const anteriores = transferenciasSalientes.filter(t => ['Rechazado','Recibido'].includes(t.estado));
       // Las pendientes ya se ven dentro de Equipos recepcionados; no duplicar tarjetas.
       $('seccionSalientesUsuario').hidden = !salientesActivos.length && !anteriores.length;
@@ -67,7 +67,7 @@
               <p><span>Bien de uso</span>${texto(t.equipo.codigoBienUso)}</p>
               <p><span>Origen</span>${texto(t.origen.nombre)}</p>
               <p><span>Motivo</span>${texto(t.motivo)}</p>
-              <p><span>Fecha de salida</span>${texto(fecha(t.fechaSalida))}</p>
+              ${t.fechaSalida ? `<p><span>Despachado por</span>${texto(t.despachadoPor || '-')}</p><p><span>Fecha de salida</span>${texto(fecha(t.fechaSalida))}</p>` : ''}
               <p><span>Ticket</span>${texto(t.ticket?.numeroTicket || 'Sin ticket')}</p>
             </div>
           </div>
@@ -99,7 +99,7 @@
               <p><span>Ubicación</span>${texto(e.ubicacionActual)}</p>
             </div>
             ${e.trasladoActivo ? '<p>Este equipo tiene un traslado activo asociado.</p>' : ''}
-            ${e.solicitudTransferenciaPendiente ? '<p class="solicitud-traslado-pendiente">Solicitud de traslado pendiente</p>' : ''}
+            ${e.solicitudTransferenciaPendiente ? '<p class="solicitud-traslado-pendiente">' + texto(e.solicitudTransferenciaPendiente.estado) + '</p>' : ''}
           </div>
           <div class="ticket-card-accion"><span class="badge badge-proceso">${texto(e.estado)}</span>
             <button type="button" class="btn-ver-detalle" data-equipo-asignado="${texto(e.id)}">Ver detalle</button>
@@ -121,6 +121,16 @@
       });
     }
     return cargaBandejas;
+  }
+
+  function mostrarRecepcionActual(r) {
+    if (!r) return '';
+    const real = v => v != null && String(v).trim() && !['-', 'null', 'undefined'].includes(String(v).trim());
+    const campo = (etiqueta, valor) => real(valor) ? '<p><span>' + etiqueta + '</span>' + texto(valor) + '</p>' : '';
+    const metodo = ({ FIRMA_MANUAL: 'Firma manual', FIRMA_REGISTRADA: 'Firma registrada' })[r.metodo];
+    const campos = campo('Recepcionado por', r.recibidoPor) + campo('Fecha de recepción', real(r.fechaRecepcion) ? fecha(r.fechaRecepcion) : '') + campo('Método de recepción', metodo);
+    const remision = r.trasladoId && r.constanciaId ? '<a class="recepcion-remision" target="_blank" rel="noopener" href="constancia_traslado.html?traslado=' + encodeURIComponent(r.trasladoId) + '&constancia=' + encodeURIComponent(r.constanciaId) + '">Ver remisión</a>' : '';
+    return campos || remision ? '<section class="recepcion-equipo"><h4>Recepción</h4><div class="ticket-meta-grid">' + campos + '</div>' + remision + '</section>' : '';
   }
 
   async function abrirEquipoAsignado(id) {
@@ -150,8 +160,9 @@
           <p><span>Ubicación</span>${texto(e.ubicacionActual)}</p>
           <p><span>Último movimiento</span>${texto(fecha(e.fechaUltimoMovimiento))}</p>
         </div>
+        ${mostrarRecepcionActual(e.recepcionActual)}
         ${e.trasladoActivo ? '<p>Traslado activo #' + texto(e.trasladoActivo.id) + '</p>' : ''}
-        ${e.solicitudTransferenciaPendiente ? `<div class="solicitud-traslado-pendiente"><h4>Solicitud de traslado pendiente</h4>
+        ${e.solicitudTransferenciaPendiente ? `<div class="solicitud-traslado-pendiente"><h4>${texto(e.solicitudTransferenciaPendiente.estado)}</h4>
           <p>Destino solicitado: ${texto(e.solicitudTransferenciaPendiente.destinoNombre)}</p>
           <p>Motivo: ${texto(e.solicitudTransferenciaPendiente.motivo)}</p>
           <p>Fecha: ${texto(fecha(e.solicitudTransferenciaPendiente.fechaSolicitud))}</p>
@@ -162,8 +173,11 @@
   }
 
   function prepararAccionesTraslado() {
+    $('formDespachoTransferencia').hidden = !seleccionado?.accionesPermitidas.includes('despachar');
     $('recepcionarRespaldo').hidden = !seleccionado?.accionesPermitidas.includes('recepcionar');
     $('confirmacionRecepcionRespaldo').hidden = true;
+    $('remisionUsuario').hidden = !seleccionado?.fechaSalida || !['En traslado','Recibido'].includes(seleccionado?.estado);
+    if (seleccionado) $('remisionUsuario').href = 'constancia_traslado.html?traslado=' + encodeURIComponent(seleccionado.trasladoId) + '&etapa=' + (seleccionado.estado === 'Recibido' ? 'RECEPCION' : 'SALIDA');
     $('errorDetalleRespaldo').textContent = '';
   }
 
@@ -178,6 +192,7 @@
       if (solicitud !== apertura) return;
       seleccionado = datos.traslado;
       const t = seleccionado;
+      if (t.accionesPermitidas.includes("despachar")) cargarSelectorLogistica("logisticaDespacho", true);
       $('contenidoDetalleRespaldo').innerHTML = `
         <h4>${texto(equipoNombre(t))}</h4>
         <div class="ticket-meta-grid">
@@ -189,7 +204,10 @@
           <p><span>Ticket</span>${texto(t.ticket?.numeroTicket || 'Sin ticket')}</p>
           <p><span>Motivo</span>${texto(t.motivo)}</p>
           <p><span>Observación</span>${texto(t.observacion || '-')}</p>
-          <p><span>Iniciado por</span>${texto(t.iniciadoPor || '-')}</p>
+          ${t.personalLogisticaNombreHistorico ? `<p><span>Transporta</span>${texto(t.personalLogisticaNombreHistorico)}</p>` : ''}
+          ${t.firmaRegistrada ? '<p><span>Firma de recepción</span>Registrada</p>' : ''}
+          ${t.fechaRecepcion ? `<p><span>Recibido por</span>${texto(t.recibidoPor)} · ${texto(fecha(t.fechaRecepcion))}</p>` : ''}
+          <p><span>Solicitado por</span>${texto(t.iniciadoPor || '-')}</p>
           <p><span>Fecha de solicitud</span>${texto(fecha(t.fechaSolicitud))}</p>
           ${t.fechaAprobacion ? `<p><span>Aprobado por</span>${texto(t.aprobadoPor)} · ${texto(fecha(t.fechaAprobacion))}</p>` : ''}
           ${t.fechaRechazo ? `<p><span>Rechazado por</span>${texto(t.rechazadoPor)} · ${texto(fecha(t.fechaRechazo))}</p><p><span>Motivo de rechazo</span>${texto(t.motivoRechazo)}</p>` : ''}
@@ -207,7 +225,36 @@
     $('modalDetalleRespaldo').style.display = 'none';
   }
 
-  async function confirmarRecepcion() {
+  $('formDespachoTransferencia').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (procesando || !seleccionado?.accionesPermitidas.includes('despachar')) return;
+    const personalLogisticaId = $('logisticaDespacho').value;
+    if (!personalLogisticaId) { $('errorDetalleRespaldo').textContent = 'Seleccione Personal de Logística.'; return; }
+    procesando = true;
+    $('confirmarDespachoTransferencia').disabled = true;
+    $('confirmarDespachoTransferencia').textContent = 'Despachando...';
+    $('cerrarDetalleRespaldo').disabled = true;
+    $('errorDetalleRespaldo').textContent = '';
+    try {
+      const datos = await api('/' + encodeURIComponent(seleccionado.trasladoId) + '/despachar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ personalLogisticaId })
+      });
+      apertura++;
+      seleccionado = null;
+      $('modalDetalleRespaldo').style.display = 'none';
+      $('mensajeRespaldosUsuario').textContent = datos.mensaje;
+      if (cargaBandejas) await cargaBandejas;
+      await actualizarBandejas();
+    } catch (error) { $('errorDetalleRespaldo').textContent = error.message; }
+    finally {
+      procesando = false;
+      $('confirmarDespachoTransferencia').disabled = false;
+      $('confirmarDespachoTransferencia').textContent = 'Confirmar despacho';
+      $('cerrarDetalleRespaldo').disabled = false;
+    }
+  });
+
+  async function confirmarRecepcion(firma) {
     if (procesando || !seleccionado) return;
     procesando = true;
     $('confirmarRecepcionRespaldo').disabled = true;
@@ -215,7 +262,7 @@
     $('cerrarDetalleRespaldo').disabled = true;
     $('confirmarRecepcionRespaldo').textContent = 'Procesando...';
     try {
-      const datos = await api('/' + encodeURIComponent(seleccionado.trasladoId) + '/recepcionar', { method: 'POST' });
+      const datos = await api('/' + encodeURIComponent(seleccionado.trasladoId) + '/recepcionar', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(firma.tokenId ? { 'X-Firma-Movil': '1' } : {}) }, body: JSON.stringify(firma) });
       $('modalDetalleRespaldo').style.display = 'none';
       seleccionado = null;
       $('mensajeRespaldosUsuario').textContent = datos.mensaje;
@@ -224,6 +271,7 @@
       await actualizarBandejas();
     } catch (error) {
       $('errorDetalleRespaldo').textContent = error.message;
+      throw error;
     } finally {
       procesando = false;
       $('confirmarRecepcionRespaldo').disabled = false;
@@ -269,6 +317,7 @@
     if (solicitandoTransferencia) return;
     $('iniciarTransferenciaUsuario').hidden = true;
     $('formDevolucionUsuario').reset();
+    cargarSelectorLogistica('logisticaDevolucion', true);
     $('formDevolucionUsuario').hidden = false;
     $('iniciarDevolucionUsuario').hidden = true;
   });
@@ -281,6 +330,8 @@
   $('formDevolucionUsuario').addEventListener('submit', async event => {
     event.preventDefault();
     if (devolviendo || !equipoDevolucion) return;
+    const personalLogisticaId = $('logisticaDevolucion').value;
+    if (!personalLogisticaId) { $('errorDevolucionUsuario').textContent = 'Seleccione Personal de Logística.'; return; }
     const motivo = $('motivoDevolucionUsuario').value.trim();
     if (!motivo) { $('errorDevolucionUsuario').textContent = 'Indique el motivo de devolución.'; return; }
     devolviendo = true;
@@ -291,7 +342,7 @@
     $('confirmarDevolucionUsuario').textContent = 'Procesando...';
     try {
       const datos = await api('/devolucion', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ equipoId: equipoDevolucion.id, motivo, observacion: $('observacionDevolucionUsuario').value.trim() }) });
+        body: JSON.stringify({ equipoId: equipoDevolucion.id, personalLogisticaId, motivo, observacion: $('observacionDevolucionUsuario').value.trim() }) });
       aperturaEquipo++;
       equipoDevolucion = null;
       $('modalEquipoAsignado').style.display = 'none';
@@ -371,11 +422,11 @@
   });
   $('cerrarDetalleRespaldo').addEventListener('click', cerrarDetalle);
   $('recepcionarRespaldo').addEventListener('click', () => {
-    if (!seleccionado) return;
-    $('textoConfirmacionRespaldo').textContent = `${equipoNombre(seleccionado)} · BU ${seleccionado.equipo.codigoBienUso} · Destino: ${seleccionado.destino.nombre}`;
-    $('confirmacionRecepcionRespaldo').hidden = false;
-    $('recepcionarRespaldo').hidden = true;
+    if (!seleccionado || procesando) return;
+    window.abrirFirmaRecepcion(seleccionado, confirmarRecepcion);
   });
   $('cancelarRecepcionRespaldo').addEventListener('click', prepararAccionesTraslado);
-  $('confirmarRecepcionRespaldo').addEventListener('click', confirmarRecepcion);
+  $('confirmarRecepcionRespaldo').addEventListener('click', () => {
+    if (seleccionado && !procesando) window.abrirFirmaRecepcion(seleccionado, confirmarRecepcion);
+  });
 })();

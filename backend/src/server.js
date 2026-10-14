@@ -1,4 +1,8 @@
+import constanciasRoutes from './routes/constancias-respaldo.routes.js';
+import { pcRouter as firmaMovilPC, movilRouter as firmaMovil, logisticaPCRouter } from './routes/firma-movil.routes.js';
+import firmasRoutes, { firmasLogisticaRouter } from "./routes/firmas.routes.js";
 import trasladosRespaldoRoutes from "./routes/traslados-respaldo.routes.js";
+import personalLogisticaRoutes from "./routes/personal-logistica.routes.js";
 import "dotenv/config";
 import express from "express";
 import session from "express-session";
@@ -31,6 +35,8 @@ const dominioSoporte = (
   process.env.SUPPORT_HOST || "soporteit.laplata.com.py"
 ).trim().toLowerCase();
 
+// Ampliación acotada a los endpoints que reciben una firma PNG en base64.
+app.use(['/api/firma-movil/firma', '/api/firmas/mi-firma', /^\/api\/personal-logistica\/\d+\/firma$/, /^\/api\/traslados-respaldo\/\d+\/recepcionar$/], express.json({ limit: '360kb' }));
 app.use(express.json());
 app.set("trust proxy", 1);
 
@@ -48,6 +54,11 @@ app.get("/", (req, res) => {
   res.redirect("/login.html");
 });
 
+app.use('/firma_movil.html', (req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" });
+  next();
+});
 app.use(express.static(directorioFrontend));
 
 app.use(
@@ -78,7 +89,14 @@ app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/tickets", ticketsRoutes);
 app.use("/api/equipos-respaldo", equiposRespaldoRoutes);
+app.use("/api/traslados-respaldo/:id/constancias", constanciasRoutes);
 app.use("/api/traslados-respaldo", trasladosRespaldoRoutes);
+app.use('/api/firma-movil', firmaMovil);
+app.use('/api/firmas/mi-firma/token-movil', firmaMovilPC);
+app.use('/api/personal-logistica/:id/firma/token-movil', logisticaPCRouter);
+app.use("/api/firmas", firmasRoutes);
+app.use("/api/personal-logistica/:id/firma", firmasLogisticaRouter);
+app.use("/api/personal-logistica", personalLogisticaRoutes);
 app.use("/api/bienes-uso", bienesUsoRoutes);
 app.use("/api/mantenimientos", mantenimientosRoutes);
 app.get("/api/health", async (req, res) => {

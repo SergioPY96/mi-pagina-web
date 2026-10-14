@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>La Plata | Registro de firma</title>
+  <link rel="stylesheet" href="css/firma_movil.css?v=1">
+  <script src="js/firma_movil.js?v=2" defer></script>
+</head>
+<body>
+  <main>
+    <h1>La Plata | Registro de firma</h1>
+    <p id="estado" role="status" aria-live="polite">Validando código…</p>
+    <section id="captura" hidden>
+      <div id="datosTraslado"><p><strong>Equipo:</strong> <span id="equipo"></span></p>
+      <p><strong>Destino:</strong> <span id="destino"></span></p></div>
+      <p id="datosTitular" hidden><strong>Titular:</strong> <span id="titular"></span></p>
+      <p>Realice la firma dentro del recuadro.</p>
+      <canvas id="firma" width="800" height="400" aria-label="Dibuje su firma con el dedo"></canvas>
+      <div class="acciones">
+        <button type="button" id="limpiar">Limpiar</button>
+        <button type="button" id="enviar">Enviar firma</button>
+      </div>
+    </section>
+    <p id="error" role="alert"></p>
+  </main>
+</body>
+</html>

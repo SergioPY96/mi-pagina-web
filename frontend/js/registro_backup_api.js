@@ -474,7 +474,7 @@ function renderizarInventarioBackup() {
       equipo.ubicacionActual || "-";
 
     fila.insertCell(2).innerHTML =
-      badgeEstadoBackup(equipo.estado) + (equipo.solicitudTransferenciaPendiente ? '<small class="solicitud-traslado-pendiente">Solicitud de traslado pendiente</small>' : '');
+      badgeEstadoBackup(equipo.estado) + (equipo.solicitudTransferenciaPendiente ? '<small class="solicitud-traslado-pendiente">' + escaparHTML(equipo.solicitudTransferenciaPendiente.estado) + '</small>' : '');
 
     fila.insertCell(3).textContent =
       formatearFecha(
@@ -544,7 +544,7 @@ function renderizarInventarioBackup() {
 }
 
 function accionesTrasladoInventario(equipo) {
-  if (equipo.solicitudTransferenciaPendiente) return `<button type="button" class="btn-detalle-backup" onclick="abrirTrasladoInventario(${Number(equipo.id)})">Revisar solicitud de traslado</button>`;
+  if (equipo.solicitudTransferenciaPendiente) return `<button type="button" class="btn-detalle-backup" onclick="abrirTrasladoInventario(${Number(equipo.id)})">${equipo.solicitudTransferenciaPendiente.estado === 'Aprobado' ? 'Ver transferencia aprobada' : 'Revisar solicitud de traslado'}</button>`;
   const traslado = equipo.trasladoActivo;
   if (equipo.estado !== 'En traslado' || !traslado || traslado.estado !== 'En traslado') return '';
   const recibir = traslado.tipo === 'Devolución' && traslado.destinoEsSoporte === true;
@@ -654,6 +654,7 @@ function limpiarFormularioEnvio() {
 }
 
 function abrirModalEnvioBackup(id) {
+  cargarSelectorLogistica("logisticaEnvio");
   const equipo = buscarEquipoPorId(id);
 
   if (!equipo) return;
@@ -718,6 +719,8 @@ function normalizarTicketRelacionado(valor) {
 }
 
 async function guardarEnvioEquipo() {
+  const personalLogisticaId = document.getElementById("logisticaEnvio").value;
+  if (!personalLogisticaId) { alert("Seleccione Personal de Logística."); return; }
   if (operacionEnCurso) return;
 
   const id =
@@ -778,6 +781,7 @@ async function guardarEnvioEquipo() {
           dependenciaDestinoId: dependenciaDestino,
           ticketRelacionado,
           motivoEnvio,
+          personalLogisticaId,
           observacionEnvio
         })
       }
@@ -946,6 +950,7 @@ function mostrarHistorialMovimientos(
     filtroNormalizado
       ? historial.filter(movimiento => {
           const texto = normalizarTexto(`
+            ${movimiento.personalLogisticaNombreHistorico || ""}
             ${movimiento.tipo || ""}
             ${movimiento.estadoAnterior || ""}
             ${movimiento.estadoNuevo || ""}
@@ -1044,7 +1049,9 @@ function mostrarHistorialMovimientos(
               )}
             </strong>
 
+            ${movimiento.trasladoId && ['Envío','Devolución iniciada','Transferencia despachada','Recepción','Transferencia recibida'].includes(movimiento.tipo) ? '<a target="_blank" rel="noopener" href="constancia_traslado.html?traslado=' + encodeURIComponent(movimiento.trasladoId) + '&etapa=' + (['Recepción','Transferencia recibida'].includes(movimiento.tipo) ? 'RECEPCION' : 'SALIDA') + '">Ver / Imprimir remisión</a>' : ''}
             ${cambioUbicacion}
+            ${movimiento.personalLogisticaNombreHistorico ? `<span>Transporta: ${escaparHTML(movimiento.personalLogisticaNombreHistorico)}</span>` : ""}
 
             <span>
               ${escaparHTML(

@@ -1,14 +1,19 @@
+import { PNG } from 'pngjs';
 // Pruebas sin conexión a PostgreSQL: servicios/rutas reales con persistencia simulada.
 // Ejecutar: node scripts/verificar-transferencias-respaldo.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
-import { solicitarTransferencia, decidirTransferencia } from '../src/services/transferencias-respaldo.service.js';
+import { solicitarTransferencia, decidirTransferencia, despacharTransferencia } from '../src/services/transferencias-respaldo.service.js';
 import { iniciarDevolucion } from '../src/services/devoluciones-respaldo.service.js';
 import pool from '../src/config/database.js';
 import router from '../src/routes/traslados-respaldo.routes.js';
 import { prepararSql, validarSqlNoDestructivo } from './lib/migraciones.js';
 
+const firmaPng = new PNG({ width: 100, height: 50 });
+firmaPng.data.fill(255);
+for (let i = 0; i < 60; i++) firmaPng.data.fill(0, (120 + i) * 4, (120 + i) * 4 + 3);
+const firmaNueva = 'data:image/png;base64,' + PNG.sync.write(firmaPng).toString('base64');
 const origen = { id: 18, dependenciaId: 18, rol: 'USUARIO', nombreCompleto: 'Origen', cedula: '18' };
 const destino = { ...origen, id: 29, dependenciaId: 29, nombreCompleto: 'Destino' };
 const soporte = { ...origen, id: 1, rol: 'SOPORTE_IT', nombreCompleto: 'Soporte' };
@@ -28,7 +33,16 @@ function clienteNuevo() {
     release() { liberar.splice(0).forEach(fn => fn()); },
     async query(sql, p = []) {
       const q = sql.replace(/\s+/g, ' ').trim(); consultas.push(q);
+      if (q.startsWith('SELECT * FROM public.usuarios')) return filas([{id:Number(p[0]),rol:'USUARIO',estado:'ACTIVO',debe_cambiar_password:false,dependencia_id:Number(p[0]),nombre_completo:'Receptor',cedula:String(p[0]),firma_actual_id:null}]);
+      if (q.startsWith('SELECT * FROM public.dependencias')) return filas(dependencias.filter(d => d.id === Number(p[0])));
+      if (q.startsWith('INSERT INTO public.firmas')) return filas([{id:1,fecha_registro:'2026-10-12'}]);
+      if (q.startsWith('UPDATE public.usuarios SET firma_actual_id') || q.startsWith('INSERT INTO public.equipo_respaldo_recepciones')) return filas([]);
+      if (q.includes('FROM usuarios u JOIN dependencias')) return filas([{...origen,estado:'ACTIVO',tipo:'Sucursal',activa:true}]);
+      if (q.startsWith('SELECT id, firma_actual_id, estado')) return filas([{id:p[0],estado:'ACTIVO',rol:'USUARIO',debe_cambiar_password:false,firma_actual_id:null}]);
+      if (q.startsWith('SELECT id, firma_actual_id, activo')) return filas([{id:p[0],activo:true,firma_actual_id:null}]);
+      if (q.includes('FROM public.personal_logistica')) return filas([{id:1,nombre:'Prueba Logística'}]);
       if (q === 'BEGIN') return filas([]);
+      if (q.startsWith('SELECT to_regclass')) return filas([{ tabla: null }]);
       if (['COMMIT','ROLLBACK'].includes(q)) { this.release(); return filas([]); }
       if (q.includes('FOR UPDATE')) {
         const llave = (q.includes('FROM equipos_respaldo') ? 'equipo' : 'traslado') + p[0];
@@ -42,7 +56,7 @@ function clienteNuevo() {
       if (q.startsWith('SELECT * FROM dependencias')) return filas(dependencias.filter(d => Number(p[0]) === d.id));
       if (q.startsWith('SELECT id FROM equipo_respaldo_traslados')) {
         assert.match(q, /Pendiente de aprobación/);
-        return filas(traslados.filter(t => t.equipo_id === Number(p[0]) && ['En traslado','Pendiente de aprobación'].includes(t.estado) && (!q.includes('id <>') || t.id !== Number(p[1]))));
+        return filas(traslados.filter(t => t.equipo_id === Number(p[0]) && ['En traslado','Pendiente de aprobación','Aprobado'].includes(t.estado) && (!q.includes('id <>') || t.id !== Number(p[1]))));
       }
       if (q.startsWith('INSERT INTO equipo_respaldo_traslados')) {
         assert.match(q, /NULL,NULL\) RETURNING/);
@@ -57,7 +71,8 @@ function clienteNuevo() {
       }
       if (q.startsWith('UPDATE equipo_respaldo_traslados')) {
         const t = traslados.find(t => t.id === Number(p[0]));
-        if (q.includes("estado = 'En traslado'")) Object.assign(t, { estado: 'En traslado', aprobado_por_id:p[1], aprobado_por_nombre_historico:p[2], fecha_aprobacion:'2026-10-03', fecha_salida:'2026-10-03' });
+        if (q.includes("estado = 'Aprobado'")) Object.assign(t,{estado:'Aprobado',aprobado_por_id:p[1],aprobado_por_nombre_historico:p[2],fecha_aprobacion:'2026-10-03'});
+        else if (q.includes("estado = 'En traslado'")) Object.assign(t, { estado: 'En traslado', despachado_por_id:p[1], despachado_por_nombre_historico:p[2], personal_logistica_id:p[3],personal_logistica_nombre_historico:p[4],fecha_salida:'2026-10-03' });
         else if (q.includes("estado = 'Rechazado'")) Object.assign(t, { estado:'Rechazado', rechazado_por_id:p[1], motivo_rechazo:p[3] });
         else if (q.includes("estado = 'Recibido'")) Object.assign(t, { estado:'Recibido', recibido_por_id:p[1] });
         else assert.fail(q);
@@ -92,6 +107,7 @@ async function transaccion(fn) {
   try { return await fn(c); } finally { c.release(); }
 }
 async function llamar(method, path, usuario, body = {}, id = 1) {
+  if (path === '/:id/recepcionar') body = { autorizarFirma: true, firmaNueva, ...body };
   const capa = router.stack.find(l => l.route?.path === path && l.route.methods[method]);
   assert.ok(capa, path);
   const res = { codigo:200, status(n) { this.codigo=n; return this; }, json(d) { this.datos=d; return this; } };
@@ -120,6 +136,10 @@ assert.equal(traslados[0].estado,'Rechazado');
 await transaccion(c => solicitarTransferencia(c, datos, origen));
 console.log('C: rechazo con motivo y nueva solicitud permitida OK');
 await transaccion(c => decidirTransferencia(c,2,true,'',soporte));
+assert.equal(equipo.estado,'En uso'); assert.equal(traslados[1].estado,'Aprobado');
+await assert.rejects(transaccion(c => iniciarDevolucion(c,3,'Prueba',null,origen,'')),conflicto);
+assert.equal((await llamar('post','/:id/recepcionar',destino,{},2)).codigo,409);
+await transaccion(c => despacharTransferencia(c,2,origen.id,1));
 assert.equal(equipo.estado,'En traslado'); assert.equal(equipo.dependencia_actual_id,18); assert.equal(equipo.ubicacion_actual,'Sucursal 18');
 assert.equal((await llamar('get','/mis-movimientos',destino)).datos.movimientos.length,1);
 assert.equal((await llamar('get','/mis-movimientos',origen)).datos.transferenciasSalientes.length,2);
@@ -138,8 +158,8 @@ console.log('E: recepción compartida cambia custodia, repetida 409 y sin evento
 for (const segundaAprueba of [true,false]) {
   reset(); await transaccion(c => solicitarTransferencia(c, datos, origen));
   const decisiones = await Promise.allSettled([
-    transaccion(c => decidirTransferencia(c,1,true,'',soporte)),
-    transaccion(c => decidirTransferencia(c,1,segundaAprueba,'Rechazo concurrente',{...soporte,id:2}))
+    transaccion(c => decidirTransferencia(c,1,true,'',soporte,1)),
+    transaccion(c => decidirTransferencia(c,1,segundaAprueba,'Rechazo concurrente',{...soporte,id:2},1))
   ]);
   assert.equal(decisiones.filter(r => r.status === 'fulfilled').length,1);
   assert.equal(decisiones.find(r => r.status === 'rejected').reason.status,409);
@@ -152,7 +172,7 @@ assert.equal((await llamar('post','/transferencia',origen,{...datos,dependenciaO
 assert.equal((await llamar('post','/transferencia',origen,{...datos,motivo:' '})).codigo,400);
 await transaccion(c => solicitarTransferencia(c,datos,origen));
 dependencias[1].activa=false;
-await assert.rejects(transaccion(c => decidirTransferencia(c,1,true,'',soporte)),conflicto);
+await assert.rejects(transaccion(c => decidirTransferencia(c,1,true,'',soporte,1)),conflicto);
 dependencias[1].activa=true;
 console.log('Seguridad adicional: origen, campos inyectados, motivo y destino vigente OK');
 reset();
@@ -173,7 +193,7 @@ for (const [js,html] of [['respaldos_usuario','tickets'],['devoluciones_soporte'
   const elementos = new Map(ids.map(id => [id,{ hidden:false,style:{},dataset:{},value:'',textContent:'',innerHTML:'',disabled:false,
     handlers:{},classList:{add(){},remove(){}},setAttribute(){},reset(){},addEventListener(event,fn){this.handlers[event]=fn;} }]));
   const documento = {getElementById:id=>elementos.get(id)};
-  const contexto = {document:documento,window:{usuarioSucursalHabilitado:true,addEventListener(){},location:{replace(){}}},console,fetch:async()=>{throw new Error('Fetch inesperado');}};
+  const contexto = {cargarSelectorLogistica:async()=>{},document:documento,window:{usuarioSucursalHabilitado:true,addEventListener(){},location:{replace(){}}},console,fetch:async()=>{throw new Error('Fetch inesperado');}};
   vm.runInNewContext(fuente,contexto,{filename:js});
   if (js === 'respaldos_usuario') {
     const recibido = { id:3,tipoEquipo:'Notebook',marca:'HP',modelo:'15',codigoBienUso:'2022.003',estado:'En uso',ubicacionActual:'Sucursal 18',

@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: #f1f5f9; color: #0f172a; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 640px; margin: 20px auto; padding: 20px; background: white; border: 1px solid #e2e8f0; border-radius: 14px; }
+h1 { font-size: 21px; color: #17365d; }
+p { overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; touch-action: none; border: 1px solid #94a3b8; border-radius: 8px; background: white; }
+.acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+button { flex: 1; padding: 12px; min-height: 44px; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #17365d; cursor: pointer; }
+#enviar { background: #15803d; color: white; }
+button:disabled { opacity: .6; cursor: wait; }
+button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+#error { color: #b91c1c; }
+@media (max-width: 380px) { body { padding: 8px; } main { padding: 14px; } }
