@@ -110,6 +110,7 @@
     }
   </style>
 
+  <script src="js/ticket_referencia.js?v=1"></script>
   <script>
     document.documentElement.style.visibility = "hidden";
 
@@ -1584,11 +1585,7 @@
     }
 
     function obtenerCodigoReferencia(ticket) {
-      return (
-        ticket.codigoReferencia ||
-        ticket.bienUso ||
-        "No aplica"
-      );
+      return obtenerReferenciaVisibleTicket(ticket);
     }
 
     /* =====================================================

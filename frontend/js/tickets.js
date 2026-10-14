@@ -1695,11 +1695,7 @@ function obtenerTipoCodigoReferenciaTicket(
 }
 
 function obtenerCodigoReferenciaTicket(ticket) {
-  return (
-    ticket.codigoReferencia ||
-    ticket.bienUso ||
-    "No aplica"
-  );
+  return obtenerReferenciaVisibleTicket(ticket);
 }
 
 function actualizarResumenTickets(tickets) {
@@ -1902,7 +1898,7 @@ async function cargarTickets() {
         <div class="ticket-meta-resumen">
           <p>${escaparHTML(creador)} · ${escaparHTML(dependenciaVisible)}</p>
           <p>${escaparHTML(asistenciaEn)} · ${escaparHTML(tipoAsistencia)}</p>
-          <p>${escaparHTML(formatearFechaListaTicket(ticket))} · Código: <strong>${escaparHTML(codigoReferencia)}</strong></p>
+          <p>${escaparHTML(formatearFechaListaTicket(ticket))}${codigoReferencia ? ` · Código: <strong>${escaparHTML(codigoReferencia)}</strong>` : ""}</p>
         </div>
       </div>
 
@@ -2060,6 +2056,8 @@ async function abrirDetalleTicket(id, origen = document.activeElement) {
     "detalleTicketEquipo"
   ).textContent =
     tipoAsistencia;
+
+  document.getElementById("detalleTicketBienUso").closest("p").hidden = !codigoReferencia;
 
   document.getElementById(
     "detalleLabelCodigoReferencia"
