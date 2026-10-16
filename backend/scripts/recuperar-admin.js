@@ -1,3 +1,5 @@
+// Emergencia: ejecutar recovery:admin solo desde consola autorizada del servidor.
+// No es un endpoint ni reemplaza la recuperacion por correo. Revoca sesiones y enlaces anteriores.
 import "dotenv/config";
 import bcrypt from "bcrypt";
 import pool from "../src/config/database.js";
@@ -76,6 +78,9 @@ try {
     [cedula, nombreCompleto, dependencia.id, passwordHash]
   );
 
+  const idRecuperado=usuarioResultado.rows[0].id;
+  await cliente.query("DELETE FROM sesiones WHERE sess->'usuario'->>'id'=$1",[String(idRecuperado)]);
+  await cliente.query("UPDATE recuperacion_password_tokens SET revoked_at=now() WHERE usuario_id=$1 AND used_at IS NULL AND revoked_at IS NULL",[idRecuperado]);
   await cliente.query("COMMIT");
 
   const administrador = usuarioResultado.rows[0];

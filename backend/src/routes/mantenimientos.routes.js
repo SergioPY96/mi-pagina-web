@@ -18,7 +18,7 @@ const ESTADOS_EQUIPO = [
 router.use(
   requerirAutenticacion,
   requerirPasswordActualizada,
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR")
+  requerirRol("ADMINISTRADOR")
 );
 
 function texto(valor) {

@@ -9,7 +9,7 @@ import { iniciarDevolucion } from '../src/services/devoluciones-respaldo.service
 import { solicitarTransferencia, decidirTransferencia, despacharTransferencia } from '../src/services/transferencias-respaldo.service.js';
 
 const usuario = { id: 7, rol: 'USUARIO', dependenciaId: 18, nombreCompleto: 'Sucursal' };
-const soporte = { ...usuario, rol: 'SOPORTE_IT' };
+const soporte = { ...usuario, rol: 'ADMINISTRADOR' };
 let persona = { id: 1, nombre: 'Diego Sanchez', activo: true };
 let traslado;
 let equipo;

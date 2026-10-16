@@ -51,7 +51,7 @@ export async function revocarOperacion(c, usuarioId, trasladoId) {
 }
 function autorizarProposito(u, proposito) {
   const permitido = proposito === PROPOSITO ? u.rol === 'USUARIO' :
-    [PROPOSITO_USUARIO, PROPOSITO_LOGISTICA].includes(proposito) && ['SOPORTE_IT','ADMINISTRADOR'].includes(u.rol);
+    [PROPOSITO_USUARIO, PROPOSITO_LOGISTICA].includes(proposito) && ["ADMINISTRADOR"].includes(u.rol);
   if (!permitido) throw conflicto('No tiene permiso para registrar esta firma.', 403);
 }
 async function bloquearPersona(c, id) {

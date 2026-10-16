@@ -5,7 +5,7 @@ import { bloquearTitular, firmaVigente, crearFirma, crearFirmaLogistica, obtener
 
 const router = Router();
 router.use(cargarUsuarioVigente, exigirPasswordVigente, (req, res, next) => {
-  if (['SOPORTE_IT','ADMINISTRADOR'].includes(req.usuario.rol)) return next();
+  if (["ADMINISTRADOR"].includes(req.usuario.rol)) return next();
   return exigirUsuarioSucursal(req, res, next);
 });
 function privado(req, res, next) {
@@ -40,7 +40,7 @@ function operacion(accion) {
 router.get('/mi-firma', operacion(async (cliente, usuario) => {
   const firma = await firmaVigente(cliente, usuario);
   return { ...(firma ? { tieneFirma: true, firmaId: firma.id, fechaRegistro: firma.fecha_registro } : { tieneFirma: false }),
-    permiteFirmaMovil: ['SOPORTE_IT','ADMINISTRADOR'].includes(usuario.rol) };
+    permiteFirmaMovil: ["ADMINISTRADOR"].includes(usuario.rol) };
 }));
 router.get('/mi-firma/imagen', operacion(async (cliente, usuario) => {
   const firma = await firmaVigente(cliente, usuario);
@@ -60,7 +60,7 @@ export default router;
 
 export const firmasLogisticaRouter = Router({ mergeParams: true });
 firmasLogisticaRouter.use(cargarUsuarioVigente, exigirPasswordVigente, (req, res, next) => {
-  if (!['SOPORTE_IT','ADMINISTRADOR'].includes(req.usuario.rol)) return res.status(403).json({ error: 'Acceso exclusivo de Soporte.' });
+  if (!["ADMINISTRADOR"].includes(req.usuario.rol)) return res.status(403).json({ error: 'Acceso exclusivo de Soporte.' });
   if (!/^[1-9]\d*$/.test(req.params.id) || BigInt(req.params.id) > 9223372036854775807n) return res.status(400).json({ error: 'ID inválido.' });
   next();
 }, privado);
@@ -70,7 +70,7 @@ async function personaActual(cliente, id) {
   return p;
 }
 function soloSoporte(actor) {
-  if (!['SOPORTE_IT','ADMINISTRADOR'].includes(actor.rol)) throw Object.assign(new Error('Acceso exclusivo de Soporte.'), { status: 403 });
+  if (!["ADMINISTRADOR"].includes(actor.rol)) throw Object.assign(new Error('Acceso exclusivo de Soporte.'), { status: 403 });
 }
 firmasLogisticaRouter.get('/', operacion(async (c, actor, req) => {
   soloSoporte(actor);

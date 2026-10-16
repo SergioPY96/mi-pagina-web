@@ -183,7 +183,7 @@ assert.match(migracion, /ON DELETE RESTRICT/); assert.match(migracion, /CREATE U
 // A–T ampliación administrativa: mismo servicio móvil, sin recepción.
 reset(); process.env.NODE_ENV = 'test'; process.env.FIRMA_MOVIL_BASE_URL = 'http://firma.test:3000';
 const agregarSoporte = () => db.usuarios.push(
-  { id: 8, rol: 'SOPORTE_IT', estado: 'ACTIVO', nombre_completo: 'Sergio Prueba', firma_actual_id: null },
+  { id: 8, rol: 'ADMINISTRADOR', estado: 'ACTIVO', nombre_completo: 'Sergio Prueba', firma_actual_id: null },
   { id: 9, rol: 'ADMINISTRADOR', estado: 'ACTIVO', nombre_completo: 'Admin Prueba', firma_actual_id: null });
 agregarSoporte();
 const propio = { proposito: movil.PROPOSITO_USUARIO };

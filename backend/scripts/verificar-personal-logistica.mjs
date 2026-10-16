@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import pool from '../src/config/database.js';
 import router from '../src/routes/personal-logistica.routes.js';
 
-let rol = 'SOPORTE_IT';
+let rol = 'ADMINISTRADOR';
 let estadoUsuario = 'ACTIVO';
 let temporal = false;
 const personas = [];
@@ -44,13 +44,13 @@ async function llamar(method, body, id = '1', query = {}, json = true) {
   }
   return res;
 }
-for (const [caso, valor] of [['A','SOPORTE_IT'],['B','ADMINISTRADOR'],['C','USUARIO']]) {
+for (const [caso, valor] of [['A','ADMINISTRADOR'],['B','ADMINISTRADOR'],['C','USUARIO']]) {
   rol = valor;
   assert.equal((await llamar('get')).codigo, valor === 'USUARIO' ? 403 : 200);
   if (valor === 'USUARIO') for (const method of ['post','patch']) assert.equal((await llamar(method,{nombre:'Prueba'})).codigo,403);
   console.log(caso + ': permisos vigentes OK');
 }
-rol = 'SOPORTE_IT';
+rol = 'ADMINISTRADOR';
 assert.equal((await llamar('post', { nombre: '  Diego Sanchez  ' })).codigo, 201);
 assert.equal(personas[0].nombre, 'Diego Sanchez'); console.log('D: alta y trim OK');
 for (const nombre of ['', '  ', '\t\n']) assert.equal((await llamar('post',{nombre})).codigo,400);

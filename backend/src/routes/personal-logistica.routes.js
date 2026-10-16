@@ -4,7 +4,7 @@ import { cargarUsuarioVigente, exigirPasswordVigente } from '../middleware/usuar
 import { requerirRol } from '../middleware/auth.middleware.js';
 
 const router = Router();
-router.use(cargarUsuarioVigente, exigirPasswordVigente, requerirRol('SOPORTE_IT', 'ADMINISTRADOR'));
+router.use(cargarUsuarioVigente, exigirPasswordVigente, requerirRol("ADMINISTRADOR"));
 const columnas = 'id, nombre, activo, (firma_actual_id IS NOT NULL) AS "tieneFirma", fecha_registro AS "fechaRegistro", fecha_actualizacion AS "fechaActualizacion"';
 const nombreValido = nombre => typeof nombre === 'string' && nombre.trim().length > 0 && [...nombre.trim()].length <= 150;
 function validarBody(req, permitidos) {

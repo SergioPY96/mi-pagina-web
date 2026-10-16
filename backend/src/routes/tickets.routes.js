@@ -81,7 +81,6 @@ router.get(
   async (req, res) => {
     try {
       const esSoporte = [
-        "SOPORTE_IT",
         "ADMINISTRADOR"
       ].includes(req.usuario.rol);
 
@@ -197,7 +196,6 @@ router.get(
       }
 
       const esSoporte = [
-        "SOPORTE_IT",
         "ADMINISTRADOR"
       ].includes(req.usuario.rol);
 
@@ -579,7 +577,7 @@ await registrarHistorial(pool, {
  */
 router.patch(
   "/:id/gestion",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     const cliente = await pool.connect();
 
@@ -676,7 +674,6 @@ router.patch(
               WHERE id = $1
                 AND estado = 'ACTIVO'
                 AND rol IN (
-                  'SOPORTE_IT',
                   'ADMINISTRADOR'
                 )
             `,
@@ -810,7 +807,7 @@ router.patch(
  */
 router.patch(
   "/:id/responder",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     try {
       const ticketId = Number(req.params.id);
@@ -1102,7 +1099,6 @@ router.get(
       }
 
       const esSoporte = [
-        "SOPORTE_IT",
         "ADMINISTRADOR"
       ].includes(req.usuario.rol);
 
@@ -1210,7 +1206,6 @@ router.get(
       }
 
       const esSoporte = [
-        "SOPORTE_IT",
         "ADMINISTRADOR"
       ].includes(req.usuario.rol);
 
@@ -1329,7 +1324,6 @@ router.post(
       }
 
       const esSoporte = [
-        "SOPORTE_IT",
         "ADMINISTRADOR"
       ].includes(req.usuario.rol);
 

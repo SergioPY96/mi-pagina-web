@@ -214,7 +214,6 @@ async function iniciarSesionAdmin() {
     }
 
     const rolesPermitidos = [
-      "SOPORTE_IT",
       "ADMINISTRADOR"
     ];
 

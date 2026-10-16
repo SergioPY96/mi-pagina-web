@@ -61,7 +61,7 @@ export async function recibirDevolucion(cliente, trasladoId, estadoFinal, estado
   // Mismo orden que el registro de firmas: titular primero, luego operación.
   // El llamador mantiene toda la recepción y su constancia en una transacción.
   const titular = await bloquearTitular(cliente, usuario.id, true);
-  if (!['SOPORTE_IT', 'ADMINISTRADOR'].includes(titular.rol)) throw conflicto('Solo Soporte puede recepcionar devoluciones', 403);
+  if (!["ADMINISTRADOR"].includes(titular.rol)) throw conflicto('Solo Soporte puede recepcionar devoluciones', 403);
   usuario = { id: titular.id, rol: titular.rol, nombreCompleto: titular.nombre_completo, cedula: titular.cedula };
   const traslado = (await cliente.query('SELECT * FROM equipo_respaldo_traslados WHERE id = $1 FOR UPDATE', [trasladoId])).rows[0];
   if (!traslado) throw conflicto('Traslado no encontrado', 404);

@@ -72,7 +72,7 @@ for(const cambio of [{...vigente},{...sucursal,dependencia_id:3,nombre:'Sucursal
   assert.equal(protegido.res.codigo,cambio.tipo==='Sucursal'?200:403);
 }
 console.log('H/I: /me refleja y guarda Oficina → Sucursal 03; guardas independientes de sesión antigua OK');
-for(const rol of ['SOPORTE_IT','ADMINISTRADOR']){
+for(const rol of ['ADMINISTRADOR','ADMINISTRADOR']){
   vigente={...sucursal,rol,tipo:'Oficina Central',dependencia_id:1,activa:false};
   for(const path of ['/devoluciones-soporte','/:id','/:id/recepcionar-soporte','/:id/aprobar-transferencia','/:id/rechazar-transferencia']){
     const method=path.includes('recepcionar-')||path.includes('transferencia')?'post':'get';

@@ -31,9 +31,7 @@ function formatearFechaApi(fecha) {
 }
 
 function normalizarRolApi(rol) {
-  if (rol === "SOPORTE_IT") {
-    return "Soporte IT";
-  }
+
 
   if (rol === "ADMINISTRADOR") {
     return "Administrador";
@@ -43,9 +41,7 @@ function normalizarRolApi(rol) {
 }
 
 function convertirRolApi(tipoUsuario) {
-  if (tipoUsuario === "Soporte IT") {
-    return "SOPORTE_IT";
-  }
+
 
   if (tipoUsuario === "Administrador") {
     return "ADMINISTRADOR";
@@ -71,6 +67,7 @@ function normalizarUsuarioApi(usuario) {
     id: usuario.id,
     cedula: usuario.cedula || "",
     nombre: usuario.nombre_completo || "",
+    email: usuario.email || "",
     dependenciaId: usuario.dependencia_id,
     tipoDependencia:
       usuario.tipo_dependencia || "",
@@ -293,6 +290,7 @@ function limpiarFormulario() {
   document.getElementById("nombre").value = "";
   document.getElementById("tipoDependencia").value = "";
   document.getElementById("tipoUsuario").value = "";
+  document.getElementById("email").value = "";
   document.getElementById("password").value = "";
   document.getElementById("estado").value = "Activo";
 
@@ -320,7 +318,7 @@ function cancelarEdicion() {
 }
 
 function usuarioDebeCambiarPassword(tipoUsuario) {
-  return tipoUsuario === "Usuario";
+  return ["Usuario","Administrador"].includes(tipoUsuario);
 }
 
 async function guardarUsuario() {
@@ -427,6 +425,7 @@ async function guardarUsuario() {
     const cuerpo = {
       cedula,
       nombreCompleto: nombre,
+      email: document.getElementById("email").value,
       dependenciaId:
         Number(dependenciaId),
       rol:
@@ -546,7 +545,7 @@ function badgeTipo(tipoUsuario) {
 }
 
 function badgePassword(usuario) {
-  if (usuario.tipoUsuario !== "Usuario") {
+  if (!["Usuario","Administrador"].includes(usuario.tipoUsuario)) {
     return `<span class="badge">No aplica</span>`;
   }
 
@@ -779,6 +778,7 @@ function editarUsuario(id) {
   document.getElementById(
     "nombre"
   ).value = usuario.nombre || "";
+  document.getElementById("email").value = usuario.email || "";
 
   document.getElementById(
     "tipoDependencia"

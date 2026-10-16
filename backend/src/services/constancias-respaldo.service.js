@@ -4,7 +4,7 @@ import { obtenerFirmaTitular } from './firmas.service.js';
 export const PLANTILLA = 'FL-ADM-07-R00-20220518';
 export async function trasladoAutorizado(c, id, usuario, bloquear = false) {
   const t = (await c.query('SELECT * FROM equipo_respaldo_traslados WHERE id = $1' + (bloquear ? ' FOR UPDATE' : ''), [id])).rows[0];
-  const admin = ['SOPORTE_IT','ADMINISTRADOR'].includes(usuario.rol);
+  const admin = ["ADMINISTRADOR"].includes(usuario.rol);
   const origen = String(t?.dependencia_origen_id) === String(usuario.dependenciaId);
   const destino = String(t?.dependencia_destino_id) === String(usuario.dependenciaId);
   const permitido = usuario.rol === 'USUARIO' && usuario.tipoDependencia === 'Sucursal' && usuario.dependenciaActiva === true && (

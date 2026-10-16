@@ -27,7 +27,7 @@
         });
 
         const datos = await respuesta.json().catch(() => ({}));
-        const rolesPermitidos = ["SOPORTE_IT", "ADMINISTRADOR"];
+        const rolesPermitidos = ["ADMINISTRADOR"];
 
         if (
           !respuesta.ok ||
@@ -1771,7 +1771,7 @@
         rolRegistrado === "USUARIO"
           ? "USUARIO"
           : (
-              rolRegistrado === "SOPORTE_IT" ||
+
               rolRegistrado === "ADMINISTRADOR"
             )
             ? "SOPORTE"

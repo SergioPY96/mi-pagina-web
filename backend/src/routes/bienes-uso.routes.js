@@ -28,7 +28,6 @@ function limpiarTexto(valor) {
 router.get("/", async (req, res) => {
   try {
     const esSoporte = [
-      "SOPORTE_IT",
       "ADMINISTRADOR"
     ].includes(req.usuario.rol);
 

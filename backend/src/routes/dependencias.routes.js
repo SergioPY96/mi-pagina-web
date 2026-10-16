@@ -54,7 +54,7 @@ router.get("/", requerirAutenticacion, async (req, res) => {
  * POST /api/dependencias
  * Crea una nueva dependencia.
  */
-router.post("/", requerirRol("SOPORTE_IT"), async (req, res) => {
+router.post("/", requerirRol("ADMINISTRADOR"), async (req, res) => {
   try {
     const {
       tipo,

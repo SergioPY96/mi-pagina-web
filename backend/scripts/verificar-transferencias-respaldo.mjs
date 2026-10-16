@@ -16,7 +16,7 @@ for (let i = 0; i < 60; i++) firmaPng.data.fill(0, (120 + i) * 4, (120 + i) * 4 
 const firmaNueva = 'data:image/png;base64,' + PNG.sync.write(firmaPng).toString('base64');
 const origen = { id: 18, dependenciaId: 18, rol: 'USUARIO', nombreCompleto: 'Origen', cedula: '18' };
 const destino = { ...origen, id: 29, dependenciaId: 29, nombreCompleto: 'Destino' };
-const soporte = { ...origen, id: 1, rol: 'SOPORTE_IT', nombreCompleto: 'Soporte' };
+const soporte = { ...origen, id: 1, rol: 'ADMINISTRADOR', nombreCompleto: 'Soporte' };
 const datos = { equipoId: 3, dependenciaDestinoId: 29, motivo: 'Necesidad operativa', observacion: null };
 let equipo, traslados, movimientos, consultas, locks;
 function reset() {

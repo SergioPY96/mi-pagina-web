@@ -10,7 +10,7 @@ import { solicitarTransferencia, decidirTransferencia, despacharTransferencia } 
 const router = Router();
 router.use(cargarUsuarioVigente, exigirPasswordVigente, (req, res, next) => {
   if (req.usuario.rol === 'USUARIO') return exigirUsuarioSucursal(req, res, next);
-  if (['SOPORTE_IT', 'ADMINISTRADOR'].includes(req.usuario.rol)) return next();
+  if (["ADMINISTRADOR"].includes(req.usuario.rol)) return next();
   return res.status(403).json({ error: 'Rol no autorizado' });
 });
 
@@ -38,7 +38,7 @@ function formatear(t, usuario) {
     ticket: t.ticket_id ? { id: t.ticket_id, numeroTicket: t.numero_ticket } : null,
     accionesPermitidas: usuario.rol === 'USUARIO' && t.tipo === 'Transferencia' && t.estado === 'Aprobado' && String(t.dependencia_origen_id) === String(usuario.dependenciaId) ? ['despachar'] :
       usuario.rol === 'USUARIO' && ['Envío', 'Transferencia'].includes(t.tipo) && String(t.dependencia_destino_id) === String(usuario.dependenciaId) && t.estado === 'En traslado' ? ['recepcionar'] :
-      ['SOPORTE_IT', 'ADMINISTRADOR'].includes(usuario.rol) && t.tipo === 'Transferencia' && t.estado === 'Pendiente de aprobación' ? ['aprobar', 'rechazar'] : []
+      ["ADMINISTRADOR"].includes(usuario.rol) && t.tipo === 'Transferencia' && t.estado === 'Pendiente de aprobación' ? ['aprobar', 'rechazar'] : []
   };
 }
 function idValido(valor) { return Number.isSafeInteger(Number(valor)) && Number(valor) > 0; }
@@ -68,7 +68,7 @@ router.get('/personal-logistica-activo', async (req, res, next) => {
 });
 
 router.get('/devoluciones-soporte', async (req, res, next) => {
-  if (!['SOPORTE_IT', 'ADMINISTRADOR'].includes(req.usuario.rol)) return res.status(403).json({ error: 'Acceso exclusivo de Soporte' });
+  if (!["ADMINISTRADOR"].includes(req.usuario.rol)) return res.status(403).json({ error: 'Acceso exclusivo de Soporte' });
   try {
     const soporte = await obtenerSoporte(pool);
     const resultado = await pool.query(consulta + " WHERE t.tipo = 'Devolución' AND t.estado = 'En traslado' AND t.dependencia_destino_id = $1 ORDER BY t.fecha_salida, t.id", [soporte.id]);
@@ -97,7 +97,7 @@ router.post('/devolucion', async (req, res, next) => {
 });
 
 router.post('/:id/recepcionar-soporte', async (req, res, next) => {
-  if (!['SOPORTE_IT', 'ADMINISTRADOR'].includes(req.usuario.rol)) return res.status(403).json({ error: 'Solo Soporte puede recepcionar devoluciones' });
+  if (!["ADMINISTRADOR"].includes(req.usuario.rol)) return res.status(403).json({ error: 'Solo Soporte puede recepcionar devoluciones' });
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || req.body.autorizarFirma !== true ||
       Object.keys(req.body).some(k => !['estadoFinal', 'estadoFisico', 'observacion', 'autorizarFirma'].includes(k))) {
     return res.status(400).json({ error: 'Autorice el uso de su firma registrada; no envíe firmas ni campos adicionales.' });
@@ -148,7 +148,7 @@ router.post('/transferencia', async (req, res, next) => {
 
 for (const aprobar of [true, false]) {
   router.post(`/:id/${aprobar ? 'aprobar' : 'rechazar'}-transferencia`, async (req, res, next) => {
-    if (!['SOPORTE_IT','ADMINISTRADOR'].includes(req.usuario.rol)) return res.status(403).json({ error: 'Solo Soporte puede resolver solicitudes' });
+    if (!["ADMINISTRADOR"].includes(req.usuario.rol)) return res.status(403).json({ error: 'Solo Soporte puede resolver solicitudes' });
     const body = req.body || {};
     const motivo = typeof body.motivoRechazo === 'string' ? body.motivoRechazo.trim() : '';
     if (!idValido(req.params.id) || (!aprobar && !motivo) || Object.keys(body).some(k => aprobar || k !== 'motivoRechazo')) {

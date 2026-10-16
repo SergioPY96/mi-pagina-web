@@ -14,7 +14,7 @@
         const respuesta = await fetch("/api/auth/me", { credentials: "same-origin" });
         const datos = await respuesta.json().catch(() => ({}));
         if (!respuesta.ok || !datos.autenticado ||
-            !["SOPORTE_IT", "ADMINISTRADOR"].includes(datos.usuario?.rol)) {
+            !["ADMINISTRADOR"].includes(datos.usuario?.rol)) {
           window.location.replace("login_admin.html");
           return;
         }

@@ -21,7 +21,7 @@ export async function cargarUsuarioVigente(req, res, next) {
   if (!req.session?.usuario?.id) return res.status(401).json({ autenticado: false, error: 'Debe iniciar sesión para acceder' });
   try {
     const usuario = await consultarUsuarioVigente(req.session.usuario.id);
-    if (!usuario || usuario.estado !== 'ACTIVO') {
+    if (!usuario || usuario.estado !== 'ACTIVO' || !['USUARIO','ADMINISTRADOR'].includes(usuario.rol)) {
       await new Promise((resolve, reject) => req.session.destroy(error => error ? reject(error) : resolve()));
       return res.status(usuario ? 403 : 401).json({ autenticado: false, error: usuario ? 'El usuario se encuentra inactivo' : 'No hay una sesión activa' });
     }

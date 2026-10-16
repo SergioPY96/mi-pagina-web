@@ -30,7 +30,7 @@ function cliente({ dependencias = [sucursal, otra, soporte, ...oficinas], actual
     async query(sql, p = []) {
       const q = sql.replace(/\s+/g, ' ').trim();
       const filas = rows => ({ rows, rowCount: rows.length });
-      if (q.startsWith('SELECT * FROM public.usuarios')) return filas([{ id: 7, rol: 'SOPORTE_IT', estado: 'ACTIVO', nombre_completo: 'Soporte', firma_actual_id: 1 }]);
+      if (q.startsWith('SELECT * FROM public.usuarios')) return filas([{ id: 7, rol: 'ADMINISTRADOR', estado: 'ACTIVO', nombre_completo: 'Soporte', firma_actual_id: 1 }]);
       if (q.startsWith('SELECT * FROM public.firmas')) return filas([firma]);
       if (q.startsWith('SELECT * FROM public.equipo_respaldo_constancias')) return filas([]);
       if (q.startsWith('SELECT * FROM public.equipo_respaldo_recepciones')) return filas([{ firma_id: 1, recibido_por_id: 7, metodo: 'FIRMA_REGISTRADA' }]);
@@ -82,7 +82,7 @@ for (const origen of [{ ...sucursal, tipo: 'Oficina Central' }, { ...sucursal, a
   const aprobacion = cliente({ dependencias: [origen, otra], traslado: {
     id: 10, equipo_id: 3, tipo: 'Transferencia', estado: 'Pendiente de aprobación', dependencia_origen_id: 18, dependencia_destino_id: 2
   } });
-  await assert.rejects(decidirTransferencia(aprobacion, 10, true, '', { ...usuario, rol: 'SOPORTE_IT' }), { status: 409 });
+  await assert.rejects(decidirTransferencia(aprobacion, 10, true, '', { ...usuario, rol: 'ADMINISTRADOR' }), { status: 409 });
   assert.equal(aprobacion.escrituras.length, 0);
 }
 console.log('E/F/G: transferencia a otra Sucursal permitida; oficinas, mismo destino y origen inválido rechazados.');

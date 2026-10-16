@@ -11,7 +11,7 @@ export function requerirAutenticacion(req, res, next) {
     });
   }
 
-  if (usuario.estado !== "ACTIVO") {
+  if (usuario.estado !== "ACTIVO" || !["USUARIO","ADMINISTRADOR"].includes(usuario.rol)) {
     return res.status(403).json({
       autenticado: false,
       error: "El usuario se encuentra inactivo"
@@ -27,7 +27,7 @@ export function requerirAutenticacion(req, res, next) {
  * Verifica que el usuario tenga uno de los roles permitidos.
  *
  * Ejemplo:
- * requerirRol("SOPORTE_IT", "ADMINISTRADOR")
+ * requerirRol("ADMINISTRADOR")
  */
 export function requerirRol(...rolesPermitidos) {
   return (req, res, next) => {
@@ -40,7 +40,7 @@ export function requerirRol(...rolesPermitidos) {
       });
     }
 
-    if (usuario.estado !== "ACTIVO") {
+    if (usuario.estado !== "ACTIVO" || !["USUARIO","ADMINISTRADOR"].includes(usuario.rol)) {
       return res.status(403).json({
         autenticado: false,
         error: "El usuario se encuentra inactivo"

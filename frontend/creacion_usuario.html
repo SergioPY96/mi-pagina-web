@@ -29,7 +29,7 @@
         });
 
         const datos = await respuesta.json().catch(() => ({}));
-        const rolesPermitidos = ["SOPORTE_IT", "ADMINISTRADOR"];
+        const rolesPermitidos = ["ADMINISTRADOR"];
 
         if (
           !respuesta.ok ||
@@ -609,6 +609,7 @@
 
           <div class="form-grupo">
 
+            <label for="email">Correo electrónico (opcional)</label><input type="email" id="email" maxlength="254" autocomplete="email">
             <label for="tipoUsuario">
               Tipo de usuario
             </label>
@@ -617,7 +618,7 @@
 
               <option value="">Seleccionar</option>
               <option value="Usuario">Usuario</option>
-              <option value="Soporte IT">Soporte IT</option>
+              <option value="Administrador">Administrador — Soporte IT</option>
 
             </select>
 
@@ -792,7 +793,7 @@
 
   </main>
 
-  <script src="js/creacion_usuario.js?v=5"></script>
+  <script src="js/creacion_usuario.js?v=6"></script>
 
   <!-- Complemento visual: métricas y nombre de sesión -->
   <script>

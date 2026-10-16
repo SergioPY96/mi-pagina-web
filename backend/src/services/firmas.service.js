@@ -59,7 +59,7 @@ export function normalizarFirma(imagen) {
 export async function bloquearTitular(cliente, id, permitirSoporte = false) {
   const u = (await cliente.query('SELECT * FROM public.usuarios WHERE id = $1 FOR UPDATE', [id])).rows[0];
   if (!u || u.estado !== 'ACTIVO' || u.debe_cambiar_password) throw conflicto('Usuario no habilitado para firmar.', 403);
-  if (permitirSoporte && ['SOPORTE_IT', 'ADMINISTRADOR'].includes(u.rol)) return u;
+  if (permitirSoporte && ["ADMINISTRADOR"].includes(u.rol)) return u;
   if (u.rol !== 'USUARIO') throw conflicto('Usuario no habilitado para firmar.', 403);
   const d = (await cliente.query('SELECT * FROM public.dependencias WHERE id = $1 FOR SHARE', [u.dependencia_id])).rows[0];
   if (!d || !d.activa || d.tipo !== 'Sucursal') throw conflicto('La firma requiere una sucursal activa.', 403);
@@ -140,7 +140,7 @@ export async function crearFirmaLogistica(cliente, persona, actor, imagen) {
 // Los llamadores deben adquirir este lock antes de bloquear ticket/traslado/equipo.
 export async function bloquearUsuarioDespacho(cliente, usuarioId) {
   const u = (await cliente.query('SELECT id, firma_actual_id, estado, rol, debe_cambiar_password FROM public.usuarios WHERE id = $1 FOR SHARE', [usuarioId])).rows[0];
-  if (!u || u.estado !== 'ACTIVO' || u.debe_cambiar_password || !['USUARIO','SOPORTE_IT','ADMINISTRADOR'].includes(u.rol)) throw conflicto('Remitente no habilitado.', 403);
+  if (!u || u.estado !== 'ACTIVO' || u.debe_cambiar_password || !['USUARIO',"ADMINISTRADOR"].includes(u.rol)) throw conflicto('Remitente no habilitado.', 403);
   return u;
 }
 

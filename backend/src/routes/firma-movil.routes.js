@@ -51,7 +51,7 @@ for (const [router, logistica] of [[pcRouter, false], [logisticaPCRouter, true]]
   const alcance = req => logistica ? { proposito: PROPOSITO_LOGISTICA, personalLogisticaId: req.params.id } :
     { proposito: req.usuario.rol === 'USUARIO' ? PROPOSITO : PROPOSITO_USUARIO };
   router.use(privado, cargarUsuarioVigente, exigirPasswordVigente, (req, res, next) => {
-    if (['SOPORTE_IT','ADMINISTRADOR'].includes(req.usuario.rol)) return next();
+    if (["ADMINISTRADOR"].includes(req.usuario.rol)) return next();
     if (logistica) return res.status(403).json({ error: 'Acceso exclusivo de Soporte.' });
     return exigirUsuarioSucursal(req, res, next);
   });

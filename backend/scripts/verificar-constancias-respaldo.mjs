@@ -32,7 +32,7 @@ function reset(tipo = 'Envío', ticket = 4) {
   fallo = null;
   db = { usuarios: [{ id: 7, rol: 'USUARIO', estado: 'ACTIVO', debe_cambiar_password: false,
     dependencia_id: 18, nombre_completo: 'Richard Histórico', cedula: '777', firma_actual_id: null },
-  {id:8,rol:'SOPORTE_IT',estado:'ACTIVO',debe_cambiar_password:false,nombre_completo:'Sergio Test',firma_actual_id:null}],
+  {id:8,rol:'ADMINISTRADOR',estado:'ACTIVO',debe_cambiar_password:false,nombre_completo:'Sergio Test',firma_actual_id:null}],
   logistica:[{id:1,nombre:'Diego Test',activo:true,firma_actual_id:null}], constancias:[],
   dependencias: [{ id: 18, nombre: 'Sucursal 18', tipo: 'Sucursal', activa: true },
     { id: 1, nombre: 'Soporte IT', tipo: 'Oficina Central', activa: true }], firmas: [], recepciones: [], movimientos: [], eventos: [],
@@ -116,7 +116,7 @@ function otroTraslado() {
   db.equipos.push({ ...db.equipos[0], id: id + 1, estado: 'En traslado', dependencia_actual_id: 1 }); return id;
 }
 
-const soporte={id:8,rol:'SOPORTE_IT',nombreCompleto:'Sergio Test'};
+const soporte={id:8,rol:'ADMINISTRADOR',nombreCompleto:'Sergio Test'};
 const sucursal={id:7,rol:'USUARIO',nombreCompleto:'Richard Histórico',dependenciaId:18,tipoDependencia:'Sucursal',dependenciaActiva:true};
 reset();
 let respuesta=await api(firmasRouter,'post','/mi-firma',{confirmarRegistro:true,firmaNueva:png},soporte);assert.equal(respuesta.codigo,201);

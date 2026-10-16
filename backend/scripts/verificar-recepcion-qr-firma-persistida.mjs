@@ -77,7 +77,7 @@ try {
   receptor = await one(`SELECT u.* FROM usuarios u JOIN dependencias d ON d.id=u.dependencia_id
     WHERE u.rol='USUARIO' AND u.estado='ACTIVO' AND NOT u.debe_cambiar_password
     AND d.tipo='Sucursal' AND d.activa AND u.firma_actual_id IS NOT NULL ORDER BY u.id LIMIT 1`);
-  const soporte = await one(`SELECT * FROM usuarios WHERE rol IN ('SOPORTE_IT','ADMINISTRADOR')
+  const soporte = await one(`SELECT * FROM usuarios WHERE rol IN ('ADMINISTRADOR','ADMINISTRADOR')
     AND estado='ACTIVO' AND NOT debe_cambiar_password ORDER BY id LIMIT 1`);
   const origen = await one("SELECT * FROM dependencias WHERE tipo='Oficina Central' AND nombre='Soporte' AND activa LIMIT 1");
   const logistica = await one('SELECT id FROM personal_logistica WHERE activo ORDER BY id LIMIT 1');

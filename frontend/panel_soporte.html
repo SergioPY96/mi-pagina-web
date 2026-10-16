@@ -126,7 +126,7 @@
         });
 
         const datos = await respuesta.json().catch(() => ({}));
-        const rolesPermitidos = ["SOPORTE_IT", "ADMINISTRADOR"];
+        const rolesPermitidos = ["ADMINISTRADOR"];
 
         if (
           !respuesta.ok ||
@@ -1180,7 +1180,6 @@
             .filter(usuario =>
               usuario.estado === "ACTIVO" &&
               [
-                "SOPORTE_IT",
                 "ADMINISTRADOR"
               ].includes(usuario.rol)
             )

@@ -1,3 +1,5 @@
+import recuperacionRoutes from './routes/recuperacion-password.routes.js';
+import { cargarUsuarioVigente } from './middleware/usuario-sucursal.middleware.js';
 import constanciasRoutes from './routes/constancias-respaldo.routes.js';
 import { pcRouter as firmaMovilPC, movilRouter as firmaMovil, logisticaPCRouter } from './routes/firma-movil.routes.js';
 import firmasRoutes, { firmasLogisticaRouter } from "./routes/firmas.routes.js";
@@ -60,6 +62,7 @@ app.use('/firma_movil.html', (req, res, next) => {
     'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" });
   next();
 });
+app.use(['/recuperar_password.html','/restablecer_password.html'], (req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});next();});
 app.use(express.static(directorioFrontend));
 
 app.use(
@@ -85,6 +88,8 @@ app.use(
     }
   })
 );
+app.use('/api/auth', recuperacionRoutes);
+app.use('/api', (req,res,next)=>req.path.startsWith('/auth/') || req.path.startsWith('/firma-movil/') ? next() : cargarUsuarioVigente(req,res,next));
 app.use("/api/dependencias", dependenciasRoutes);
 app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/auth", authRoutes);

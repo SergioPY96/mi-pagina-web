@@ -5,7 +5,7 @@ import { emitirConstancia, obtenerConstancia, listarConstancias, imagenConstanci
 
 const router = Router({ mergeParams: true });
 router.use(cargarUsuarioVigente, exigirPasswordVigente, (req, res, next) => {
-  if (['SOPORTE_IT','ADMINISTRADOR'].includes(req.usuario.rol)) return next();
+  if (["ADMINISTRADOR"].includes(req.usuario.rol)) return next();
   return exigirUsuarioSucursal(req, res, next);
 });
 router.use((req, res, next) => {

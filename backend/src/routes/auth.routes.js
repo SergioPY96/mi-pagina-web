@@ -251,11 +251,12 @@ router.patch(
 
       await pool.query(
         `
-          UPDATE usuarios
-          SET
-            password_hash = $1,
-            debe_cambiar_password = false
-          WHERE id = $2
+          WITH cambio AS (
+            UPDATE usuarios SET password_hash=$1,debe_cambiar_password=false
+            WHERE id=$2 RETURNING id
+          )
+          UPDATE recuperacion_password_tokens SET revoked_at=now()
+          WHERE usuario_id IN (SELECT id FROM cambio) AND used_at IS NULL AND revoked_at IS NULL
         `,
         [
           nuevoHash,

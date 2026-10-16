@@ -44,7 +44,7 @@ if (process.argv.includes('--postgres-local')) {
   const pausa = ms => new Promise(r => setTimeout(r, ms));
   const a = await pool.connect(), b = await pool.connect(), inspector = await pool.connect();
   try {
-    const u = (await inspector.query("SELECT id FROM public.usuarios WHERE rol IN ('SOPORTE_IT','ADMINISTRADOR') AND estado = 'ACTIVO' AND debe_cambiar_password = FALSE ORDER BY id LIMIT 1")).rows[0];
+    const u = (await inspector.query("SELECT id FROM public.usuarios WHERE rol IN ('ADMINISTRADOR','ADMINISTRADOR') AND estado = 'ACTIVO' AND debe_cambiar_password = FALSE ORDER BY id LIMIT 1")).rows[0];
     const p = (await inspector.query('SELECT id FROM public.personal_logistica WHERE activo = TRUE ORDER BY id LIMIT 1')).rows[0];
     assert(u && p, 'Se requiere un usuario administrativo habilitado y una persona activa; no se crearán datos.');
     const pidA = (await a.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;

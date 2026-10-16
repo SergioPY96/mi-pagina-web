@@ -33,7 +33,7 @@ const ESTADOS_FISICOS_VALIDOS = [
 router.use(
   requerirAutenticacion,
   requerirPasswordActualizada,
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR")
+  requerirRol("ADMINISTRADOR")
 );
 
 function limpiarTexto(valor) {

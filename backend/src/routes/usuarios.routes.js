@@ -1,3 +1,4 @@
+import { normalizarEmail } from '../services/email-validacion.js';
 import { Router } from "express";
 import bcrypt from "bcrypt";
 import pool from "../config/database.js";
@@ -16,7 +17,6 @@ router.use(
 
 const ROLES_VALIDOS = [
   "USUARIO",
-  "SOPORTE_IT",
   "ADMINISTRADOR"
 ];
 
@@ -34,12 +34,7 @@ function normalizarRol(rol) {
     return "USUARIO";
   }
 
-  if (
-    valor === "SOPORTE IT" ||
-    valor === "SOPORTE_IT"
-  ) {
-    return "SOPORTE_IT";
-  }
+
 
   if (valor === "ADMINISTRADOR") {
     return "ADMINISTRADOR";
@@ -125,12 +120,13 @@ async function registrarHistorialUsuario(
  */
 router.get(
   "/",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
   try {
     const resultado = await pool.query(`
       SELECT
         u.id,
+        u.email,
         u.cedula,
         u.nombre_completo,
         u.dependencia_id,
@@ -171,7 +167,7 @@ router.get(
  */
 router.post(
   "/",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     const cliente = await pool.connect();
 
@@ -190,6 +186,9 @@ router.post(
 
       const nombreLimpio =
         String(nombreCompleto || "").trim();
+
+      let email;
+      try { email = normalizarEmail(req.body.email); } catch(e) { return res.status(400).json({ error:e.message }); }
 
       const rolNormalizado =
         normalizarRol(rol);
@@ -230,6 +229,7 @@ router.post(
       }
 
       await cliente.query("BEGIN");
+      await cliente.query("SELECT pg_advisory_xact_lock(220016)");
 
       const dependencia = await cliente.query(
         `
@@ -269,7 +269,7 @@ router.post(
 
       const resultado = await cliente.query(
         `
-          INSERT INTO usuarios (
+          INSERT INTO usuarios (email,
             cedula,
             nombre_completo,
             dependencia_id,
@@ -279,7 +279,7 @@ router.post(
             debe_cambiar_password
           )
           VALUES (
-            $1, $2, $3, $4, $5, $6, TRUE
+            $7, $1, $2, $3, $4, $5, $6, TRUE
           )
           RETURNING
             id,
@@ -298,7 +298,7 @@ router.post(
           dependenciaId,
           rolNormalizado,
           estadoNormalizado,
-          passwordHash
+          passwordHash, email
         ]
       );
 
@@ -389,7 +389,7 @@ router.post(
  */
 router.patch(
   "/:id",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     const cliente = await pool.connect();
 
@@ -419,6 +419,9 @@ router.patch(
 
       const nombreLimpio =
         String(nombreCompleto || "").trim();
+
+      let email;
+      try { email = normalizarEmail(req.body.email); } catch(e) { return res.status(400).json({ error:e.message }); }
 
       const rolNormalizado =
         normalizarRol(rol);
@@ -472,6 +475,7 @@ router.patch(
       }
 
       await cliente.query("BEGIN");
+      await cliente.query("SELECT pg_advisory_xact_lock(220016)");
 
       const usuarioActual = await cliente.query(
         `
@@ -503,21 +507,13 @@ router.patch(
       }
 
       const objetivo = usuarioActual.rows[0];
-
-      if (
-        req.usuario.rol === "SOPORTE_IT" &&
-        (
-          objetivo.rol === "ADMINISTRADOR" ||
-          rolNormalizado === "ADMINISTRADOR"
-        )
-      ) {
-        await cliente.query("ROLLBACK");
-
-        return res.status(403).json({
-          error:
-            "Soporte IT no puede gestionar cuentas de administrador"
-        });
+      if (objetivo.rol === "ADMINISTRADOR" && objetivo.estado === "ACTIVO" && (estadoNormalizado === "INACTIVO" || (typeof rolNormalizado !== "undefined" && rolNormalizado !== "ADMINISTRADOR"))) {
+        const admins = await cliente.query("SELECT count(*)::int n FROM usuarios WHERE rol='ADMINISTRADOR' AND estado='ACTIVO'");
+        if (admins.rows[0].n <= 1) { await cliente.query("ROLLBACK"); return res.status(409).json({error:"Debe conservar al menos un administrador activo."}); }
       }
+
+
+
 
       if (
         Number(req.usuario.id) === usuarioId &&
@@ -568,6 +564,10 @@ router.patch(
       const nuevaDependencia =
         dependencia.rows[0];
 
+      if (passwordLimpia && Number(req.usuario.id) === usuarioId) {
+        await cliente.query("ROLLBACK");
+        return res.status(400).json({ error:"Use el cambio de contraseña autenticado para su propia cuenta." });
+      }
       const passwordHash = passwordLimpia
         ? await bcrypt.hash(passwordLimpia, 12)
         : null;
@@ -576,6 +576,7 @@ router.patch(
         `
           UPDATE usuarios
           SET
+            email = CASE WHEN $9::boolean THEN $8::varchar ELSE email END,
             cedula = $1,
             nombre_completo = $2,
             dependencia_id = $3,
@@ -585,10 +586,7 @@ router.patch(
               COALESCE($6, password_hash),
             debe_cambiar_password =
               CASE
-                WHEN $4::varchar <> 'USUARIO'
-                  THEN FALSE
-                WHEN $6 IS NOT NULL
-                  OR rol <> 'USUARIO'
+                WHEN $6 IS NOT NULL OR rol IS DISTINCT FROM $4::varchar
                   THEN TRUE
                 ELSE debe_cambiar_password
               END
@@ -611,10 +609,14 @@ router.patch(
           rolNormalizado,
           estadoNormalizado,
           passwordHash,
-          usuarioId
+          usuarioId, email, Object.hasOwn(req.body, "email")
         ]
       );
 
+      if (Object.hasOwn(req.body, "email")) {
+        await registrarHistorialUsuario(cliente, {usuarioId,usuarioCedula:cedulaLimpia,usuarioNombre:nombreLimpio,tipoCambio:"MODIFICACION",campoModificado:"email",valorNuevo:email,motivo:motivoLimpio||"Actualización de correo",realizadoPor:req.usuario});
+      }
+      if (passwordHash || Object.hasOwn(req.body,"email") || estadoNormalizado === "INACTIVO" || objetivo.rol !== rolNormalizado) await cliente.query("UPDATE recuperacion_password_tokens SET revoked_at=now() WHERE usuario_id=$1 AND used_at IS NULL AND revoked_at IS NULL",[usuarioId]);
       const usuarioActualizado =
         resultado.rows[0];
 
@@ -791,7 +793,7 @@ router.patch(
         );
       }
 
-      if (estadoNormalizado === "INACTIVO") {
+      if (estadoNormalizado === "INACTIVO" || passwordHash || objetivo.rol !== rolNormalizado) {
         await cliente.query(
           `
             DELETE FROM sesiones
@@ -839,7 +841,7 @@ router.patch(
  */
 router.patch(
   "/:id/estado",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     const cliente = await pool.connect();
 
@@ -881,6 +883,7 @@ router.patch(
       }
 
       await cliente.query("BEGIN");
+      await cliente.query("SELECT pg_advisory_xact_lock(220016)");
 
       const usuarioActual = await cliente.query(
         `
@@ -907,18 +910,13 @@ router.patch(
       }
 
       const objetivo = usuarioActual.rows[0];
-
-      if (
-        req.usuario.rol === "SOPORTE_IT" &&
-        objetivo.rol === "ADMINISTRADOR"
-      ) {
-        await cliente.query("ROLLBACK");
-
-        return res.status(403).json({
-          error:
-            "Soporte IT no puede gestionar cuentas de administrador"
-        });
+      if (objetivo.rol === "ADMINISTRADOR" && objetivo.estado === "ACTIVO" && (estadoNormalizado === "INACTIVO" || (typeof rolNormalizado !== "undefined" && rolNormalizado !== "ADMINISTRADOR"))) {
+        const admins = await cliente.query("SELECT count(*)::int n FROM usuarios WHERE rol='ADMINISTRADOR' AND estado='ACTIVO'");
+        if (admins.rows[0].n <= 1) { await cliente.query("ROLLBACK"); return res.status(409).json({error:"Debe conservar al menos un administrador activo."}); }
       }
+
+
+
 
       const resultado = await cliente.query(
         `
@@ -974,6 +972,7 @@ router.patch(
       }
 
       if (estadoNormalizado === "INACTIVO") {
+        await cliente.query("UPDATE recuperacion_password_tokens SET revoked_at=now() WHERE usuario_id=$1 AND used_at IS NULL AND revoked_at IS NULL",[usuarioId]);
         await cliente.query(
           `
             DELETE FROM sesiones
@@ -1017,7 +1016,7 @@ router.patch(
  */
 router.delete(
   "/:id",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     const cliente = await pool.connect();
 
@@ -1047,6 +1046,7 @@ router.delete(
       }
 
       await cliente.query("BEGIN");
+      await cliente.query("SELECT pg_advisory_xact_lock(220016)");
 
       const usuarioResultado = await cliente.query(
         `
@@ -1075,18 +1075,12 @@ router.delete(
       const usuario =
         usuarioResultado.rows[0];
 
-      if (
-        req.usuario.rol === "SOPORTE_IT" &&
-        usuario.rol === "ADMINISTRADOR"
-      ) {
-        await cliente.query("ROLLBACK");
 
-        return res.status(403).json({
-          error:
-            "Soporte IT no puede eliminar cuentas de administrador"
-        });
+
+      if (usuario.rol === "ADMINISTRADOR" && usuario.estado === "ACTIVO") {
+        const admins=await cliente.query("SELECT count(*)::int n FROM usuarios WHERE rol='ADMINISTRADOR' AND estado='ACTIVO'");
+        if(admins.rows[0].n<=1){await cliente.query("ROLLBACK");return res.status(409).json({error:"Debe conservar al menos un administrador activo."});}
       }
-
       const creados = await cliente.query(
         `
           UPDATE tickets
@@ -1311,7 +1305,7 @@ router.delete(
  */
 router.get(
   "/historial",
-  requerirRol("SOPORTE_IT", "ADMINISTRADOR"),
+  requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     try {
       const usuarioIdTexto =

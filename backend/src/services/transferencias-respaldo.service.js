@@ -81,7 +81,7 @@ export async function solicitarTransferencia(cliente, datos, usuario) {
 }
 
 export async function decidirTransferencia(cliente, id, aprobar, motivoRechazo, usuario) {
-  if (!['SOPORTE_IT','ADMINISTRADOR'].includes(usuario.rol)) throw conflicto('Solo Soporte puede decidir solicitudes', 403);
+  if (!["ADMINISTRADOR"].includes(usuario.rol)) throw conflicto('Solo Soporte puede decidir solicitudes', 403);
   const traslado = (await cliente.query('SELECT * FROM equipo_respaldo_traslados WHERE id = $1 FOR UPDATE', [id])).rows[0];
   if (!traslado) throw conflicto('Solicitud no encontrada', 404);
   if (traslado.tipo !== 'Transferencia' || traslado.estado !== 'Pendiente de aprobación') throw conflicto('La solicitud ya fue resuelta o no es una transferencia pendiente');
