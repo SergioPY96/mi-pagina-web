@@ -807,6 +807,11 @@ async function guardarEnvioEquipo() {
   }
 }
 
+function resumenEquipoHistorial(equipo) {
+  return [[equipo.tipoEquipo, equipo.marcaEquipo, equipo.modeloEquipo].filter(Boolean).join(' '),
+    equipo.estado, equipo.ubicacionActual].filter(Boolean).join(' · ');
+}
+
 async function abrirModalHistorialBackup(id) {
   const equipo = buscarEquipoPorId(id);
 
@@ -836,9 +841,7 @@ async function abrirModalHistorialBackup(id) {
   document.getElementById(
     "equipoHistorialResumen"
   ).textContent =
-    `${equipo.tipoEquipo || "Equipo"} · ` +
-    `${equipo.marcaEquipo || ""} ` +
-    `${equipo.modeloEquipo || ""}`.trim();
+    resumenEquipoHistorial(equipo);
 
   const contenedor =
     document.getElementById(
@@ -859,6 +862,9 @@ async function abrirModalHistorialBackup(id) {
     const datos = await solicitarApi(
       `${API_EQUIPOS}/${equipo.id}/movimientos`
     );
+
+    if (equipoHistorialActualId !== Number(equipo.id)) return;
+    if (datos.equipo) document.getElementById('equipoHistorialResumen').textContent = resumenEquipoHistorial(datos.equipo);
 
     movimientosHistorialActual =
       Array.isArray(datos.movimientos)
@@ -912,6 +918,74 @@ function filtrarHistorialBackup() {
   );
 }
 
+function tituloMovimientoBackup(m) {
+  if (m.tipo === 'Cambio de estado' && m.estadoNuevo === 'En reparación') return 'Equipo enviado a reparación';
+  if (m.tipo === 'Cambio de estado' && m.estadoNuevo === 'Baja') return 'Equipo dado de baja';
+  if (m.tipo === 'Devolución' && m.estadoNuevo === 'Disponible') return 'Equipo disponible nuevamente';
+  if (m.tipo === 'Recepción' && m.traslado?.tipo === 'Devolución') return 'Recepción en Soporte';
+  return ({ Registro: 'Registro del equipo', 'Envío': 'Despacho a sucursal',
+    'Recepción': 'Recepción del equipo', 'Devolución iniciada': 'Devolución iniciada hacia Soporte',
+    'Transferencia solicitada': 'Solicitud de transferencia' })[m.tipo] || m.tipo || 'Movimiento';
+}
+
+function tarjetaMovimientoBackup(m) {
+  const t = m.traslado;
+  const recepcion = ['Recepción', 'Transferencia recibida'].includes(m.tipo);
+  const despacho = ['Envío', 'Devolución iniciada', 'Transferencia despachada'].includes(m.tipo);
+  const etiquetas = { Registro: 'Registrado por', 'Transferencia solicitada': 'Solicitado por',
+    'Transferencia aprobada': 'Aprobado por', 'Transferencia rechazada': 'Rechazado por' };
+  const actorTraslado = ({ 'Transferencia solicitada': t?.solicitadoPor,
+    'Transferencia aprobada': t?.aprobadoPor, 'Transferencia rechazada': t?.rechazadoPor })[m.tipo];
+  const actor = m.actor?.nombre || m.usuarioNombre || actorTraslado?.nombre ||
+    (recepcion ? m.recepcion?.recibidoPor?.nombre || t?.recibidoPor?.nombre || m.recibidoPor :
+      despacho ? t?.despachadoPor?.nombre : null);
+  const campo = (nombre, valor) => valor == null || valor === '' ? '' :
+    `<div class="historial-dato"><dt>${nombre}</dt><dd>${escaparHTML(String(valor))}</dd></div>`;
+  const fecha = valor => valor && Number.isFinite(new Date(valor).getTime()) ? formatearFecha(valor) : '';
+  const origen = t?.origen?.nombre || m.ubicacionAnterior;
+  const destino = t?.destino?.nombre || m.ubicacionNueva;
+  const logistica = despacho || (recepcion && m.trasladoId)
+    ? t?.logistica?.nombre || m.personalLogisticaNombreHistorico : null;
+  const ticket = m.ticketRelacionado || t?.ticket?.numero;
+  const metodo = m.recepcion?.metodo;
+  let documentos = '';
+  if (despacho || recepcion) {
+    documentos = ['salida', ...(recepcion ? ['recepcion'] : [])].map(etapa => {
+      const id = m.constancias?.[etapa]?.id;
+      const nombre = etapa === 'salida' ? 'salida' : 'recepción';
+      return id && m.trasladoId
+        ? `<a target="_blank" rel="noopener" href="constancia_traslado.html?traslado=${encodeURIComponent(m.trasladoId)}&constancia=${encodeURIComponent(id)}">Ver ${nombre}</a>`
+        : `<span>Constancia no emitida (${nombre})</span>`;
+    }).join('');
+  }
+  const estado = [m.estadoAnterior, m.estadoNuevo].filter(Boolean).join(' → ');
+  return `<article class="historial-evento-backup">
+    <div class="historial-fecha">${escaparHTML(fecha(m.fecha))}</div>
+    <h5>${escaparHTML(tituloMovimientoBackup(m))}</h5>
+    ${estado ? `<p class="historial-estados">${escaparHTML(estado)}</p>` : ''}
+    <dl class="historial-datos">
+      ${campo(etiquetas[m.tipo] || (recepcion ? 'Recibido por' : despacho ? 'Despachado por' : 'Responsable'), actor)}
+      ${campo('Origen', origen)}${campo(m.tipo === 'Registro' ? 'Ubicación inicial' : 'Destino', destino)}
+      ${campo('Logística', logistica)}
+      ${campo('Fecha de salida', despacho ? fecha(t?.fechaDespacho) : null)}
+      ${campo('Fecha de recepción', recepcion ? fecha(m.recepcion?.fecha || t?.fechaRecepcion) : null)}
+      ${campo('Método', recepcion ? ({ FIRMA_REGISTRADA: 'Firma registrada', FIRMA_MANUAL: 'Firma manual' }[metodo] || metodo) : null)}
+      ${campo('Ticket', ticket)}
+      ${campo('Motivo', m.motivo)}
+      ${campo('Motivo de rechazo', m.tipo === 'Transferencia rechazada' ? t?.motivoRechazo : null)}
+      ${campo('Observación', m.observacion)}
+      ${campo('Diagnóstico', m.baja?.diagnostico)}
+      ${campo('Autorizado por', m.baja?.autorizadoPor)}
+      ${campo('Destino final', m.baja?.destinoFinal)}
+      ${campo('Documento', m.baja?.documento)}
+      ${campo('Borrado seguro', m.baja?.borradoSeguro)}
+      ${campo('Reemplazo', m.baja?.equipoReemplazoId ? 'Equipo #' + m.baja.equipoReemplazoId : null)}
+      ${campo('Gestionado por', !recepcion && !despacho && m.tipo !== 'Registro' ? m.recibidoPor : null)}
+    </dl>
+    ${documentos ? `<div class="historial-documentos">${documentos}</div>` : ''}
+  </article>`;
+}
+
 function mostrarHistorialMovimientos(
   movimientos,
   filtro = ""
@@ -952,6 +1026,9 @@ function mostrarHistorialMovimientos(
           const texto = normalizarTexto(`
             ${movimiento.personalLogisticaNombreHistorico || ""}
             ${movimiento.tipo || ""}
+            ${tituloMovimientoBackup(movimiento)}
+            ${JSON.stringify(movimiento.actor || {})}
+            ${JSON.stringify(movimiento.traslado || {})}
             ${movimiento.estadoAnterior || ""}
             ${movimiento.estadoNuevo || ""}
             ${movimiento.ubicacionAnterior || ""}
@@ -981,113 +1058,7 @@ function mostrarHistorialMovimientos(
     return;
   }
 
-  contenedor.innerHTML =
-    historialFiltrado
-      .map(movimiento => {
-        const cambioUbicacion =
-          movimiento.ubicacionNueva
-            ? `
-              <span>
-                ${escaparHTML(
-                  movimiento.ubicacionAnterior ||
-                  "Sin ubicación"
-                )}
-                →
-                ${escaparHTML(
-                  movimiento.ubicacionNueva
-                )}
-              </span>
-            `
-            : "";
-
-        const ticket =
-          movimiento.ticketRelacionado
-            ? `
-              <small>
-                Ticket:
-                ${escaparHTML(
-                  movimiento.ticketRelacionado
-                )}
-              </small>
-            `
-            : "";
-
-        const receptor =
-          movimiento.recibidoPor
-            ? `
-              <small>
-                Recibido por:
-                ${escaparHTML(
-                  movimiento.recibidoPor
-                )}
-              </small>
-            `
-            : "";
-
-        const usuario =
-          movimiento.usuarioNombre ||
-          movimiento.usuarioCedula ||
-          "-";
-
-        return `
-          <div class="historial-item-backup">
-
-            <strong>
-              ${escaparHTML(
-                movimiento.tipo ||
-                "Movimiento"
-              )}
-              ·
-              ${escaparHTML(
-                movimiento.estadoAnterior ||
-                "Inicio"
-              )}
-              →
-              ${escaparHTML(
-                movimiento.estadoNuevo ||
-                "-"
-              )}
-            </strong>
-
-            ${movimiento.trasladoId && ['Envío','Devolución iniciada','Transferencia despachada','Recepción','Transferencia recibida'].includes(movimiento.tipo) ? '<a target="_blank" rel="noopener" href="constancia_traslado.html?traslado=' + encodeURIComponent(movimiento.trasladoId) + '&etapa=' + (['Recepción','Transferencia recibida'].includes(movimiento.tipo) ? 'RECEPCION' : 'SALIDA') + '">Ver / Imprimir remisión</a>' : ''}
-            ${cambioUbicacion}
-            ${movimiento.personalLogisticaNombreHistorico ? `<span>Transporta: ${escaparHTML(movimiento.personalLogisticaNombreHistorico)}</span>` : ""}
-
-            <span>
-              ${escaparHTML(
-                movimiento.motivo ||
-                movimiento.observacion ||
-                "-"
-              )}
-            </span>
-
-            ${ticket}
-            ${receptor}
-
-            <small>
-              ${escaparHTML(
-                formatearFecha(
-                  movimiento.fecha
-                )
-              )}
-            </small>
-
-            <small>
-              Usuario:
-              ${escaparHTML(usuario)}
-              ${
-                movimiento.usuarioCedula
-                  ? `(${escaparHTML(
-                      movimiento.usuarioCedula
-                    )})`
-                  : ""
-              }
-            </small>
-
-          </div>
-        `;
-      })
-      .join("");
+  contenedor.innerHTML = historialFiltrado.map(tarjetaMovimientoBackup).join("");
 }
 
 function abrirModalDetalleBackup(id) {

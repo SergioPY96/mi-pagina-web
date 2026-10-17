@@ -1339,6 +1339,48 @@
   gap: 8px;
 }
 
+/* Línea de tiempo administrativa: no afecta las tarjetas de otros modales. */
+#detalleHistorialEstados {
+  padding-left: 18px;
+  border-left: 2px solid #dbe4ee;
+  margin-left: 7px;
+}
+.historial-evento-backup {
+  position: relative;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #f8fafc;
+  overflow-wrap: anywhere;
+}
+.historial-evento-backup::before {
+  content: '';
+  position: absolute;
+  left: -25px;
+  top: 20px;
+  width: 10px;
+  height: 10px;
+  background: #2563eb;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.historial-evento-backup h5 { margin: 5px 0 8px; font-size: 15px; color: #1e293b; }
+.historial-fecha { font-size: 12px; color: #64748b; }
+.historial-estados { margin: 0 0 12px; font-size: 12px; color: #475569; }
+.historial-datos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin: 0; }
+.historial-dato { min-width: 0; }
+.historial-dato dt { font-size: 12px; font-weight: 600; color: #475569; }
+.historial-dato dd { margin: 2px 0 0; font-size: 13px; color: #334155; white-space: pre-wrap; }
+.historial-documentos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.historial-documentos a { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; color: #1d4ed8; font-size: 13px; text-decoration: none; }
+.historial-documentos a:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.historial-documentos span { font-size: 12px; color: #64748b; }
+@media (max-width: 520px) {
+  .historial-evento-backup { padding: 12px; }
+  .historial-documentos { align-items: stretch; flex-direction: column; }
+}
+
 .historial-item-backup {
   padding: 11px;
 

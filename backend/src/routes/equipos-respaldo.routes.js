@@ -1,3 +1,4 @@
+import { consultarMovimientos } from '../services/historial-respaldo.service.js';
 import { iniciarTraslado, registrarEventoTicket } from "../services/traslados-respaldo.service.js";
 import { bloquearUsuarioDespacho } from '../services/firmas.service.js';
 import equiposUsuarioRoutes from "./equipos-respaldo-usuario.routes.js";
@@ -128,7 +129,12 @@ function formatearMovimiento(movimiento) {
       movimiento.usuario_nombre,
     usuarioCedula:
       movimiento.usuario_cedula,
-    fecha: movimiento.created_at
+    fecha: movimiento.created_at,
+    actor: { id: movimiento.usuario_id, nombre: movimiento.usuario_nombre, cedula: movimiento.usuario_cedula },
+    traslado: movimiento.traslado ?? null,
+    recepcion: movimiento.recepcion ?? null,
+    baja: movimiento.baja ?? null,
+    constancias: movimiento.constancias ?? { salida: null, recepcion: null }
   };
 }
 
@@ -159,12 +165,10 @@ async function consultarEquipo(
         ${CONSULTA_TRASLADO_ACTIVO},
         ${CONSULTA_TRANSFERENCIA_PENDIENTE},
         COALESCE(
-          u.nombre_completo,
-          e.registrado_por_nombre_historico
+          NULLIF(e.registrado_por_nombre_historico, ''), u.nombre_completo
         ) AS registrado_por_nombre,
         COALESCE(
-          u.cedula,
-          e.registrado_por_cedula_historica
+          NULLIF(e.registrado_por_cedula_historica, ''), u.cedula
         ) AS registrado_por_cedula,
         (
           SELECT MAX(m.created_at)
@@ -218,12 +222,10 @@ router.get("/", async (req, res) => {
           ${CONSULTA_TRASLADO_ACTIVO},
           ${CONSULTA_TRANSFERENCIA_PENDIENTE},
           COALESCE(
-            u.nombre_completo,
-            e.registrado_por_nombre_historico
+            NULLIF(e.registrado_por_nombre_historico, ''), u.nombre_completo
           ) AS registrado_por_nombre,
           COALESCE(
-            u.cedula,
-            e.registrado_por_cedula_historica
+            NULLIF(e.registrado_por_cedula_historica, ''), u.cedula
           ) AS registrado_por_cedula,
           (
             SELECT MAX(m.created_at)
@@ -465,33 +467,12 @@ router.get("/:id/movimientos", async (req, res) => {
       });
     }
 
-    const resultado = await pool.query(
-      `
-        SELECT
-          m.*,
-          t.personal_logistica_nombre_historico,
-          COALESCE(
-            m.usuario_nombre_historico,
-            u.nombre_completo
-          ) AS usuario_nombre,
-          COALESCE(
-            m.usuario_cedula_historica,
-            u.cedula
-          ) AS usuario_cedula
-        FROM equipo_respaldo_movimientos m
-        LEFT JOIN equipo_respaldo_traslados t ON t.id = m.traslado_id
-        LEFT JOIN usuarios u
-          ON u.id = m.usuario_id
-        WHERE m.equipo_id = $1
-        ORDER BY m.created_at DESC, m.id DESC
-      `,
-      [equipoId]
-    );
+    const movimientos = await consultarMovimientos(pool, equipoId);
 
     res.json({
       equipo: formatearEquipo(equipo),
       movimientos:
-        resultado.rows.map(formatearMovimiento)
+        movimientos.map(formatearMovimiento)
     });
   } catch (error) {
     console.error(
