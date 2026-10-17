@@ -594,6 +594,8 @@ async function cargarInventarioBackup(
       : [];
 
     renderizarInventarioBackup();
+    await window.actualizarPendientesRespaldo?.();
+    return true;
   } catch (error) {
     console.error(
       "Error al cargar inventario:",
@@ -611,6 +613,7 @@ async function cargarInventarioBackup(
         </tr>
       `;
     }
+    return false;
   }
 }
 

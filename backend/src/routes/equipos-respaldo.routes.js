@@ -1,4 +1,5 @@
 import { consultarMovimientos } from '../services/historial-respaldo.service.js';
+import { consultarPendientes } from '../services/pendientes-respaldo.service.js';
 import { iniciarTraslado, registrarEventoTicket } from "../services/traslados-respaldo.service.js";
 import { bloquearUsuarioDespacho } from '../services/firmas.service.js';
 import equiposUsuarioRoutes from "./equipos-respaldo-usuario.routes.js";
@@ -274,6 +275,15 @@ router.get("/", async (req, res) => {
       error:
         "No fue posible consultar los equipos de respaldo"
     });
+  }
+});
+
+// Detrás de los mismos controles administrativos del inventario.
+router.get('/pendientes', async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try { res.json(await consultarPendientes(pool)); }
+  catch (error) {
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'No fue posible consultar los pendientes.' });
   }
 });
 

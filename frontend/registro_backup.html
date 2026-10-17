@@ -472,6 +472,14 @@
           class="resumen-backup">
         </div>
 
+        <section class="pendientes-resumen" aria-labelledby="tituloPendientes">
+          <div><h3 id="tituloPendientes">Pendientes de gestión</h3>
+            <p id="estadoPendientes" role="status">Consultando pendientes...</p>
+            <div id="contadoresPendientes" class="pendientes-contadores" hidden></div>
+          </div>
+          <button type="button" id="verPendientes">Ver pendientes</button>
+        </section>
+
         <div class="filtros-backup">
 
           <label
@@ -1354,8 +1362,24 @@
 
   </div>
 
+  <dialog id="modalPendientes" class="pendientes-dialogo" aria-labelledby="tituloModalPendientes">
+    <div class="modal-backup-header">
+      <div><h3 id="tituloModalPendientes">Pendientes de gestión</h3><p id="fechaPendientes"></p></div>
+      <button type="button" class="btn-cerrar-modal" id="cerrarPendientes" aria-label="Cerrar pendientes">✕</button>
+    </div>
+    <div class="modal-backup-body">
+      <div class="pendientes-herramientas">
+        <div id="categoriasPendientes" class="pendientes-categorias" role="tablist" aria-label="Categorías de pendientes"></div>
+        <button type="button" id="actualizarPendientes">Actualizar</button>
+      </div>
+      <p id="errorPendientes" role="status"></p>
+      <div id="listaPendientes" role="tabpanel" tabindex="0"></div>
+    </div>
+  </dialog>
+
   <script src="js/registro_backup_api.js?v=14"></script>
   <script src="js/devoluciones_soporte.js?v=8"></script>
+  <script src="js/pendientes_respaldo.js?v=1"></script>
   <script src="js/personal_logistica.js?v=2"></script>
 
   <script>
