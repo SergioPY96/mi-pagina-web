@@ -9,7 +9,7 @@ import pool from '../src/config/database.js';
 import { iniciarTraslado } from '../src/services/traslados-respaldo.service.js';
 import { generarToken, enviarMovil, confirmarMovil } from '../src/services/firma-movil.service.js';
 import { recibirEnSucursal } from '../src/services/recepciones-respaldo.service.js';
-import { emitirConstancia, imagenConstancia } from '../src/services/constancias-respaldo.service.js';
+import { imagenConstancia } from '../src/services/constancias-respaldo.service.js';
 import router from '../src/routes/constancias-respaldo.routes.js';
 
 assert(process.argv.includes('--postgres-local'), 'Requiere --postgres-local explícito.');
@@ -132,8 +132,9 @@ try {
   await recibirEnSucursal(c, registrado.id, receptor.id, { autorizarFirma: true }, '127.0.0.1');
   const evidencia = await one('SELECT firma_id FROM equipo_respaldo_recepciones WHERE traslado_id=$1', [registrado.id]);
   iguales(evidencia.firma_id, primero.f.id);
-  // Recepción sin QR: la emisión se solicita al abrir la remisión, no en recibirEnSucursal.
-  const documento = await emitirConstancia(c, registrado.id, 'RECEPCION', usuario);
+  // La recepción sin QR también debe haber emitido el documento por sí misma.
+  const documento = await one("SELECT * FROM equipo_respaldo_constancias WHERE traslado_id=$1 AND etapa='RECEPCION'", [registrado.id]);
+  assert(documento, 'La recepción sin QR debe emitir automáticamente.');
   iguales(documento.firma_receptor_id, primero.f.id);
   assert((await imagenPrivada(registrado.id, documento.id, usuario)).equals(primero.f.contenido));
   const segundo = await qr(12);

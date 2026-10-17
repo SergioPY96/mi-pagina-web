@@ -1,11 +1,15 @@
 (() => {
   const parametros = new URLSearchParams(location.search), traslado = parametros.get('traslado');
+  // Se fija al entrar: agregar constancia al URL tras emitir no cambia el modo operativo.
+  const soloLectura = parametros.has('constancia');
+  let recepcionExistente = null;
   const $ = id => document.getElementById(id);
   const escapar = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fecha = v => v ? new Date(v).toLocaleDateString('es-PY', { timeZone: 'America/Asuncion' }) : '';
   let urls = [], cargando = false;
   const base = '/api/traslados-respaldo/' + encodeURIComponent(traslado) + '/constancias';
   async function api(ruta, opciones = {}) {
+    if (soloLectura && opciones.method && opciones.method !== 'GET') throw new Error('La consulta histórica es de solo lectura.');
     const r = await fetch(base + ruta, { credentials: 'same-origin', cache: 'no-store', ...opciones });
     if (!r.ok) { const e = await r.json(); throw new Error(e.error || 'No se pudo cargar la remisión.'); }
     return r;
@@ -54,6 +58,10 @@
     if (cargando) return;
     $('verRecepcion').disabled = true;
     try {
+      if (soloLectura) {
+        if (recepcionExistente) await mostrar(recepcionExistente);
+        return;
+      }
       const c = await (await api('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ etapa: 'RECEPCION' }) })).json();
       if (![...$('emisiones').options].some(o => o.value === String(c.id))) {
         const opcion = document.createElement('option'); opcion.value = c.id; opcion.textContent = `RECEPCION · Versión ${c.version}`; $('emisiones').append(opcion);
@@ -69,13 +77,19 @@
     try {
       if (!/^[1-9]\d*$/.test(traslado || '')) throw new Error('Traslado inválido.');
       let id = parametros.get('constancia');
+      if (soloLectura && !/^[1-9]\d*$/.test(id || '')) throw new Error('Constancia inválida.');
       if (!id) {
         const etapa = parametros.get('etapa') || 'SALIDA';
         const c = await (await api('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ etapa }) })).json(); id = c.id;
       }
       const lista = await (await api('')).json();
+      recepcionExistente = lista.find(c => c.etapa === 'RECEPCION')?.id ?? null;
       $('emisiones').innerHTML = lista.map(c => `<option value="${escapar(c.id)}">${escapar(c.etapa)} · Versión ${escapar(c.version)}</option>`).join('');
       await mostrar(id);
+      if (soloLectura) {
+        $('verRecepcion').hidden = !recepcionExistente;
+        return;
+      }
       // Solo determina disponibilidad de la acción; el documento visible sigue siendo el snapshot.
       const estado = await fetch('/api/traslados-respaldo/' + encodeURIComponent(traslado), { credentials: 'same-origin', cache: 'no-store' });
       if (estado.ok) $('verRecepcion').hidden = (await estado.json()).traslado?.estado !== 'Recibido';

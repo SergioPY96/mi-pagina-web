@@ -1,5 +1,6 @@
 import { conflicto, nombreDependencia, registrarEventoTicket } from './traslados-respaldo.service.js';
 import { bloquearTitular, registrarFirmaRecepcion, validarAutorizacion } from './firmas.service.js';
+import { emitirConstancia } from './constancias-respaldo.service.js';
 
 // El llamador controla BEGIN/COMMIT/ROLLBACK. Ningún paso confirma por separado.
 export async function recibirEnSucursal(cliente, trasladoId, usuarioId, body, ip) {
@@ -31,4 +32,10 @@ export async function recibirEnSucursal(cliente, trasladoId, usuarioId, body, ip
     destino.id, usuario.nombreCompleto, usuario.id, usuario.cedula, traslado.motivo, traslado.ticket_id]);
   await registrarEventoTicket(cliente, traslado.ticket_id, usuario, 'EQUIPO_RESPALDO_RECIBIDO',
     `Traslado #${traslado.id}: ${equipo.codigo_bien_uso} · ${equipo.tipo_equipo} ${equipo.marca} ${equipo.modelo} recibido en ${ubicacion} por ${usuario.nombreCompleto}.`, ip);
+  // Regla común para QR, firma vigente, PNG y manual. Mismo cliente, antes del COMMIT.
+  // La emisión congela firma_id desde la evidencia, nunca desde el puntero vigente.
+  await emitirConstancia(cliente, traslado.id, 'RECEPCION', {
+    ...usuario, rol: titular.rol, tipoDependencia: titular.dependencia.tipo,
+    dependenciaActiva: titular.dependencia.activa
+  });
 }

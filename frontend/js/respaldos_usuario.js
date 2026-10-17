@@ -129,7 +129,13 @@
     const campo = (etiqueta, valor) => real(valor) ? '<p><span>' + etiqueta + '</span>' + texto(valor) + '</p>' : '';
     const metodo = ({ FIRMA_MANUAL: 'Firma manual', FIRMA_REGISTRADA: 'Firma registrada' })[r.metodo];
     const campos = campo('Recepcionado por', r.recibidoPor) + campo('Fecha de recepción', real(r.fechaRecepcion) ? fecha(r.fechaRecepcion) : '') + campo('Método de recepción', metodo);
-    const remision = r.trasladoId && r.constanciaId ? '<a class="recepcion-remision" target="_blank" rel="noopener" href="constancia_traslado.html?traslado=' + encodeURIComponent(r.trasladoId) + '&constancia=' + encodeURIComponent(r.constanciaId) + '">Ver remisión</a>' : '';
+    const enlace = (id, etiqueta) => '<a class="recepcion-remision" target="_blank" rel="noopener" href="constancia_traslado.html?traslado=' + encodeURIComponent(r.trasladoId) + '&constancia=' + encodeURIComponent(id) + '">' + etiqueta + '</a>';
+    const remision = r.trasladoId
+      ? r.constanciaId && r.constanciaEtapa === 'RECEPCION'
+        ? enlace(r.constanciaId, 'Ver remisión de recepción')
+        : '<p>La constancia de recepción todavía no fue emitida.</p>' +
+          (r.constanciaId && r.constanciaEtapa === 'SALIDA' ? enlace(r.constanciaId, 'Ver constancia de salida') : '')
+      : '';
     return campos || remision ? '<section class="recepcion-equipo"><h4>Recepción</h4><div class="ticket-meta-grid">' + campos + '</div>' + remision + '</section>' : '';
   }
 

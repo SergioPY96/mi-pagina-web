@@ -18,9 +18,10 @@ const origen = { id: 18, dependenciaId: 18, rol: 'USUARIO', nombreCompleto: 'Ori
 const destino = { ...origen, id: 29, dependenciaId: 29, nombreCompleto: 'Destino' };
 const soporte = { ...origen, id: 1, rol: 'ADMINISTRADOR', nombreCompleto: 'Soporte' };
 const datos = { equipoId: 3, dependenciaDestinoId: 29, motivo: 'Necesidad operativa', observacion: null };
-let equipo, traslados, movimientos, consultas, locks;
+let equipo, traslados, movimientos, consultas, locks, firmas, recepciones, constancias;
 function reset() {
   equipo = { id: 3, estado: 'En uso', dependencia_actual_id: 18, ubicacion_actual: 'Sucursal 18' };
+  firmas = []; recepciones = []; constancias = [];
   traslados = []; movimientos = []; consultas = []; locks = new Map();
 }
 const dependencias = [18,29,30].map(id => ({ id, tipo: 'Sucursal', nombre: `Sucursal ${id}`, activa: true }));
@@ -35,7 +36,21 @@ function clienteNuevo() {
       const q = sql.replace(/\s+/g, ' ').trim(); consultas.push(q);
       if (q.startsWith('SELECT * FROM public.usuarios')) return filas([{id:Number(p[0]),rol:'USUARIO',estado:'ACTIVO',debe_cambiar_password:false,dependencia_id:Number(p[0]),nombre_completo:'Receptor',cedula:String(p[0]),firma_actual_id:null}]);
       if (q.startsWith('SELECT * FROM public.dependencias')) return filas(dependencias.filter(d => d.id === Number(p[0])));
-      if (q.startsWith('INSERT INTO public.firmas')) return filas([{id:1,fecha_registro:'2026-10-12'}]);
+      if (q.startsWith('INSERT INTO public.firmas')) {
+        const f={id:firmas.length+1,contenido:p[0],tipo_mime:'image/png',tamano_bytes:p[1],ancho:p[2],alto:p[3],hash_sha256:p[4],titular_tipo:'USUARIO',titular_usuario_id:p[5],clase:'FIRMA_REGISTRADA'};
+        firmas.push(f);return filas([{id:f.id}]);
+      }
+      if (q.startsWith('SELECT * FROM public.firmas')) return {rows:firmas.filter(f=>f.id===p[0])};
+      if (q.startsWith('INSERT INTO public.equipo_respaldo_recepciones')) {
+        recepciones.push({traslado_id:p[0],firma_id:p[1],recibido_por_id:p[2],recibido_por_nombre_historico:p[3],metodo:'FIRMA_REGISTRADA'});return filas([]);
+      }
+      if (q.startsWith('SELECT * FROM public.equipo_respaldo_recepciones')) return filas(recepciones.filter(r=>r.traslado_id===p[0]));
+      if (q.startsWith('SELECT * FROM public.equipo_respaldo_constancias')) return filas(constancias.filter(d=>d.traslado_id===p[0]));
+      if (q.startsWith('INSERT INTO public.equipo_respaldo_constancias')) {
+        assert.equal(p[7],recepciones.find(r=>r.traslado_id===p[0]).firma_id);
+        assert(!constancias.some(d=>d.traslado_id===p[0]&&d.etapa===p[2]));
+        const d={id:constancias.length+1,traslado_id:p[0],etapa:p[2],firma_receptor_id:p[7]};constancias.push(d);return filas([d]);
+      }
       if (q.startsWith('UPDATE public.usuarios SET firma_actual_id') || q.startsWith('INSERT INTO public.equipo_respaldo_recepciones')) return filas([]);
       if (q.includes('FROM usuarios u JOIN dependencias')) return filas([{...origen,id:p[0],dependenciaId:Number(p[0])===18?18:30,nombreCompleto:nombreOrigen,estado:'ACTIVO',tipo:'Sucursal',activa:true}]);
       if (q.startsWith('SELECT id, firma_actual_id, estado')) return filas([{id:p[0],estado:'ACTIVO',rol:'USUARIO',debe_cambiar_password:false,firma_actual_id:null}]);
@@ -168,7 +183,7 @@ assert.ok(consultas.includes('BEGIN')&&consultas.includes('COMMIT')&&consultas.i
 console.log('K: cuatro eventos distintos, transacciones y rollback recorridos');
 reset();await transaccion(c=>solicitarTransferencia(c,datos,origen));await transaccion(c=>decidirTransferencia(c,1,false,'No autorizado',soporte));
 assert.equal(traslados[0].estado,'Rechazado');assert.equal(equipo.estado,'En uso');console.log('N: rechazo pendiente conserva custodia');
-reset();equipo.estado='En traslado';traslados.push({id:1,equipo_id:3,tipo:'Transferencia',estado:'En traslado',dependencia_origen_id:18,dependencia_destino_id:29,personal_logistica_id:null,personal_logistica_nombre_historico:null});
+reset();equipo.estado='En traslado';traslados.push({id:1,equipo_id:3,tipo:'Transferencia',estado:'En traslado',fecha_salida:'2026-10-03',dependencia_origen_id:18,dependencia_destino_id:29,personal_logistica_id:null,personal_logistica_nombre_historico:null});
 assert.equal((await llamar('get','/:id',destino)).datos.traslado.personalLogisticaNombreHistorico,null);
 assert.equal((await llamar('post','/:id/recepcionar',destino)).codigo,200);console.log('P: transferencia histórica sin Logística recepcionable');
 const html=await fs.readFile(new URL('../../frontend/tickets.html',import.meta.url),'utf8');

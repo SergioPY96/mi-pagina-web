@@ -2,7 +2,6 @@ import { randomBytes, createHash } from 'node:crypto';
 import QRCode from 'qrcode';
 import { bloquearTitular, normalizarFirma, crearFirma, crearFirmaLogistica } from './firmas.service.js';
 import { recibirEnSucursal } from './recepciones-respaldo.service.js';
-import { emitirConstancia } from './constancias-respaldo.service.js';
 import { conflicto } from './traslados-respaldo.service.js';
 
 export const PROPOSITO = 'REGISTRO_FIRMA_RECEPCION';
@@ -173,8 +172,6 @@ export async function confirmarMovil(c, usuarioId, sesion, trasladoId, body, ip)
   if (String(t.traslado_id) !== String(trasladoId)) throw conflicto('El código corresponde a otra operación.', 403);
   if (!Buffer.isBuffer(t.firma_temporal) || digest(t.firma_temporal) !== t.hash_sha256) throw conflicto('Firma temporal inválida.', 409);
   await recibirEnSucursal(c, trasladoId, u.id, { autorizarFirma: true, firmaNueva: 'data:image/png;base64,' + t.firma_temporal.toString('base64') }, ip);
-  await emitirConstancia(c, trasladoId, 'RECEPCION', { id: u.id, rol: u.rol, nombreCompleto: u.nombre_completo,
-    dependenciaId: u.dependencia_id, tipoDependencia: u.dependencia.tipo, dependenciaActiva: u.dependencia.activa });
   await c.query(`UPDATE public.firma_registro_tokens SET estado = 'CONSUMIDO', fecha_consumo = NOW(), ${limpiar} WHERE id = $1`, [t.id]);
   // El llamador hace COMMIT; cualquier fallo revierte firma, recepción y consumo juntos.
 }

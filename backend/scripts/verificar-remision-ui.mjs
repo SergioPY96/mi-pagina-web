@@ -63,6 +63,12 @@ try {
   const historica=new URL(pagina);historica.searchParams.set('constancia','9');await cdp('Page.navigate',{url:historica.href});
   for(let i=0;i<80;i++){if(await evaluar('!!document.getElementById("imprimir") && !document.getElementById("imprimir").disabled'))break;await pausa(100);}
   assert(await evaluar('peticiones.every(p=>p.method==="GET")'));
+  assert.equal(await evaluar('document.getElementById("verRecepcion").hidden'),true,'Sin RECEPCION existente no debe ofrecer emisión histórica');
+  await evaluar('document.getElementById("verRecepcion").click()');
+  assert(await evaluar('peticiones.every(p=>p.method==="GET")'),'Incluso un click programático histórico no escribe');
+  // El acceso operativo por etapa conserva la emisión explícita.
+  await cdp('Page.navigate',{url:pagina.href});
+  for(let i=0;i<80;i++){if(await evaluar('!!document.getElementById("imprimir") && !document.getElementById("imprimir").disabled'))break;await pausa(100);}
   await evaluar('documento={...documento,id:10,version:2,etapa:"RECEPCION",firmas:{...documento.firmas,receptor:true},datos:{...documento.datos,recibido_por_nombre:"Encargado Test",metodo_recepcion:"FIRMA_REGISTRADA"}}');
   for(let i=0;i<30;i++){if(await evaluar('!document.getElementById("verRecepcion").hidden'))break;await pausa(50);}
   assert.equal(await evaluar('document.getElementById("verRecepcion").hidden'),false);
@@ -70,6 +76,30 @@ try {
   for(let i=0;i<50;i++){if(await evaluar('document.getElementById("emisiones").value==="10"'))break;await pausa(50);}
   assert.equal(await evaluar('document.querySelectorAll(".firma-imagen img").length'),6);
   assert(await evaluar('[...document.querySelectorAll(".firma:last-child .firma-nombre")].every(n=>n.textContent==="Encargado Test")'));
+  assert(await evaluar('peticiones.some(p=>p.method==="POST")'),'Emisión operativa conservada');
+  // Documento de recepción ya existente: historial abre el ID exacto solo con GET.
+  const recibida = { ...documento, id:10,version:2,etapa:'RECEPCION',firmas:{...documento.firmas,receptor:true},
+    datos:{...documento.datos,recibido_por_nombre:'Encargado Test',metodo_recepcion:'FIRMA_REGISTRADA'} };
+  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`
+    if(new URLSearchParams(location.search).has('existente')) {
+      const anterior=window.fetch, recibida=${JSON.stringify(recibida)};
+      window.fetch=async(url,o={})=>{
+        if(String(url).includes('/firmas/')) return anterior(url,o);
+        peticiones.push({url:String(url),method:o.method||'GET'});
+        return new Response(JSON.stringify(String(url).endsWith('/constancias')?
+          [{id:9,version:1,etapa:'SALIDA'},{id:10,version:2,etapa:'RECEPCION'}]:String(url).endsWith('/10')?recibida:documento));
+      };
+    }`});
+  const existente=new URL(historica);existente.searchParams.set('existente','1');
+  await cdp('Page.navigate',{url:existente.href});
+  for(let i=0;i<80;i++){if(await evaluar('!!document.getElementById("verRecepcion") && !document.getElementById("verRecepcion").hidden && !document.getElementById("imprimir").disabled'))break;await pausa(100);}
+  await evaluar('document.getElementById("verRecepcion").click()');
+  for(let i=0;i<80;i++){if(await evaluar('document.getElementById("emisiones").value==="10"'))break;await pausa(100);}
+  assert.equal(await evaluar('document.getElementById("emisiones").value'),'10');
+  assert(await evaluar('peticiones.every(p=>p.method==="GET")'));
+  assert(await evaluar('peticiones.some(p=>p.url.endsWith("/constancias/10"))'));
+  assert.equal(await evaluar('document.querySelectorAll(".firma-imagen img").length'),6);
+  console.log('Solo lectura histórica: sin RECEPCION no emite; con RECEPCION abre ID exacto; botón y carga inicial solo GET.');
   console.log('Recepción posterior: acceso desde la remisión de salida y renderizado de 3 firmas por copia OK.');
   console.log('G/H: A4 portrait, una página, dos copias completas, sin overflow ni controles impresos; firma proporcionada y Recibo vacío. Imprimir no recepciona. Reimpresión solo GET.');
   console.log('PDF: '+path.join(temporal,'remision-a4.pdf'));console.log('Captura: '+path.join(temporal,'remision.png'));
