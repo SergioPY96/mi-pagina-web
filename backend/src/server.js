@@ -1,3 +1,4 @@
+import notificacionesTicketsRoutes from './routes/notificaciones-tickets.routes.js';
 import recuperacionRoutes from './routes/recuperacion-password.routes.js';
 import { cargarUsuarioVigente } from './middleware/usuario-sucursal.middleware.js';
 import constanciasRoutes from './routes/constancias-respaldo.routes.js';
@@ -93,6 +94,7 @@ app.use('/api', (req,res,next)=>req.path.startsWith('/auth/') || req.path.starts
 app.use("/api/dependencias", dependenciasRoutes);
 app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/notificaciones-tickets", notificacionesTicketsRoutes);
 app.use("/api/tickets", ticketsRoutes);
 app.use("/api/equipos-respaldo", equiposRespaldoRoutes);
 app.use("/api/traslados-respaldo/:id/constancias", constanciasRoutes);

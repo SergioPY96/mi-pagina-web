@@ -150,6 +150,7 @@
   </script>
   <link rel="stylesheet" href="css/logo-global.css?v=1">
   <link rel="stylesheet" href="css/firma_usuario.css?v=1">
+<link rel="stylesheet" href="css/notificaciones_tickets.css?v=1">
 </head>
 
 <body>
@@ -738,6 +739,7 @@
     </div>
 
     <div class="topbar-right">
+      <div data-notificaciones-tickets></div>
 
       <div class="session-box">
         <span>Sesión activa</span>
@@ -2389,12 +2391,13 @@
       }
     }
 
-    async function abrirModal(id) {
+    window.abrirTicketNotificacion = async ticket => { const normalizado=normalizarTicketApi(ticket); ticketsApi=ticketsApi.filter(t=>Number(t.id)!==Number(ticket.id));ticketsApi.push(normalizado);await abrirModal(ticket.id,normalizado); };
+    async function abrirModal(id, ticketDirecto = null) {
       ticketSeleccionado = id;
 
       const tickets = obtenerTickets();
 
-      const ticket = tickets.find(
+      const ticket = ticketDirecto || tickets.find(
         ticketActual =>
           Number(ticketActual.id) === Number(id)
       );
@@ -3520,5 +3523,6 @@
   </script>
 
   <script src="js/firma_usuario.js?v=4"></script>
+<script src="js/notificaciones_tickets.js?v=1"></script>
 </body>
 </html>

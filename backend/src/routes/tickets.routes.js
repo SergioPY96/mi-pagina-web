@@ -1,3 +1,5 @@
+import { notificarTicket } from '../services/ticket-notificaciones.service.js';
+import { programarCorreos } from '../services/ticket-notificacion-correos.service.js';
 import { Router } from "express";
 import pool from "../config/database.js";
 import { cargarUsuarioVigente, exigirPasswordVigente } from "../middleware/usuario-sucursal.middleware.js";
@@ -12,6 +14,19 @@ router.use(
   requerirAutenticacion,
   requerirPasswordActualizada
 );
+
+
+// Límite por proceso; para varias instancias se requiere almacenamiento compartido.
+const comentariosLimites = new Map();
+function limitarComentarios(req,res,next) {
+ const ahora=Date.now();
+ for(const [k,v] of comentariosLimites) if(v.fin<=ahora)comentariosLimites.delete(k);
+ const clave=String(req.usuario.id), v=comentariosLimites.get(clave)||{n:0,fin:ahora+60000};
+ if(comentariosLimites.size>=10000 && !comentariosLimites.has(clave))return res.status(429).json({error:'Intente nuevamente más tarde.'});
+ v.n++;comentariosLimites.set(clave,v);
+ if(v.n>20)return res.status(429).json({error:'Espere un minuto antes de agregar más comentarios.'});
+ next();
+}
 
 const PRIORIDADES_VALIDAS = [
   "Baja",
@@ -38,7 +53,7 @@ async function registrarHistorial(
     ipAddress = null
   }
 ) {
-  await ejecutor.query(
+  const resultadoHistorial = await ejecutor.query(
     `
       INSERT INTO ticket_historial (
         ticket_id,
@@ -58,6 +73,7 @@ async function registrarHistorial(
       FROM (SELECT 1) AS base
       LEFT JOIN usuarios u
         ON u.id = $2
+      RETURNING id
     `,
     [
       ticketId,
@@ -69,6 +85,7 @@ async function registrarHistorial(
       ipAddress
     ]
   );
+  return resultadoHistorial.rows[0].id;
 }
 
 /*
@@ -309,7 +326,11 @@ router.post(
   requerirAutenticacion,
   requerirRol("USUARIO"),
   async (req, res) => {
+    const cliente = await pool.connect();
+    let confirmado = false;
+    const eventos = [];
     try {
+      await cliente.query("BEGIN");
       const {
         asistenciaEn,
         tipoAsistencia,
@@ -409,7 +430,7 @@ router.post(
           });
         }
 
-        const resultadoBien = await pool.query(
+        const resultadoBien = await cliente.query(
           `
             SELECT
               id,
@@ -492,7 +513,7 @@ router.post(
         });
       }
 
-      const resultado = await pool.query(
+      const resultado = await cliente.query(
         `
           INSERT INTO tickets (
             usuario_creador_id,
@@ -544,7 +565,7 @@ router.post(
           ]
       );
 
-await registrarHistorial(pool, {
+const historialId = await registrarHistorial(cliente, {
   ticketId: resultado.rows[0].id,
   usuarioId: req.usuario.id,
   accion: "CREACION_TICKET",
@@ -553,6 +574,11 @@ await registrarHistorial(pool, {
   detalle: "El usuario creó el ticket",
   ipAddress: req.ip
 });
+
+      { const evento = await notificarTicket(cliente, {ticketId:resultado.rows[0].id, historialId, tipo:'TICKET_CREADO', actorId:req.usuario.id, extracto:descripcionLimpia}); if(evento)eventos.push(evento); }
+      await cliente.query('COMMIT');
+      confirmado = true;
+      programarCorreos(pool,eventos);
 
       res.status(201).json({
         mensaje: "Ticket creado correctamente",
@@ -567,6 +593,8 @@ await registrarHistorial(pool, {
       res.status(500).json({
         error: "No fue posible crear el ticket"
       });
+    } finally {
+      try { if(!confirmado) await cliente.query('ROLLBACK'); } finally { cliente.release(); }
     }
   }
 );
@@ -580,6 +608,7 @@ router.patch(
   requerirRol("ADMINISTRADOR"),
   async (req, res) => {
     const cliente = await pool.connect();
+    const eventos = [];
 
     try {
       const ticketId = Number(req.params.id);
@@ -753,7 +782,7 @@ router.patch(
         responsableAnteriorId !==
         soporteResponsableId
       ) {
-        await registrarHistorial(cliente, {
+        const historialId = await registrarHistorial(cliente, {
           ticketId,
           usuarioId: req.usuario.id,
           accion: soporteResponsableId
@@ -766,9 +795,11 @@ router.patch(
             : "El ticket quedó sin técnico asignado",
           ipAddress: req.ip
         });
+        if(soporteResponsableId) { const e = await notificarTicket(cliente,{ticketId,historialId,tipo:'ASIGNACION_RESPONSABLE',actorId:req.usuario.id}); if(e)eventos.push(e); }
       }
 
       await cliente.query("COMMIT");
+      programarCorreos(pool,eventos);
 
       res.status(200).json({
         mensaje: "Gestión del ticket actualizada",
@@ -809,7 +840,11 @@ router.patch(
   "/:id/responder",
   requerirRol("ADMINISTRADOR"),
   async (req, res) => {
+    const cliente = await pool.connect();
+    let confirmado = false;
+    const eventos = [];
     try {
+      await cliente.query("BEGIN");
       const ticketId = Number(req.params.id);
 
       const respuestaSoporte = String(
@@ -858,16 +893,17 @@ router.patch(
         });
       }
 
-const ticketAnterior = await pool.query(
+const ticketAnterior = await cliente.query(
   `
     SELECT estado
     FROM tickets
     WHERE id = $1
+    FOR UPDATE
   `,
   [ticketId]
 );
 
-      const resultado = await pool.query(
+      const resultado = await cliente.query(
         `
           UPDATE tickets
           SET
@@ -923,7 +959,7 @@ const ticketAnterior = await pool.query(
         });
       }
 
-await registrarHistorial(pool, {
+const historialId = await registrarHistorial(cliente, {
   ticketId,
   usuarioId: req.usuario.id,
   accion: "RESPUESTA_SOPORTE",
@@ -932,6 +968,11 @@ await registrarHistorial(pool, {
   detalle: respuestaSoporte,
   ipAddress: req.ip
 });
+
+      { const evento = await notificarTicket(cliente, {ticketId:ticketId, historialId, tipo:({ 'En proceso':'RESPUESTA_SOPORTE','Pendiente de conformidad':'PENDIENTE_CONFORMIDAD','Finalizado':'FINALIZACION_SOPORTE' })[estado], actorId:req.usuario.id, extracto:respuestaSoporte}); if(evento)eventos.push(evento); }
+      await cliente.query('COMMIT');
+      confirmado = true;
+      programarCorreos(pool,eventos);
 
       res.status(200).json({
         mensaje: "Ticket actualizado correctamente",
@@ -946,6 +987,8 @@ await registrarHistorial(pool, {
       res.status(500).json({
         error: "No fue posible actualizar el ticket"
       });
+    } finally {
+      try { if(!confirmado) await cliente.query('ROLLBACK'); } finally { cliente.release(); }
     }
   }
 );
@@ -958,7 +1001,11 @@ router.patch(
   "/:id/conformidad",
   requerirAutenticacion,
   async (req, res) => {
+    const cliente = await pool.connect();
+    let confirmado = false;
+    const eventos = [];
     try {
+      await cliente.query("BEGIN");
       const ticketId = Number(req.params.id);
 
       const observacionConforme =
@@ -971,16 +1018,17 @@ router.patch(
           error: "El ID del ticket no es válido"
         });
       }
-	const ticketAnterior = await pool.query(
+	const ticketAnterior = await cliente.query(
   `
     SELECT estado
     FROM tickets
     WHERE id = $1
+    FOR UPDATE
   `,
   [ticketId]
 );
 
-      const resultado = await pool.query(
+      const resultado = await cliente.query(
         `
           UPDATE tickets
           SET
@@ -1015,7 +1063,7 @@ router.patch(
       );
 
       if (resultado.rowCount === 0) {
-        const verificacion = await pool.query(
+        const verificacion = await cliente.query(
           `
             SELECT
               dependencia_id,
@@ -1050,7 +1098,7 @@ router.patch(
         });
       }
 
-	await registrarHistorial(pool, {
+	const historialId = await registrarHistorial(cliente, {
   ticketId,
   usuarioId: req.usuario.id,
   accion: "CONFORMIDAD_USUARIO",
@@ -1061,6 +1109,11 @@ router.patch(
     "El usuario confirmó la solución del ticket",
   ipAddress: req.ip
 });
+
+      { const evento = await notificarTicket(cliente, {ticketId:ticketId, historialId, tipo:'CONFORMIDAD_USUARIO', actorId:req.usuario.id, extracto:observacionConforme}); if(evento)eventos.push(evento); }
+      await cliente.query('COMMIT');
+      confirmado = true;
+      programarCorreos(pool,eventos);
 
       res.status(200).json({
         mensaje:
@@ -1077,6 +1130,8 @@ router.patch(
         error:
           "No fue posible registrar la conformidad"
       });
+    } finally {
+      try { if(!confirmado) await cliente.query('ROLLBACK'); } finally { cliente.release(); }
     }
   }
 );
@@ -1299,8 +1354,13 @@ router.get(
 router.post(
   "/:id/comentarios",
   requerirAutenticacion,
+  limitarComentarios,
   async (req, res) => {
+    const cliente = await pool.connect();
+    let confirmado = false;
+    const eventos = [];
     try {
+      await cliente.query("BEGIN");
       const ticketId = Number(req.params.id);
 
       const comentario = String(
@@ -1338,7 +1398,7 @@ router.post(
         `;
       }
 
-      const ticketResultado = await pool.query(
+      const ticketResultado = await cliente.query(
         `
           SELECT
             id,
@@ -1347,6 +1407,7 @@ router.post(
           FROM tickets
           WHERE id = $1
           ${filtroUsuario}
+          FOR UPDATE
         `,
         parametrosTicket
       );
@@ -1385,7 +1446,7 @@ router.post(
           });
         }
 
-        const actualizacionEstado = await pool.query(
+        const actualizacionEstado = await cliente.query(
           `
             UPDATE tickets
             SET
@@ -1413,7 +1474,7 @@ router.post(
           actualizacionEstado.rows[0].estado;
       }
 
-      const resultado = await pool.query(
+      const resultado = await cliente.query(
         `
           INSERT INTO ticket_comentarios (
             ticket_id,
@@ -1442,7 +1503,7 @@ router.post(
           ]
       );
 
-      await registrarHistorial(pool, {
+      const historialId = await registrarHistorial(cliente, {
         ticketId,
         usuarioId: req.usuario.id,
         accion:
@@ -1458,6 +1519,11 @@ router.post(
         ipAddress: req.ip
       });
 
+      if(tipoComentario !== 'INTERNO') { const evento = await notificarTicket(cliente, {ticketId:ticketId, historialId, tipo:({USUARIO:'COMENTARIO_USUARIO',SOPORTE:'COMENTARIO_SOPORTE',NO_CONFORMIDAD:'NO_CONFORMIDAD'})[tipoComentario], actorId:req.usuario.id, extracto:comentario}); if(evento)eventos.push(evento); }
+      await cliente.query('COMMIT');
+      confirmado = true;
+      programarCorreos(pool,eventos);
+
       res.status(201).json({
         mensaje: "Comentario registrado correctamente",
         comentario: resultado.rows[0]
@@ -1472,6 +1538,8 @@ router.post(
         error:
           "No fue posible registrar el comentario"
       });
+    } finally {
+      try { if(!confirmado) await cliente.query('ROLLBACK'); } finally { cliente.release(); }
     }
   }
 );

@@ -1972,11 +1972,12 @@ document.addEventListener("keydown", event => {
   }
 });
 
-async function abrirDetalleTicket(id, origen = document.activeElement) {
+window.abrirTicketNotificacion = async ticket => { const normalizado=normalizarTicketApi(ticket);ticketsApi=ticketsApi.filter(t=>Number(t.id)!==Number(ticket.id));ticketsApi.push(normalizado);await abrirDetalleTicket(ticket.id,document.activeElement,normalizado); };
+async function abrirDetalleTicket(id, origen = document.activeElement, ticketDirecto = null) {
   const tickets =
     obtenerTickets();
 
-  const ticket = tickets.find(
+  const ticket = ticketDirecto || tickets.find(
     item =>
       Number(item.id) ===
       Number(id)
