@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { crearContenidoTicket } from './ticket-email-plantilla.js';
 const escape = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function configuracionCorreo(env = process.env) {
   if (env.EMAIL_ENABLED !== 'true') return null;
@@ -29,11 +30,6 @@ export async function enviarNotificacionTicket(correo, usuario, config = configu
   if(!config) throw new Error('EMAIL_DISABLED');
   const url=new URL(usuario.rol==='ADMINISTRADOR'?'/panel_soporte.html':'/tickets.html',config.base);
   url.searchParams.set('ticket',correo.ticket_id);
-  const lineas=[`Hola, ${usuario.nombre_completo}.`,correo.titulo,
-    `Ticket: ${correo.numero_ticket_historico}`,`Dependencia: ${correo.dependencia_nombre_historico}`,
-    `Estado: ${correo.estado_ticket_historico}`,correo.mensaje];
   return enviarMensaje({to:correo.destinatario_email,messageId:correo.message_id,
-    subject:'[La Plata - Soporte IT] '+correo.titulo,
-    text:lineas.join('\n')+'\nVer ticket: '+url.href+'\nSoporte IT — La Plata',
-    html:lineas.map(l=>'<p>'+escape(l)+'</p>').join('')+`<p><a href="${escape(url.href)}">Ver ticket</a></p><p>Soporte IT — La Plata</p>`},config);
+    ...crearContenidoTicket(correo,usuario,url)},config);
 }

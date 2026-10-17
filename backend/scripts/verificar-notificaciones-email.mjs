@@ -5,6 +5,11 @@ import { randomUUID } from 'node:crypto';
 import pool from '../src/config/database.js';
 import { notificarTicket } from '../src/services/ticket-notificaciones.service.js';
 import { procesarCorreos } from '../src/services/ticket-notificacion-correos.service.js';
+import { crearContenidoTicket, fechaParaguay } from '../src/services/ticket-email-plantilla.js';
+import { enviarNotificacionTicket } from '../src/services/email.service.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 assert(process.argv.includes('--postgres-local'));
 assert(['localhost','127.0.0.1','::1'].includes(process.env.DB_HOST));
 assert(['development','test'].includes(process.env.NODE_ENV));
@@ -60,6 +65,37 @@ try {
  await procesarCorreos(c,{eventos:[e],incluirError:true});assert.equal((await uno('SELECT intentos FROM ticket_notificacion_correos WHERE evento_id=$1',[e])).intentos,1);
  await procesarCorreos(c,{eventos:[e],incluirIncierto:true});assert.equal((await uno('SELECT estado FROM ticket_notificacion_correos WHERE evento_id=$1',[e])).estado,'ENVIADO');
  e=await evento();await q("UPDATE usuarios SET estado='INACTIVO' WHERE id=$1",[admin.id]);await procesarCorreos(c,{eventos:[e]});assert.equal((await uno('SELECT motivo_omision FROM ticket_notificacion_correos WHERE evento_id=$1',[e])).motivo_omision,'DESTINATARIO_NO_VIGENTE');
+ const asuntos={TICKET_CREADO:'Nuevo ticket LP-TEST',COMENTARIO_USUARIO:'Nuevo comentario en LP-TEST',
+  COMENTARIO_SOPORTE:'Nueva actualización en LP-TEST',RESPUESTA_SOPORTE:'Nueva respuesta en LP-TEST',
+  PENDIENTE_CONFORMIDAD:'Ticket LP-TEST pendiente de conformidad',NO_CONFORMIDAD:'No conformidad en LP-TEST',ASIGNACION_RESPONSABLE:'Ticket LP-TEST asignado a usted'};
+ const directorio=fs.mkdtempSync(path.join(os.tmpdir(),'emails-tickets-'));
+ assert.equal(fechaParaguay('2026-10-17T12:35:00Z'),'17/10/2026 09:35');
+ assert.equal(fechaParaguay('invalida'),null);
+ for(const [tipo,asunto] of Object.entries(asuntos)) {
+  const prueba={tipo,ticket_id:123,numero_ticket_historico:'LP-TEST',dependencia_nombre_historico:'Administración & Auditoría',
+   estado_ticket_historico:'En proceso',actor_nombre_historico:'María <script>actor</script>',ticket_fecha_creacion:'2026-10-17T12:35:00Z',
+   asistencia_en:'Asistencia <b>equipo</b>',tipo_asistencia:'Teléfono IP',mensaje:'<script>texto público</script> ñ á & "\n'+ 'X'.repeat(800),
+   comentario_interno:'INTERNO_NO_ENVIAR',cedula:'CEDULA_NO_ENVIAR',destinatario_email:'destino@example.test',message_id:`<plantilla-${tipo}@example.test>`};
+  const usuario={nombre_completo:'María <img src=x onerror=alert(1)>',rol:['TICKET_CREADO','COMENTARIO_USUARIO','NO_CONFORMIDAD','ASIGNACION_RESPONSABLE'].includes(tipo)?'ADMINISTRADOR':'USUARIO'};
+  const url=new URL(usuario.rol==='ADMINISTRADOR'?'http://127.0.0.1:3000/panel_soporte.html?ticket=123':'http://127.0.0.1:3000/tickets.html?ticket=123');
+  const contenido=crearContenidoTicket(prueba,usuario,url);
+  assert.equal(contenido.subject,'[La Plata - Soporte IT] '+asunto);
+  assert(contenido.html.includes('LA PLATA') && contenido.html.includes('max-width:640px'));
+  assert(contenido.html.includes('&lt;img') && !contenido.html.includes('<img'));
+  assert(!/<script\b|<link\b|display:\s*(flex|grid)/i.test(contenido.html));
+  assert(contenido.html.includes(url.href) && contenido.text.includes(url.href));
+  assert(contenido.text.includes('María') && contenido.text.includes('Soporte IT — La Plata'));
+  for(const prohibido of ['INTERNO_NO_ENVIAR','CEDULA_NO_ENVIAR','Nro. de caso','Cantidad de Tickets','Informática LP','no responda']) {
+   assert(!contenido.html.includes(prohibido));assert(!contenido.text.includes(prohibido));
+  }
+  if(tipo!=='ASIGNACION_RESPONSABLE') {assert(contenido.html.includes('&lt;script&gt;'));assert(!contenido.text.includes('X'.repeat(601)));assert(contenido.text.includes('…'));}
+  if(['TICKET_CREADO','PENDIENTE_CONFORMIDAD'].includes(tipo))assert(contenido.text.includes('17/10/2026 09:35'));
+  fs.writeFileSync(path.join(directorio,tipo+'.html'),contenido.html);fs.writeFileSync(path.join(directorio,tipo+'.txt'),contenido.text);
+  const antes=mensajes.length;await enviarNotificacionTicket(prueba,usuario);assert.equal(mensajes.length,antes+1);
+  assert.match(mensajes.at(-1),/Content-Type: text\/html/);assert.match(mensajes.at(-1),/Content-Type: text\/plain/);
+ }
+ for(const tipo of ['CONFORMIDAD_USUARIO','FINALIZACION_SOPORTE','INTERNO'])assert.throws(()=>crearContenidoTicket({tipo},{},new URL('http://example.test')));
+ console.log('Siete plantillas: asuntos, texto/HTML, Unicode, extracto acotado, escape, fecha Paraguay y campos excluidos OK. Vistas previas: '+directorio);
  console.log('SMTP local + DB: HTML/texto/enlaces/escape, reserva concurrente, ENVIADO/ERROR/INCIERTO, flags y revalidación OK. Sin correo externo.');
 } finally {
  for(const socket of conexiones)socket.destroy();await new Promise(r=>servidor.close(r));

@@ -14,8 +14,10 @@ export async function procesarCorreos(pool,{eventos=null,incluirError=false,incl
  for(const {id} of reservas) {
   try {
    const {rows:[correo]}=await pool.query(`SELECT c.*,e.ticket_id,e.actor_usuario_id,e.tipo,e.titulo,e.mensaje,
-    e.numero_ticket_historico,e.dependencia_nombre_historico,e.estado_ticket_historico
-    FROM ticket_notificacion_correos c JOIN ticket_notificacion_eventos e ON e.id=c.evento_id WHERE c.id=$1`,[id]);
+    e.numero_ticket_historico,e.dependencia_nombre_historico,e.estado_ticket_historico,e.actor_nombre_historico,
+    t.fecha_creacion ticket_fecha_creacion,t.asistencia_en,t.tipo_asistencia
+    FROM ticket_notificacion_correos c JOIN ticket_notificacion_eventos e ON e.id=c.evento_id
+    LEFT JOIN tickets t ON t.id=e.ticket_id WHERE c.id=$1`,[id]);
    const usuario=await destinatarioVigente(pool,correo);
    let config;
    try { config=configuracionCorreo(); } catch {
