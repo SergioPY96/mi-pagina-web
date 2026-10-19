@@ -92,41 +92,7 @@
       Administración
     </div>
 
-    <nav class="sidebar-nav">
-
-      <a
-        href="index.html"
-        class="activo">
-        <span class="nav-icon">⌂</span>
-        <span>Inicio</span>
-      </a>
-
-      <a href="panel_soporte.html">
-        <span class="nav-icon">▣</span>
-        <span>Tickets recibidos</span>
-      </a>
-
-      <a href="historial_tickets.html">
-        <span class="nav-icon">▤</span>
-        <span>Historial de tickets</span>
-      </a>
-
-      <a href="registro_backup.html">
-        <span class="nav-icon">▧</span>
-        <span>Equipos backup</span>
-      </a>
-
-      <a href="creacion_usuario.html">
-        <span class="nav-icon">♙</span>
-        <span>Creación de usuarios</span>
-      </a>
-
-      <a href="equipos.html">
-        <span class="nav-icon">⚙</span>
-        <span>Mantenimiento de equipos informáticos</span>
-      </a>
-
-    </nav>
+    <nav class="sidebar-nav" aria-label="Administraci?n"></nav>
 
     <div class="sidebar-footer">
       <span>Sistema interno</span>
@@ -1365,6 +1331,23 @@
       "load",
       async () => {
         mostrarDatosSoporte();
+        try {
+          const respuesta = await fetch('panel_soporte.html', {cache:'no-store'});
+          if (!respuesta.ok) throw Error('No fue posible cargar el men? administrativo.');
+          const plantilla = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+          const menu = plantilla.querySelector('.sidebar-nav');
+          if (!menu) throw Error('Men? administrativo no disponible.');
+          menu.querySelectorAll('a').forEach(enlace => {
+            enlace.classList.toggle('activo', enlace.getAttribute('href') === 'index.html');
+          });
+          document.querySelector('.sidebar-nav').replaceChildren(...menu.childNodes);
+        } catch (error) {
+          const aviso = document.createElement('a');
+          aviso.href = 'panel_soporte.html';
+          aviso.textContent = 'Abrir panel de Soporte IT';
+          document.querySelector('.sidebar-nav').replaceChildren(aviso);
+          console.error(error.message);
+        }
         configurarSidebar();
 
         try {

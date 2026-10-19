@@ -71,7 +71,42 @@ export async function verificar(grupo='todos') {
    assert.equal((await uno('SELECT motivo_omision FROM ticket_notificacion_correos WHERE evento_id=$1 LIMIT 1',[e.id])).motivo_omision,'EVENTO_SOLO_INTERNO');
    assert(!(await eventos()).rows.some(e=>e.mensaje.includes('SECRETO_INTERNO')));
   }
+  if(grupo==='todos') {
+   // A–F: estado vigente, ambos roles y conservación del historial.
+   for(const persona of [user,admin]) {
+    actor=persona;
+    await q("UPDATE tickets SET estado='Reabierto' WHERE id=$1",[id]);
+    await q('UPDATE ticket_notificaciones SET fecha_lectura=NULL WHERE destinatario_usuario_id=$1',[actor.id]);
+    const lista=(await request('/notificaciones')).body.notificaciones;
+    const n=lista.find(n=>String(n.ticketId)===String(id));assert(n);
+    const count=(await request('/notificaciones/no-leidas/count')).body.count;assert(count>0);
+    assert.equal((await request('/notificaciones/'+n.id+'/leida','PATCH',{})).status,200);
+    assert((await request('/notificaciones')).body.notificaciones.find(v=>v.id===n.id).leida);
+    assert.equal((await request('/notificaciones/no-leidas/count')).body.count,count-1);
+    const historicas=(await q('SELECT n.* FROM ticket_notificaciones n JOIN ticket_notificacion_eventos e ON e.id=n.evento_id WHERE e.ticket_id=$1 AND n.destinatario_usuario_id=$2 ORDER BY n.id',[id,actor.id])).rows;
+    await q("UPDATE tickets SET estado='Finalizado' WHERE id=$1",[id]);
+    assert.equal((await request('/notificaciones')).body.notificaciones.length,0);
+    assert.equal((await request('/notificaciones/no-leidas/count')).body.count,0);
+    assert.equal((await request('/notificaciones/'+n.id+'/leida','PATCH',{})).status,404);
+    await request('/notificaciones/leidas','PATCH',{hastaId:String(Math.max(...lista.map(v=>Number(v.id))))});
+    assert.deepEqual((await q('SELECT n.* FROM ticket_notificaciones n JOIN ticket_notificacion_eventos e ON e.id=n.evento_id WHERE e.ticket_id=$1 AND n.destinatario_usuario_id=$2 ORDER BY n.id',[id,actor.id])).rows,historicas);
+    await q("UPDATE tickets SET estado='Reabierto' WHERE id=$1",[id]);
+    assert.equal((await request('/notificaciones/no-leidas/count')).body.count,count-1);
+   }
+   actor=user;
+   const otroTicket=await request('/tickets','POST',{asistenciaEn:'Otros',tipoAsistencia:'Consulta',descripcion:'Otro ticket sintético independiente'});
+   assert.equal(otroTicket.status,201);
+   actor=admin;
+   await q("UPDATE tickets SET estado='Finalizado' WHERE id=$1",[id]);
+   const restantes=(await request('/notificaciones')).body.notificaciones;
+   assert(restantes.some(n=>String(n.ticketId)===String(otroTicket.body.ticket.id)));
+   assert(!restantes.some(n=>String(n.ticketId)===String(id)));
+   assert((await request('/notificaciones/no-leidas/count')).body.count>0);
+   await q("UPDATE tickets SET estado='Reabierto' WHERE id=$1",[id]);
+   console.log('Filtro de campana A–F: ambos roles, otro ticket activo e históricos intactos OK.');
+  }
   if(['todos','permisos'].includes(grupo)) {
+   await q("UPDATE tickets SET estado='Reabierto' WHERE id=$1",[id]);
    actor=admin;let lista=await request('/notificaciones');assert.equal(lista.status,200,JSON.stringify(lista.body));const n=lista.body.notificaciones[0];assert(n);
    actor=user;assert.equal((await request('/notificaciones/'+n.id+'/leida','PATCH',{})).status,404);
    actor=admin;assert.equal((await request('/notificaciones/'+n.id+'/leida','PATCH',{})).status,200);const lectura=await uno('SELECT fecha_lectura FROM ticket_notificaciones WHERE id=$1',[n.id]);

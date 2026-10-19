@@ -15,11 +15,12 @@
   ocupado=true;clearTimeout(temporizador);
   try{const r=await api('/no-leidas/count');badge.textContent=r.count>99?'99+':String(r.count);badge.hidden=!r.count;boton.setAttribute('aria-label',`Notificaciones de tickets: ${r.count} sin leer`);demora=30000;}
   catch{demora=Math.min(demora*2,300000);}finally{ocupado=false;temporizador=setTimeout(contar,demora);}
+  if(!panel.hidden)await cargar();
  }
  function relativa(fecha){const minutos=Math.max(0,Math.floor((Date.now()-new Date(fecha))/60000));return minutos<1?'Ahora':minutos<60?`Hace ${minutos} min`:minutos<1440?`Hace ${Math.floor(minutos/60)} h`:new Date(fecha).toLocaleDateString('es-PY');}
- async function abrirTicket(id){
+ async function abrirTicket(id,desdeCampana=false){
   if(!/^[1-9]\d*$/.test(String(id)))return;
-  try{const r=await fetch('/api/tickets/'+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error();const {ticket}=await r.json();await window.abrirTicketNotificacion(ticket);}
+  try{const r=await fetch('/api/tickets/'+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error();const {ticket}=await r.json();if(desdeCampana&&ticket.estado==='Finalizado'){await cargar();await contar();return;}await window.abrirTicketNotificacion(ticket);}
   catch{alert('El ticket ya no está disponible para esta cuenta.');}
  }
  async function cargar(anterior=false){
@@ -31,7 +32,7 @@
    for(const n of r.notificaciones){
     const item=elemento('button',null,'notificacion-item'+(n.leida?'':' no-leida'));item.type='button';
     item.append(elemento('strong',n.titulo),elemento('span',n.mensaje),elemento('small',(n.numeroTicket||'')+' · '+relativa(n.fecha)+(n.leida?'':' · Sin leer')));
-    item.addEventListener('click',async()=>{if(item.disabled)return;item.disabled=true;try{await api('/'+n.id+'/leida',{});item.classList.remove('no-leida');await contar();panel.hidden=true;boton.setAttribute('aria-expanded','false');await abrirTicket(n.ticketId);}catch{estado.textContent='No fue posible abrir la notificación.';}finally{item.disabled=false;}});lista.append(item);
+    item.addEventListener('click',async()=>{if(item.disabled)return;item.disabled=true;try{await api('/'+n.id+'/leida',{});item.classList.remove('no-leida');await contar();panel.hidden=true;boton.setAttribute('aria-expanded','false');await abrirTicket(n.ticketId,true);}catch{await cargar();await contar();estado.textContent='La notificación ya no está disponible o no pudo abrirse.';}finally{item.disabled=false;}});lista.append(item);
    }
    cursor=r.notificaciones.at(-1)?.id;mas.hidden=r.notificaciones.length<20;estado.textContent=lista.children.length?'':'No hay notificaciones.';
   }catch(e){estado.textContent=e.message;}finally{listando=false;}
@@ -43,7 +44,8 @@
  host.addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidden=true;boton.setAttribute('aria-expanded','false');boton.focus();}});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')contar();else clearTimeout(temporizador);});
  window.addEventListener('focus',()=>contar());
- window.addEventListener('load',async()=>{
+ const iniciar=async()=>{
   try{const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok||!d.autenticado||d.usuario?.debeCambiarPassword)return;iniciado=true;contar();const id=new URLSearchParams(location.search).get('ticket');if(id)await abrirTicket(id);}catch{estado.textContent='No fue posible consultar las notificaciones.';}
- });
+ };
+ if(document.readyState==='complete')iniciar();else window.addEventListener('load',iniciar,{once:true});
 })();

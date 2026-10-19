@@ -54,10 +54,10 @@ try {
    window.fetch=async(url,o={})=>{
     const u=String(url);peticiones.push({url:u,method:o.method||'GET',body:o.body});let d={};
     if(u.includes('/api/auth/me'))d={autenticado:true,usuario:{id:7,rol:admin?'ADMINISTRADOR':'USUARIO',estado:'ACTIVO',nombreCompleto:'Prueba',cedula:'test',dependenciaId:18,tipoDependencia:'Sucursal',dependencia:'Sucursal 18',dependenciaActiva:true,debeCambiarPassword:false}};
-    else if(u.endsWith('/no-leidas/count'))d={count:noLeidas};
+    else if(u.endsWith('/no-leidas/count'))d={count:fixture.estado==="Finalizado"?0:noLeidas};
     else if(u.includes('/api/notificaciones-tickets')){
      if(o.method==='PATCH'){noLeidas=0;d={ok:true};}
-     else d={notificaciones:[{id:'91',ticketId:123,numeroTicket:'LP-TEST',titulo:'Nueva respuesta',mensaje:'<img src=x onerror=alert(1)>',fecha:new Date().toISOString(),leida:!noLeidas}]};
+     else d={notificaciones:fixture.estado==="Finalizado"?[]:[{id:'91',ticketId:123,numeroTicket:'LP-TEST',titulo:'Nueva respuesta',mensaje:'<img src=x onerror=alert(1)>',fecha:new Date().toISOString(),leida:!noLeidas}]};
     }else if(u==='/api/tickets/123')d={ticket:fixture};
     else if(u.includes('/comentarios'))d={comentarios:[]};
     else if(u.includes('/historial'))d={historial:[]};
@@ -70,7 +70,7 @@ try {
   `});
   for(const admin of [false,true]) {
    await cdp('Page.navigate',{url:origen+'/'+(admin?'panel_soporte.html':'tickets.html')+'?ticket=123'});
-   for(let i=0;i<100;i++){if(await evaluar('!!document.querySelector(".notificaciones-badge") && document.querySelector(".notificaciones-badge").textContent==="1"'))break;await pausa(100);}
+   for(let i=0;i<100;i++){if(await evaluar('!!document.querySelector(".notificaciones-badge") && document.querySelector(".notificaciones-badge").textContent==="0"'))break;await pausa(100);}
    await pausa(300);
    assert(await evaluar('peticiones.some(p=>p.url==="/api/tickets/123")'),'Detalle consultado por ID');
    const modal=admin?'modal':'modalDetalleTicket';
@@ -80,6 +80,7 @@ try {
     assert(await evaluar('[document.querySelector("#modal .detalle-respuesta"),document.getElementById("btnGuardarSolucion"),document.getElementById("btnGuardarGestion")].every(n=>getComputedStyle(n).display==="none")'),'D: acceso directo finalizado solo lectura');
    }
    await evaluar(admin?'cerrarModal()':'cerrarDetalleTicket()');
+   await evaluar('fixture.estado="En proceso";window.dispatchEvent(new Event("focus"))');await pausa(100);
    await evaluar('document.querySelector(".notificaciones-boton").click()');await pausa(100);
    assert.equal(await evaluar('document.querySelectorAll(".notificacion-item").length'),1);
    assert.equal(await evaluar('document.querySelectorAll(".notificacion-item img").length'),0,'XSS escapado');
@@ -94,19 +95,19 @@ try {
    assert(await evaluar('document.querySelector(".notificaciones-badge").hidden'));
    assert(await evaluar('getComputedStyle(document.getElementById('+JSON.stringify(modal)+')).display!=="none"'));
    if(admin) {
-    assert(await evaluar('document.getElementById("solucion").disabled'),'B: notificación finalizada solo lectura');
-    await evaluar('cerrarModal();document.querySelector(".notificaciones-boton").click()');await pausa(100);
-    assert(await evaluar('!document.querySelector(".notificacion-item").classList.contains("no-leida")'));
-    await evaluar('document.querySelector(".notificacion-item").click()');await pausa(200);
-    assert(await evaluar('document.getElementById("modal").classList.contains("activo") && document.getElementById("solucion").disabled'),'C: notificación leída finalizada abre');
-    await evaluar('guardarGestionTicket();document.getElementById("solucion").value="Solución que no debe enviarse";actualizarEstadoSolucion();guardarSolucion()');
-    assert(await evaluar('!peticiones.some(p=>p.method!=="GET"&&!p.url.includes("notificaciones-tickets"))'),'Finalizado no ejecuta mutaciones');
-    await evaluar('cerrarModal();fixture.estado="En proceso";document.querySelector(".notificaciones-boton").click()');await pausa(100);
-    await evaluar('document.querySelector(".notificacion-item").click()');await pausa(200);
-    assert(await evaluar('!document.getElementById("solucion").disabled && !document.getElementById("gestionPrioridad").disabled'));
-    assert(await evaluar('[document.querySelector("#modal .detalle-respuesta"),document.getElementById("btnGuardarGestion"),document.getElementById("btnGuardarSolucion")].every(n=>getComputedStyle(n).display!=="none")'),'A: estado actual activo restaura acciones');
-    console.log('A–D: estado actual, Finalizado solo lectura, notificación leída y acceso directo OK.');
+    assert(await evaluar('!document.getElementById("solucion").disabled && !document.getElementById("gestionPrioridad").disabled'),'Activo conserva acciones');
    }
+   await evaluar(admin?'cerrarModal()':'cerrarDetalleTicket()');
+   await evaluar('document.querySelector(".notificaciones-boton").click()');await pausa(100);
+   assert(await evaluar('!document.querySelector(".notificacion-item").classList.contains("no-leida")'),'Activo le?do visible');
+   await evaluar('fixture.estado="Finalizado";window.dispatchEvent(new Event("focus"))');await pausa(200);
+   assert.equal(await evaluar('document.querySelectorAll(".notificacion-item").length'),0,'Finalizado desaparece al refrescar');
+   assert(await evaluar('document.querySelector(".notificaciones-badge").hidden'));
+   await evaluar('fixture.estado="Reabierto";window.dispatchEvent(new Event("focus"))');await pausa(200);
+   assert.equal(await evaluar('document.querySelectorAll(".notificacion-item").length'),1,'Reabierto visible');
+   await evaluar('document.querySelector(".notificaciones-panel button").click()');await pausa(200);
+   assert(await evaluar('peticiones.some(p=>p.method==="PATCH" && p.url.endsWith("/leidas"))'),'Marcar todas');
+   await evaluar('document.querySelector(".notificaciones-boton").click()');
    await evaluar(admin?'cerrarModal()':'cerrarDetalleTicket()');
    await evaluar('window.visibilidadPrueba="hidden";Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>visibilidadPrueba});document.dispatchEvent(new Event("visibilitychange"));window.cuentasAntes=peticiones.filter(p=>p.url.endsWith("/no-leidas/count")).length;window.dispatchEvent(new Event("focus"))');await pausa(80);
    assert(await evaluar('cuentasAntes===peticiones.filter(p=>p.url.endsWith("/no-leidas/count")).length'),'Sin polling oculto');

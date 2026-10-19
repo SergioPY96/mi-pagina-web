@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { cargarUsuarioVigente, exigirPasswordVigente, exigirUsuarioSucursal } from '../middleware/usuario-sucursal.middleware.js';
 import pool from "../config/database.js";
+import gestionBienes from './bienes-uso-gestion.routes.js';
 
 const router = Router();
 
@@ -15,6 +16,11 @@ const TIPOS_EQUIPO_PERMITIDOS = [
 ];
 
 router.use(cargarUsuarioVigente, exigirPasswordVigente);
+router.use((req,res,next) => {
+  res.set('Cache-Control','private, no-store');
+  return req.usuario.rol === 'ADMINISTRADOR' ? next() : exigirUsuarioSucursal(req,res,next);
+});
+router.use(gestionBienes);
 
 function limpiarTexto(valor) {
   return String(valor ?? "").trim();
@@ -33,6 +39,16 @@ router.get("/", async (req, res) => {
 
     const parametros = [];
     let filtro = "WHERE bu.activo = TRUE";
+    if (esSoporte) {
+      const estado = req.query.estado || 'activos';
+      if (!['activos','bajas','todos'].includes(estado)) return res.status(400).json({error:'Estado inválido.'});
+      filtro = estado === 'todos' ? 'WHERE TRUE' : 'WHERE bu.activo = ' + (estado === 'activos' ? 'TRUE' : 'FALSE');
+      if (req.query.dependenciaId) {
+        if (!/^[1-9]\d{0,17}$/.test(req.query.dependenciaId)) return res.status(400).json({error:'Sucursal inválida.'});
+        parametros.push(req.query.dependenciaId);
+        filtro += ' AND bu.dependencia_id = $1';
+      }
+    }
 
     if (!esSoporte) {
       parametros.push(req.usuario.dependenciaId);

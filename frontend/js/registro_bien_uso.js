@@ -74,12 +74,12 @@ async function validarSesionUsuario() {
       return false;
     }
 
-    if (datos.usuario.rol !== "USUARIO") {
+    if (!['USUARIO','ADMINISTRADOR'].includes(datos.usuario.rol)) {
       window.location.replace("login_admin.html");
       return false;
     }
 
-    if (datos.usuario.tipoDependencia !== 'Sucursal' || datos.usuario.dependenciaActiva !== true) {
+    if (datos.usuario.rol === 'USUARIO' && (datos.usuario.tipoDependencia !== 'Sucursal' || datos.usuario.dependenciaActiva !== true)) {
       window.location.replace('tickets.html');
       return false;
     }
@@ -129,6 +129,8 @@ function limpiarFormulario() {
 function normalizarBienApi(bien) {
   return {
     id: Number(bien.id),
+    activo: bien.activo,
+    dependenciaId: bien.dependencia_id,
     codigo: bien.codigo || "",
     tipoEquipo: bien.tipo_equipo || "",
     descripcion: bien.descripcion || "",
@@ -143,7 +145,8 @@ function normalizarBienApi(bien) {
 
 async function cargarBienesUso() {
   try {
-    const respuesta = await fetch("/api/bienes-uso", {
+    const filtros = usuarioSesion?.rol === 'ADMINISTRADOR' ? '?' + new URLSearchParams({estado:document.getElementById('estadoBienes').value,dependenciaId:document.getElementById('sucursalBienes').value}) : '';
+    const respuesta = await fetch("/api/bienes-uso" + filtros, {
       credentials: "same-origin",
       cache: "no-store"
     });
@@ -327,6 +330,7 @@ function renderizarBienesUso() {
           <p><span>Fecha de registro</span>${escaparHTML(formatearFecha(bien.fechaRegistro))}</p>
           <p class="bien-meta-ancho"><span>Observación</span>${escaparHTML(bien.observacion || "Sin observación")}</p>
         </div>
+        ${usuarioSesion.rol === 'ADMINISTRADOR' ? `<div class="acciones-bien"><strong>${bien.activo?'Activo':'Dado de baja'}</strong><button type="button" onclick="gestionarBien(${bien.id})">${bien.activo?'Dar de baja':'Reactivar / Reasignar equipo'}</button><button type="button" onclick="historialBien(${bien.id})">Ver historial</button></div>` : ''}
       </article>
     `;
   }).join("");
@@ -340,6 +344,115 @@ window.addEventListener("load", async () => {
   }
 
   mostrarDatosUsuario();
+  if(usuarioSesion.rol === 'ADMINISTRADOR') await prepararAdministracionBienes();
   document.body.style.display = '';
   await cargarBienesUso();
 });
+
+let sucursalesBienes=[];
+async function montarEncabezadoAdministrativoBienes(){
+  // La página administrativa es la fuente única del encabezado y sus opciones.
+  const [html,css]=await Promise.all(['panel_soporte.html','css/panel_soporte.css'].map(async url=>{
+    const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('No fue posible cargar la navegación administrativa.');return r.text();
+  }));
+  const plantilla=new DOMParser().parseFromString(html,'text/html');
+  const hoja=new CSSStyleSheet();hoja.replaceSync(css);
+  const selectorAdministrativo=/\.(?:topbar(?:-left|-right)?|portal-header|brand-header|brand-logo|brand-text|session-box|btn-salir-admin|menu-btn|sidebar(?:-[\w-]+)?|nav-icon|overlay)(?![\w-])/;
+  function reglas(reglasCss){
+    return Array.from(reglasCss).map(r=>{
+      if(r.type===CSSRule.STYLE_RULE){const selectores=r.selectorText.split(',').filter(s=>selectorAdministrativo.test(s));return selectores.length?selectores.join(',')+'{'+r.style.cssText+'}':'';}
+      if(r.type===CSSRule.MEDIA_RULE){const contenido=reglas(r.cssRules);return contenido?'@media '+r.conditionText+'{'+contenido+'}':'';}
+      return '';
+    }).join('\n');
+  }
+  const estilo=document.createElement('style');estilo.textContent=reglas(hoja.cssRules);document.head.append(estilo);
+  const header=plantilla.querySelector('header.topbar');
+  header.querySelector('.brand-text p').textContent='Consulte y gestione los bienes registrados por cada sucursal.';
+  header.querySelector('#nombreSoporteHeader').textContent=usuarioSesion.nombreCompleto;
+  header.querySelector('[onclick]').removeAttribute('onclick');
+  header.querySelector('.btn-salir-admin:last-child').addEventListener('click',cerrarSesion);
+  document.querySelector('header.topbar').replaceWith(header);
+  const sidebar=plantilla.getElementById('sidebar'),overlay=plantilla.getElementById('overlay');
+  document.body.prepend(sidebar,overlay);
+  sidebar.querySelectorAll('a').forEach(a=>a.classList.toggle('activo',a.getAttribute('href')==='registro_bien_uso.html'));
+  const abrir=()=>{sidebar.classList.add('active');overlay.classList.add('active');header.querySelector('#openBtn').setAttribute('aria-expanded','true');};
+  const cerrar=()=>{sidebar.classList.remove('active');overlay.classList.remove('active');header.querySelector('#openBtn').setAttribute('aria-expanded','false');};
+  header.querySelector('#openBtn').addEventListener('click',abrir);
+  sidebar.querySelector('#closeBtn').addEventListener('click',cerrar);
+  overlay.addEventListener('click',cerrar);
+  sidebar.querySelectorAll('a').forEach(a=>a.addEventListener('click',cerrar));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar();});
+  for(const archivo of ['firma_usuario','notificaciones_tickets']){
+    const link=document.createElement('link');link.rel='stylesheet';link.href='css/'+archivo+'.css';document.head.append(link);
+  }
+  window.abrirTicketNotificacion=ticket=>{location.href='panel_soporte.html?ticket='+encodeURIComponent(ticket.id);};
+  for(const archivo of ['firma_usuario','notificaciones_tickets']){
+    await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='js/'+archivo+'.js';script.onload=resolve;script.onerror=reject;document.body.append(script);});
+  }
+}
+async function apiBienes(ruta,opciones={}) {
+  const r=await fetch('/api/bienes-uso'+ruta,{credentials:'same-origin',cache:'no-store',...opciones});
+  const d=await r.json();if(!r.ok)throw Error(d.error||'No fue posible completar la operación.');return d;
+}
+async function prepararAdministracionBienes(){
+  document.querySelector('.panel-formulario').hidden=true;
+  document.querySelector('.layout-registro').style.gridTemplateColumns='minmax(0,1fr)';
+  document.querySelector('.bienvenida-texto h2').textContent='Bienes de uso de las sucursales';
+  document.querySelector('.bienvenida-texto p').textContent='Consulte y gestione los bienes de uso y su historial.';
+  document.querySelector('.panel-listado .panel-header p').textContent='Inventario de todas las sucursales.';
+  await montarEncabezadoAdministrativoBienes();
+  const filtros=document.createElement('div');filtros.className='acciones-bien';
+  filtros.innerHTML='<label>Sucursal <select id="sucursalBienes"><option value="">Todas</option></select></label><label>Estado <select id="estadoBienes"><option value="activos">Activos</option><option value="bajas">Dados de baja</option><option value="todos">Todos</option></select></label>';
+  document.querySelector('.toolbar-bienes').before(filtros);
+  filtros.addEventListener('change',cargarBienesUso);
+  try{
+    sucursalesBienes=(await apiBienes('/sucursales')).sucursales;
+    for(const d of sucursalesBienes)document.getElementById('sucursalBienes').add(new Option(d.nombre,d.id));
+  }catch(e){alert(e.message);}
+}
+function dialogoBien(titulo){
+  const d=document.createElement('dialog');d.className='dialogo-bien';
+  const h=document.createElement('h3');h.textContent=titulo;
+  const cerrar=document.createElement('button');cerrar.type='button';cerrar.textContent='Cerrar';cerrar.onclick=()=>d.close();
+  d.append(h,cerrar);d.addEventListener('close',()=>d.remove());document.body.append(d);return d;
+}
+function gestionarBien(id){
+  const b=bienesUsoApi.find(b=>b.id===id);if(!b)return;
+  const d=dialogoBien((b.activo?'Dar de baja: ':'Reactivar / Reasignar: ')+b.codigo);
+  const f=document.createElement('form');f.className='form-grid';
+  f.innerHTML=(b.activo?'<p>El equipo dejará de estar disponible para la sucursal. Su historial se conservará.</p>':
+    '<label>Sucursal destino<select name="dependenciaId" required></select></label><label>Tipo de equipo<select name="tipoEquipo" required></select></label><label>Descripción<input name="descripcion" maxlength="200" required></label><label>Observación<textarea name="observacion" maxlength="4000"></textarea></label>')+
+    '<label>Motivo obligatorio<textarea name="motivo" maxlength="2000" required></textarea></label><p role="status"></p><button type="submit">Confirmar</button>';
+  if(!b.activo){
+    for(const s of sucursalesBienes.filter(s=>s.activa))f.elements.dependenciaId.add(new Option(s.nombre,s.id));
+    f.elements.dependenciaId.value=b.dependenciaId;
+    for(const t of ['CPU','Notebook','Impresora','Monitor','Router','Teléfono IP','Otro'])f.elements.tipoEquipo.add(new Option(t,t));
+    f.elements.tipoEquipo.value=b.tipoEquipo;f.elements.descripcion.value=b.descripcion;f.elements.observacion.value=b.observacion;
+  }
+  f.onsubmit=async e=>{
+    e.preventDefault();const boton=f.querySelector('[type=submit]');boton.disabled=true;
+    try{
+      await apiBienes('/'+id+'/gestion',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(f)),accion:b.activo?'BAJA':'REACTIVACION_REASIGNACION'})});
+      d.close();await cargarBienesUso();
+    }catch(e){f.querySelector('[role=status]').textContent=e.message;}finally{boton.disabled=false;}
+  };
+  d.append(f);d.showModal();
+}
+async function historialBien(id){
+  try{
+    const {historial}=await apiBienes('/'+id+'/historial');const d=dialogoBien('Historial del bien');
+    const campos={codigo:'Código',dependencia:'Sucursal',tipo_equipo:'Tipo',descripcion:'Descripción',observacion:'Observación',activo:'Activo',registrado_por_id:'Registrado por (ID)',created_at:'Fecha de registro',updated_at:'Última actualización'};
+    for(const h of historial){
+      const a=document.createElement('article');
+      const t=document.createElement('h4');t.textContent=h.accion+' · '+formatearFecha(h.fecha)+' · '+h.administrador_nombre;
+      const m=document.createElement('p');m.textContent='Motivo: '+h.motivo;a.append(t,m);
+      for(const [nombre,datos] of [['Antes',h.datos_anteriores],['Después',h.datos_nuevos]]){
+        const bloque=document.createElement('div'),titulo=document.createElement('strong');titulo.textContent=nombre;bloque.append(titulo);
+        for(const [clave,etiqueta] of Object.entries(campos)){const p=document.createElement('p');p.textContent=etiqueta+': '+(datos[clave]??'—');bloque.append(p);}
+        a.append(bloque);
+      }d.append(a);
+    }
+    if(!historial.length){const p=document.createElement('p');p.textContent='Sin movimientos administrativos registrados. No se reconstruyen datos anteriores.';d.append(p);}
+    d.showModal();
+  }catch(e){alert(e.message);}
+}

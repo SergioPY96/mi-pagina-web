@@ -7,7 +7,8 @@ router.use(cargarUsuarioVigente,requerirAutenticacion,requerirPasswordActualizad
 router.use((req,res,next)=>{res.set('Cache-Control','private, no-store');next();});
 const idValido=v=>typeof v==='string' && /^[1-9]\d{0,18}$/.test(v) && BigInt(v)<=9223372036854775807n;
 // No mostrar el snapshot sensible si se perdió acceso al ticket/dependencia.
-const acceso=`EXISTS(SELECT 1 FROM tickets t WHERE t.id=e.ticket_id AND ($2='ADMINISTRADOR' OR
+// La campana consulta el estado vigente; los eventos históricos se conservan.
+const acceso=`EXISTS(SELECT 1 FROM tickets t WHERE t.id=e.ticket_id AND t.estado <> 'Finalizado' AND ($2='ADMINISTRADOR' OR
  (t.dependencia_id=$3 AND EXISTS(SELECT 1 FROM dependencias d WHERE d.id=$3 AND d.activa))))`;
 const params=req=>[req.usuario.id,req.usuario.rol,req.usuario.dependenciaId];
 router.get('/no-leidas/count',async(req,res,next)=>{
@@ -26,11 +27,13 @@ router.get('/',async(req,res,next)=>{
 });
 router.patch('/leidas',async(req,res,next)=>{
  const hasta=String(req.body?.hastaId||'');if(!idValido(hasta))return res.status(400).json({error:'Corte inválido.'});
- try{await pool.query('UPDATE ticket_notificaciones SET fecha_lectura=now() WHERE destinatario_usuario_id=$1 AND id<=$2 AND fecha_lectura IS NULL',[req.usuario.id,hasta]);res.json({ok:true});}catch(e){next(e);}
+ try{await pool.query(`UPDATE ticket_notificaciones n SET fecha_lectura=now() FROM ticket_notificacion_eventos e
+ WHERE e.id=n.evento_id AND n.destinatario_usuario_id=$1 AND n.id<=$4 AND n.fecha_lectura IS NULL AND ${acceso}`,[...params(req),hasta]);res.json({ok:true});}catch(e){next(e);}
 });
 router.patch('/:id/leida',async(req,res,next)=>{
  if(!idValido(req.params.id))return res.status(404).json({error:'Notificación no encontrada.'});
- try{const {rowCount}=await pool.query('UPDATE ticket_notificaciones SET fecha_lectura=COALESCE(fecha_lectura,now()) WHERE id=$1 AND destinatario_usuario_id=$2',[req.params.id,req.usuario.id]);
+ try{const {rowCount}=await pool.query(`UPDATE ticket_notificaciones n SET fecha_lectura=COALESCE(n.fecha_lectura,now()) FROM ticket_notificacion_eventos e
+ WHERE e.id=n.evento_id AND n.id=$4 AND n.destinatario_usuario_id=$1 AND ${acceso}`,[...params(req),req.params.id]);
  res.status(rowCount?200:404).json(rowCount?{ok:true}:{error:'Notificación no encontrada.'});}catch(e){next(e);}
 });
 export default router;
