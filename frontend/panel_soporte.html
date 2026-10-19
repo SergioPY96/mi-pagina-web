@@ -2392,6 +2392,7 @@
     }
 
     window.abrirTicketNotificacion = async ticket => { const normalizado=normalizarTicketApi(ticket); ticketsApi=ticketsApi.filter(t=>Number(t.id)!==Number(ticket.id));ticketsApi.push(normalizado);await abrirModal(ticket.id,normalizado); };
+    let detalleSoloLectura = false;
     async function abrirModal(id, ticketDirecto = null) {
       ticketSeleccionado = id;
 
@@ -2409,6 +2410,15 @@
 
       const solicitante =
         obtenerSolicitanteVisible(ticket);
+
+      detalleSoloLectura = ticket.estado === "Finalizado";
+      document.querySelector("#modal .detalle-respuesta").style.display = detalleSoloLectura ? "none" : "";
+      for (const controlId of ["solucion", "gestionPrioridad", "gestionResponsable", "btnGuardarGestion"]) {
+        document.getElementById(controlId).disabled = detalleSoloLectura;
+      }
+      for (const botonId of ["btnGuardarSolucion", "btnGuardarGestion"]) {
+        document.getElementById(botonId).style.display = detalleSoloLectura ? "none" : "";
+      }
 
       const tipoDependencia =
         obtenerTipoDependenciaTicket(ticket);
@@ -2553,7 +2563,7 @@
       await cargarConversacionSoporte(ticket.id);
 
       setTimeout(() => {
-        document.getElementById("solucion").focus();
+        if (!detalleSoloLectura && Number(ticketSeleccionado) === Number(id)) document.getElementById("solucion").focus();
       }, 100);
     }
 
@@ -2987,6 +2997,7 @@
     }
 
     async function guardarGestionTicket() {
+      if (detalleSoloLectura) return;
       if (!ticketSeleccionado) {
         alert("No hay un ticket seleccionado.");
         return;
@@ -3120,6 +3131,7 @@
         `${campo.value.length}/2000`;
 
       boton.disabled =
+        detalleSoloLectura ||
         !ticketSeleccionado ||
         longitud < 10;
 

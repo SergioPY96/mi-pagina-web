@@ -75,6 +75,10 @@ try {
    assert(await evaluar('peticiones.some(p=>p.url==="/api/tickets/123")'),'Detalle consultado por ID');
    const modal=admin?'modal':'modalDetalleTicket';
    assert(await evaluar('getComputedStyle(document.getElementById('+JSON.stringify(modal)+')).display!=="none"'),'Modal directo finalizado abierto '+modal);
+   if(admin) {
+    assert(await evaluar('document.getElementById("solucion").disabled && document.getElementById("gestionPrioridad").disabled && document.getElementById("gestionResponsable").disabled'));
+    assert(await evaluar('[document.querySelector("#modal .detalle-respuesta"),document.getElementById("btnGuardarSolucion"),document.getElementById("btnGuardarGestion")].every(n=>getComputedStyle(n).display==="none")'),'D: acceso directo finalizado solo lectura');
+   }
    await evaluar(admin?'cerrarModal()':'cerrarDetalleTicket()');
    await evaluar('document.querySelector(".notificaciones-boton").click()');await pausa(100);
    assert.equal(await evaluar('document.querySelectorAll(".notificacion-item").length'),1);
@@ -89,6 +93,20 @@ try {
    assert(await evaluar('peticiones.some(p=>p.method==="PATCH" && p.url.endsWith("/91/leida"))'));
    assert(await evaluar('document.querySelector(".notificaciones-badge").hidden'));
    assert(await evaluar('getComputedStyle(document.getElementById('+JSON.stringify(modal)+')).display!=="none"'));
+   if(admin) {
+    assert(await evaluar('document.getElementById("solucion").disabled'),'B: notificación finalizada solo lectura');
+    await evaluar('cerrarModal();document.querySelector(".notificaciones-boton").click()');await pausa(100);
+    assert(await evaluar('!document.querySelector(".notificacion-item").classList.contains("no-leida")'));
+    await evaluar('document.querySelector(".notificacion-item").click()');await pausa(200);
+    assert(await evaluar('document.getElementById("modal").classList.contains("activo") && document.getElementById("solucion").disabled'),'C: notificación leída finalizada abre');
+    await evaluar('guardarGestionTicket();document.getElementById("solucion").value="Solución que no debe enviarse";actualizarEstadoSolucion();guardarSolucion()');
+    assert(await evaluar('!peticiones.some(p=>p.method!=="GET"&&!p.url.includes("notificaciones-tickets"))'),'Finalizado no ejecuta mutaciones');
+    await evaluar('cerrarModal();fixture.estado="En proceso";document.querySelector(".notificaciones-boton").click()');await pausa(100);
+    await evaluar('document.querySelector(".notificacion-item").click()');await pausa(200);
+    assert(await evaluar('!document.getElementById("solucion").disabled && !document.getElementById("gestionPrioridad").disabled'));
+    assert(await evaluar('[document.querySelector("#modal .detalle-respuesta"),document.getElementById("btnGuardarGestion"),document.getElementById("btnGuardarSolucion")].every(n=>getComputedStyle(n).display!=="none")'),'A: estado actual activo restaura acciones');
+    console.log('A–D: estado actual, Finalizado solo lectura, notificación leída y acceso directo OK.');
+   }
    await evaluar(admin?'cerrarModal()':'cerrarDetalleTicket()');
    await evaluar('window.visibilidadPrueba="hidden";Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>visibilidadPrueba});document.dispatchEvent(new Event("visibilitychange"));window.cuentasAntes=peticiones.filter(p=>p.url.endsWith("/no-leidas/count")).length;window.dispatchEvent(new Event("focus"))');await pausa(80);
    assert(await evaluar('cuentasAntes===peticiones.filter(p=>p.url.endsWith("/no-leidas/count")).length'),'Sin polling oculto');
