@@ -785,9 +785,10 @@ function cargarTiposAsistencia() {
     "Perfil de usuario"
   ) {
     opciones = [
-      "Modificación de usuario",
       "Bizagi",
-      "Creación de usuario"
+      "Creación de usuario",
+      "Modificación de usuario",
+      "Reseteo de contraseña LPsoft-SGO, dominio"
     ];
   }
 
@@ -828,9 +829,14 @@ function cargarTiposAsistencia() {
     `;
 
     opciones.forEach(opcion => {
+      const etiqueta = opcion === 'Creación de usuario'
+        ? 'Creación de usuario de dominio'
+        : opcion === 'Modificación de usuario'
+          ? 'Modificación de usuario de dominio'
+          : opcion;
       tipoAsistencia.innerHTML += `
         <option value="${escaparHTML(opcion)}">
-          ${escaparHTML(opcion)}
+          ${escaparHTML(etiqueta)}
         </option>
       `;
     });

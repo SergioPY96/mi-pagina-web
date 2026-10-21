@@ -1,3 +1,6 @@
+// Estado de presentación; las operaciones de usuarios conservan sus endpoints.
+let paginaUsuarios = 1;
+let busquedaPaginaUsuarios = null;
 let usuarioSeleccionadoId = null;
 let usuariosApi = [];
 let dependenciasApi = [];
@@ -478,6 +481,7 @@ async function guardarUsuario() {
 
     await cargarUsuariosDesdeApi();
     limpiarFormulario();
+    document.getElementById("modalFormularioUsuario").close();
     cargarUsuarios();
 
     alert(
@@ -592,6 +596,13 @@ function cargarUsuarios() {
         Number(a.id || 0)
     );
 
+  if(busquedaPaginaUsuarios !== busqueda){paginaUsuarios=1;busquedaPaginaUsuarios=busqueda;}
+  const totalPaginas=Math.max(1,Math.ceil(usuarios.length/10));
+  paginaUsuarios=Math.min(paginaUsuarios,totalPaginas);
+  document.getElementById('paginaUsuariosInfo').textContent='Página '+paginaUsuarios+' de '+totalPaginas+' · '+usuarios.length+' resultados';
+  document.getElementById('paginaUsuariosAnterior').disabled=paginaUsuarios===1;
+  document.getElementById('paginaUsuariosSiguiente').disabled=paginaUsuarios===totalPaginas;
+  usuarios=usuarios.slice((paginaUsuarios-1)*10,paginaUsuarios*10);
   if (usuarios.length === 0) {
     tabla.innerHTML = `
       <tr>
@@ -637,7 +648,7 @@ function cargarUsuarios() {
         </td>
 
         <td>
-          <div class="acciones-tabla">
+          <details class="menu-acciones-usuario"><summary>Acciones ▼</summary><div class="acciones-tabla">
 
             <button
               type="button"
@@ -671,7 +682,7 @@ function cargarUsuarios() {
               Eliminar
             </button>
 
-          </div>
+          </div></details>
         </td>
       </tr>
     `;
@@ -834,10 +845,7 @@ function editarUsuario(id) {
     motivoCambio.value = "";
   }
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  document.getElementById("modalFormularioUsuario").showModal();
 }
 
 async function cambiarEstadoUsuario(id) {

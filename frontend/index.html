@@ -52,6 +52,9 @@
     })();
   </script>
   <link rel="stylesheet" href="css/logo-global.css?v=1">
+  <link rel="stylesheet" href="css/encabezado_soporte.css?v=1">
+  <link rel="stylesheet" href="css/notificaciones_tickets.css?v=2">
+  <link rel="stylesheet" href="css/inicio_visual.css?v=1">
 </head>
 
 <body>
@@ -109,7 +112,7 @@
   <!-- =====================================================
        TOPBAR
   ====================================================== -->
-  <header class="topbar index-topbar">
+  <header class="topbar index-topbar encabezado-soporte">
 
     <div class="topbar-left">
 
@@ -121,7 +124,7 @@
         ☰
       </button>
 
-      <div class="brand-header">
+      <a class="brand-header marca-inicio" href="index.html" aria-label="Ir al inicio">>
 
         <div class="brand-logo">
           <img class="app-logo-image" src="assets/logo-soporte-it.png" alt="Logo de Soporte IT">
@@ -132,11 +135,12 @@
           <p>Centro operativo de soporte tecnológico</p>
         </div>
 
-      </div>
+      </a>
 
     </div>
 
     <div class="topbar-right">
+      <div data-notificaciones-tickets></div>
 
       <div class="session-box">
         <span>Sesión activa</span>
@@ -684,6 +688,7 @@
       return {
         id: ticket.id,
         numeroTicket: ticket.numero_ticket,
+        prioridad: ticket.prioridad || "",
         usuarioCreador: nombreCreador,
         usuarioCreadorNombre: nombreCreador,
         dependencia:
@@ -1323,6 +1328,7 @@
         ) {
           cargarMetricasInicio();
           cargarUltimosTickets();
+        window.actualizarInicioVisual?.();
         }
       }
     );
@@ -1366,9 +1372,13 @@
 
         cargarMetricasInicio();
         cargarUltimosTickets();
+        window.actualizarInicioVisual?.();
       }
     );
   </script>
 
+  <script src="js/encabezado_soporte.js?v=1"></script>
+  <script src="js/notificaciones_tickets.js?v=1"></script>
+  <script src="js/inicio_visual.js?v=1"></script>
 </body>
 </html>

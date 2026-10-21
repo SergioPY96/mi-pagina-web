@@ -291,6 +291,10 @@
   $('tabRespaldos').addEventListener('click', () => cambiarPestana(true));
   function cambiarPestana(respaldos) {
     respaldos = respaldos && window.usuarioSucursalHabilitado === true;
+    document.querySelector('.bienvenida-texto h2').textContent = respaldos ? 'Gestión de equipos temporales' : 'Gestión de solicitudes';
+    document.querySelector('.bienvenida-texto p').textContent = respaldos
+      ? 'Consulte los equipos en camino y gestione los recepcionados en su sucursal.'
+      : 'Registre nuevas solicitudes y realice el seguimiento de sus casos';
     $('seccionMisTickets').hidden = respaldos;
     $('seccionRespaldosUsuario').hidden = !respaldos;
     $('tabMisTickets').setAttribute('aria-selected', String(!respaldos));
@@ -298,6 +302,7 @@
     if (respaldos) actualizarBandejas();
   }
   window.addEventListener('acceso-sucursal-actualizado', event => {
+    if(event.detail===true && location.hash==='#equipos-respaldo')cambiarPestana(true);
     if (event.detail !== true) {
       cambiarPestana(false);
       apertura++;

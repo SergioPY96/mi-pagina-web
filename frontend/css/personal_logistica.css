@@ -1,0 +1,25 @@
+#personalLogistica { scroll-margin-top: 110px; }
+@media (max-width: 768px) {
+  #personalLogistica { scroll-margin-top: 210px; }
+}
+#personalLogistica, #personalLogistica *, #modalPersonalLogistica, #modalPersonalLogistica * { box-sizing: border-box; }
+#personalLogistica { margin: 24px 0; padding: 24px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; min-width: 0; }
+#personalLogistica h2 { margin-bottom: 16px; }
+#personalLogistica .logistica-controles, #modalPersonalLogistica .logistica-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#personalLogistica button, #personalLogistica select, #modalPersonalLogistica button, #modalPersonalLogistica input { font: inherit; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 100%; }
+#personalLogistica button, #modalPersonalLogistica button { background: #eff6ff; color: #1e3a8a; cursor: pointer; }
+#personalLogistica button:disabled, #modalPersonalLogistica button:disabled { opacity: .6; cursor: wait; }
+#personalLogistica table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+#personalLogistica th, #personalLogistica td { text-align: left; padding: 12px 6px; overflow-wrap: anywhere; border-bottom: 1px solid #e2e8f0; }
+#mensajePersonalLogistica { margin: 12px 0; overflow-wrap: anywhere; }
+#modalPersonalLogistica { margin: auto; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border: 1px solid #cbd5e1; border-radius: 16px; padding: 24px; }
+#modalPersonalLogistica::backdrop { background: rgba(15, 23, 42, .55); }
+#formPersonalLogistica { display: grid; gap: 14px; }
+#nombrePersonalLogistica { width: 100%; box-sizing: border-box; min-width: 0; }
+#errorPersonalLogistica { color: #b91c1c; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #personalLogistica { padding: 14px; }
+  #personalLogistica thead { display: none; }
+  #personalLogistica tr { display: grid; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+  #personalLogistica td { display: block; border: 0; padding: 5px 0; }
+}

@@ -53,10 +53,10 @@ try {
     if(!String(u).startsWith('/api/'))return fetchReal(u,o);
     let d={};
     if(u.includes('/auth/me'))d={autenticado:true,usuario:{id:1,rol:new URLSearchParams(location.search).get('rol')||'ADMINISTRADOR',tipoDependencia:'Sucursal',dependenciaActiva:true,nombreCompleto:'Prueba'}};
-    else if(u.includes('/sucursales'))d={sucursales:[{id:1,nombre:'Sucursal prueba',activa:true}]};
+    else if(u.includes('/sucursales'))d={sucursales:[{id:1,nombre:'Sucursal prueba',activa:true},{id:2,nombre:'Sucursal vacia',activa:true}]};
     else if(u.includes('/historial'))d={historial:[]};
     else if(o.method==='PATCH'){const b=JSON.parse(o.body);fixture.activo=b.accion!=='BAJA';d={bien:fixture};}
-    else d={bienes:[fixture]};
+    else {const params=new URL(u,location.origin).searchParams;const estado=params.get('estado')||'activos';d={bienes:[fixture].filter(b=>(!params.get('dependenciaId')||String(b.dependencia_id)===params.get('dependenciaId'))&&(estado==='todos'||b.activo===(estado==='activos')))};}
     return new Response(JSON.stringify(d),{status:200});
    };
   `});
@@ -66,11 +66,21 @@ try {
    assert.equal(await evaluar('!!document.getElementById("estadoBienes")'),rol==='ADMINISTRADOR');
    if(rol==='ADMINISTRADOR'){
     assert.equal(await evaluar('document.querySelector("header h1").textContent'),'La Plata Soporte IT');
-    assert(await evaluar('!!document.querySelector(".notificaciones-boton") && !!document.querySelector("[data-mi-firma]")'));
+    assert(await evaluar('!!document.querySelector(".notificaciones-boton") && !document.querySelector("[data-mi-firma]")'));
     await evaluar('document.getElementById("openBtn").click()');assert(await evaluar('document.getElementById("sidebar").classList.contains("active")'));
     await evaluar('document.getElementById("overlay").click()');assert(await evaluar('!document.getElementById("sidebar").classList.contains("active")'));
+    assert(await evaluar('!document.getElementById("sucursalBienes") && document.querySelector(".panel-listado").hidden'));
+    assert.equal(await evaluar('document.querySelector(".sucursales-bienes").options.length-1'),2);
+    assert(await evaluar('document.querySelector(".sucursales-bienes").options[1].textContent.includes("1 equipo activo")'));
+    for(const w of [320,390,768,1366,1920]){await ancho(w,w<800);assert(await evaluar('document.documentElement.scrollWidth<=innerWidth'));}
+    await evaluar('document.querySelector(".sucursales-bienes").value="2";document.querySelector(".sucursales-bienes").dispatchEvent(new Event("change"))');await pausa(150);
+    assert.equal(await evaluar('document.querySelectorAll(".bien-card").length'),0);
+    await evaluar('document.getElementById("cambiarSucursalBienes").click()');await pausa(150);
+    await evaluar('document.querySelector(".sucursales-bienes").value="1";document.querySelector(".sucursales-bienes").dispatchEvent(new Event("change"))');await pausa(150);
     await evaluar('gestionarBien(1)');assert(await evaluar('!!document.querySelector("dialog[open]")'));
     await evaluar('document.querySelector("dialog textarea[name=motivo]").value="Baja de prueba";document.querySelector("dialog form").requestSubmit()');await pausa(200);
+    assert.equal(await evaluar('document.querySelectorAll(".bien-card").length'),0);
+    await evaluar('document.getElementById("estadoBienes").value="bajas";cargarBienesUso()');await pausa(150);
     assert(await evaluar('document.querySelector(".bien-card .acciones-bien button").textContent.includes("Reactivar")'));
     await evaluar('gestionarBien(1)');assert(await evaluar('document.querySelector("dialog input[name=descripcion]").value==="Equipo"'));
     await evaluar('document.querySelector("dialog textarea[name=motivo]").value="Reasignar";document.querySelector("dialog form").requestSubmit()');await pausa(200);

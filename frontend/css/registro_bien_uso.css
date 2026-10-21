@@ -714,3 +714,17 @@ body {
 .dialogo-bien input,.dialogo-bien select,.dialogo-bien textarea { width:100%; padding:10px; }
 .dialogo-bien article { padding:16px 0; border-top:1px solid #cbd5e1; overflow-wrap:anywhere; }
 .dialogo-bien article div { margin-top:12px; }
+.sucursales-bienes {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  min-width: 0;
+}
+.sucursales-bienes:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }

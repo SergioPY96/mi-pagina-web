@@ -14,6 +14,7 @@
 
   <!-- Estilos específicos de esta pantalla -->
   <link rel="stylesheet" href="css/creacion_usuario.css?v=3">
+  <link rel="stylesheet" href="css/usuarios_presentacion.css?v=1">
 
   <script>
     document.documentElement.style.visibility = "hidden";
@@ -52,6 +53,10 @@
     })();
   </script>
   <link rel="stylesheet" href="css/logo-global.css?v=1">
+  <link rel="stylesheet" href="css/personal_logistica.css">
+  <link rel="stylesheet" href="css/firma_usuario.css?v=1">
+  <link rel="stylesheet" href="css/encabezado_soporte.css?v=1">
+  <link rel="stylesheet" href="css/notificaciones_tickets.css?v=2">
 </head>
 
 <body>
@@ -315,7 +320,7 @@
   <!-- =====================================================
        TOPBAR
   ====================================================== -->
-  <header class="topbar">
+  <header class="topbar encabezado-soporte">
 
     <div class="topbar-left">
 
@@ -327,7 +332,7 @@
         ☰
       </button>
 
-      <div class="brand-header">
+      <a class="brand-header marca-inicio" href="index.html" aria-label="Ir al inicio y actualizar los datos">
 
         <div class="brand-logo">
           <img class="app-logo-image" src="assets/logo-soporte-it.png" alt="Logo de Soporte IT">
@@ -338,11 +343,13 @@
           <p>Administración de usuarios y permisos del sistema</p>
         </div>
 
-      </div>
+      </a>
 
     </div>
 
     <div class="topbar-right">
+      <div data-notificaciones-tickets></div>
+      <button type="button" class="btn-salir-admin" data-mi-firma>Mi firma registrada</button>
 
       <div class="session-box">
         <span>Sesión activa</span>
@@ -796,9 +803,29 @@
 
     </section>
 
+      <section id="personalLogistica" aria-labelledby="tituloPersonalLogistica">
+      <h2 id="tituloPersonalLogistica" tabindex="-1">Personal de Logística</h2>
+      <div class="logistica-controles">
+        <button type="button" id="agregarPersonalLogistica">Agregar persona</button>
+        <label>Mostrar <select id="filtroPersonalLogistica"><option value="activos">Activos</option><option value="todos">Todos</option><option value="inactivos">Inactivos</option></select></label>
+        <button type="button" id="actualizarPersonalLogistica">Actualizar</button>
+      </div>
+      <p id="mensajePersonalLogistica" role="status" aria-live="polite"></p>
+      <div id="listaPersonalLogistica"></div>
+    </section>
+    <dialog id="modalPersonalLogistica" aria-labelledby="tituloModalPersonalLogistica">
+      <form id="formPersonalLogistica">
+        <h3 id="tituloModalPersonalLogistica">Agregar persona</h3>
+        <label for="nombrePersonalLogistica">Nombre completo</label>
+        <input id="nombrePersonalLogistica" name="nombre" type="text" maxlength="150" required autocomplete="off">
+        <p id="errorPersonalLogistica" role="alert"></p>
+        <div class="logistica-controles"><button type="button" id="cancelarPersonalLogistica">Cancelar</button><button type="submit" id="guardarPersonalLogistica">Guardar</button></div>
+      </form>
+    </dialog>
   </main>
 
   <script src="js/creacion_usuario.js?v=6"></script>
+  <script src="js/usuarios_presentacion.js?v=1"></script>
 
   <!-- Complemento visual: métricas y nombre de sesión -->
   <script>
@@ -923,5 +950,9 @@
     });
   </script>
 
+  <script src="js/firma_usuario.js?v=4"></script>
+  <script src="js/personal_logistica.js?v=2"></script>
+  <script src="js/encabezado_soporte.js?v=1"></script>
+  <script src="js/notificaciones_tickets.js?v=1"></script>
 </body>
 </html>

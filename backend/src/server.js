@@ -90,7 +90,7 @@ app.use(
   })
 );
 app.use('/api/auth', recuperacionRoutes);
-app.use('/api', (req,res,next)=>req.path.startsWith('/auth/') || req.path.startsWith('/firma-movil/') ? next() : cargarUsuarioVigente(req,res,next));
+app.use('/api', (req,res,next)=>req.path.startsWith('/auth/') || req.path === '/firma-movil' || req.path.startsWith('/firma-movil/') ? next() : cargarUsuarioVigente(req,res,next));
 app.use("/api/dependencias", dependenciasRoutes);
 app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/auth", authRoutes);

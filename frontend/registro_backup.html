@@ -55,6 +55,8 @@
   </script>
   <link rel="stylesheet" href="css/logo-global.css?v=1">
   <link rel="stylesheet" href="css/firma_usuario.css?v=1">
+  <link rel="stylesheet" href="css/encabezado_soporte.css?v=1">
+  <link rel="stylesheet" href="css/notificaciones_tickets.css?v=2">
 </head>
 
 <body>
@@ -151,7 +153,7 @@
   <!-- =====================================================
        TOPBAR
   ====================================================== -->
-  <header class="topbar">
+  <header class="topbar encabezado-soporte">
 
     <div class="topbar-left">
 
@@ -163,7 +165,7 @@
         ☰
       </button>
 
-      <div class="brand-header">
+      <a class="brand-header marca-inicio" href="index.html" aria-label="Ir al inicio y actualizar los datos">
 
         <div class="brand-logo">
           <img class="app-logo-image" src="assets/logo-soporte-it.png" alt="Logo de Soporte IT">
@@ -174,18 +176,19 @@
           <p>Inventario, envíos y trazabilidad de equipos</p>
         </div>
 
-      </div>
+      </a>
 
     </div>
 
     <div class="topbar-right">
+      <div data-notificaciones-tickets></div>
 
       <div class="session-box">
         <span>Sesión activa</span>
         <strong id="nombreSoporteHeader">Soporte IT</strong>
       </div>
 
-      <button type="button" class="btn-salir-admin" data-mi-firma>Mi firma registrada</button>
+
       <button
         type="button"
         class="btn-salir-admin"
@@ -217,11 +220,6 @@
           Registre los equipos disponibles en Soporte IT y controle sus
           envíos, transferencias, devoluciones y ubicación actual.
         </p>
-
-        <button type="button" class="btn-limpiar-backup acceso-personal-logistica"
-          onclick="document.getElementById('tituloPersonalLogistica').focus({ preventScroll: true }); document.getElementById('personalLogistica').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });">
-          Personal de Logística
-        </button>
 
       </div>
 
@@ -593,25 +591,7 @@
 
     </section>
 
-    <section id="personalLogistica" aria-labelledby="tituloPersonalLogistica">
-      <h2 id="tituloPersonalLogistica" tabindex="-1">Personal de Logística</h2>
-      <div class="logistica-controles">
-        <button type="button" id="agregarPersonalLogistica">Agregar persona</button>
-        <label>Mostrar <select id="filtroPersonalLogistica"><option value="activos">Activos</option><option value="todos">Todos</option><option value="inactivos">Inactivos</option></select></label>
-        <button type="button" id="actualizarPersonalLogistica">Actualizar</button>
-      </div>
-      <p id="mensajePersonalLogistica" role="status" aria-live="polite"></p>
-      <div id="listaPersonalLogistica"></div>
-    </section>
-    <dialog id="modalPersonalLogistica" aria-labelledby="tituloModalPersonalLogistica">
-      <form id="formPersonalLogistica">
-        <h3 id="tituloModalPersonalLogistica">Agregar persona</h3>
-        <label for="nombrePersonalLogistica">Nombre completo</label>
-        <input id="nombrePersonalLogistica" name="nombre" type="text" maxlength="150" required autocomplete="off">
-        <p id="errorPersonalLogistica" role="alert"></p>
-        <div class="logistica-controles"><button type="button" id="cancelarPersonalLogistica">Cancelar</button><button type="submit" id="guardarPersonalLogistica">Guardar</button></div>
-      </form>
-    </dialog>
+
   </main>
 
   <div id="modalDevolucionSoporte" class="modal-backup" role="dialog" aria-modal="true" aria-labelledby="tituloDevolucionSoporte">
@@ -1385,7 +1365,6 @@
   <script src="js/registro_backup_api.js?v=14"></script>
   <script src="js/devoluciones_soporte.js?v=8"></script>
   <script src="js/pendientes_respaldo.js?v=1"></script>
-  <script src="js/personal_logistica.js?v=2"></script>
 
   <script>
     window.addEventListener("DOMContentLoaded", () => {
@@ -1404,5 +1383,7 @@
   </script>
 
   <script src="js/firma_usuario.js?v=4"></script>
+  <script src="js/encabezado_soporte.js?v=1"></script>
+  <script src="js/notificaciones_tickets.js?v=1"></script>
 </body>
 </html>

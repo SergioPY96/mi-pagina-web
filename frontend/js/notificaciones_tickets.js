@@ -9,11 +9,22 @@
  const mas=elemento('button','Ver anteriores');mas.type='button';mas.hidden=true;
  panel.append(titulo,todas,estado,lista,mas);host.append(boton,panel);
  let ocupado=false,listando=false,temporizador,demora=30000,corte=null,cursor=null,iniciado=false;
+ let conteoVisualAnterior=null,finAvisoVisual;
+ function actualizarAvisoVisual(cantidad){
+  if(!cantidad){clearTimeout(finAvisoVisual);boton.classList.remove('notificacion-nueva');}
+  else if(conteoVisualAnterior!==null&&cantidad>conteoVisualAnterior){
+   clearTimeout(finAvisoVisual);boton.classList.remove('notificacion-nueva');
+   void boton.offsetWidth;
+   boton.classList.add('notificacion-nueva');
+   finAvisoVisual=setTimeout(()=>boton.classList.remove('notificacion-nueva'),1200);
+  }
+  conteoVisualAnterior=cantidad;
+ }
  async function api(ruta,body){const r=await fetch('/api/notificaciones-tickets'+ruta,{method:body?'PATCH':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});if(!r.ok)throw Error('No fue posible actualizar las notificaciones.');return r.json();}
  async function contar(){
   if(!iniciado||ocupado||document.visibilityState!=='visible')return;
   ocupado=true;clearTimeout(temporizador);
-  try{const r=await api('/no-leidas/count');badge.textContent=r.count>99?'99+':String(r.count);badge.hidden=!r.count;boton.setAttribute('aria-label',`Notificaciones de tickets: ${r.count} sin leer`);demora=30000;}
+  try{const r=await api('/no-leidas/count');badge.textContent=r.count>99?'99+':String(r.count);badge.hidden=!r.count;boton.setAttribute('aria-label',`Notificaciones de tickets: ${r.count} sin leer`);actualizarAvisoVisual(r.count);demora=30000;}
   catch{demora=Math.min(demora*2,300000);}finally{ocupado=false;temporizador=setTimeout(contar,demora);}
   if(!panel.hidden)await cargar();
  }

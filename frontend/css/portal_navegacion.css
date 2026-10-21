@@ -1,0 +1,10 @@
+.portal-pestanas { display:flex; flex-wrap:wrap; gap:12px; margin:20px 0; }
+.portal-pestanas[hidden] { display:none !important; }
+.portal-pestanas button { padding:12px 20px; border:1px solid #d6dce5; border-radius:10px; background:white; cursor:pointer; font:inherit; }
+.portal-pestanas button[aria-selected="true"],
+.portal-pestanas button[aria-current="page"] { background:#17365d; color:white; }
+.portal-pestanas button:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+@media (min-width:1101px) and (max-height:820px) {
+  .portal-pestanas { margin-top:12px; margin-bottom:12px; }
+  .portal-pestanas button { padding-top:8px; padding-bottom:8px; }
+}

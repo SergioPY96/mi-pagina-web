@@ -25,6 +25,8 @@
       }
     })();
   </script>
+  <link rel="stylesheet" href="css/encabezado_soporte.css?v=1">
+  <link rel="stylesheet" href="css/notificaciones_tickets.css?v=2">
 </head>
 <body>
   <aside id="sidebar" class="sidebar">
@@ -53,15 +55,16 @@
   </aside>
   <div id="overlay" class="overlay"></div>
 
-  <header class="topbar">
+  <header class="topbar encabezado-soporte">
     <div class="topbar-left">
       <button id="openBtn" type="button" class="menu-btn" aria-label="Abrir menú">☰</button>
-      <div class="brand-header">
+      <a class="brand-header marca-inicio" href="index.html" aria-label="Ir al inicio y actualizar los datos">
         <div class="brand-logo"><img class="app-logo-image" src="assets/logo-soporte-it.png" alt="Logo de Soporte IT"></div>
         <div class="brand-text"><h1>La Plata Soporte IT</h1><p>Control y trazabilidad de mantenimientos</p></div>
-      </div>
+      </a>
     </div>
     <div class="topbar-right">
+      <div data-notificaciones-tickets></div>
       <div class="session-box"><span>Sesión activa</span><strong id="nombreSoporteHeader">Soporte IT</strong></div>
       <button type="button" class="btn-salir-admin" id="cerrarSesion">Cerrar sesión</button>
     </div>
@@ -123,5 +126,7 @@
     </section>
   </main>
   <script src="js/mantenimientos.js?v=1"></script>
+  <script src="js/encabezado_soporte.js?v=1"></script>
+  <script src="js/notificaciones_tickets.js?v=1"></script>
 </body>
 </html>

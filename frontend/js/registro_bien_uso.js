@@ -1,5 +1,7 @@
 let usuarioSesion = null;
 let bienesUsoApi = [];
+let sucursalBienesSeleccionada = null;
+let consultaBienes = 0;
 
 function escaparHTML(valor) {
   if (valor === null || valor === undefined) {
@@ -144,13 +146,19 @@ function normalizarBienApi(bien) {
 }
 
 async function cargarBienesUso() {
+  const consulta = ++consultaBienes;
   try {
-    const filtros = usuarioSesion?.rol === 'ADMINISTRADOR' ? '?' + new URLSearchParams({estado:document.getElementById('estadoBienes').value,dependenciaId:document.getElementById('sucursalBienes').value}) : '';
+    if(usuarioSesion?.rol === 'ADMINISTRADOR' && !sucursalBienesSeleccionada) {
+      await mostrarSucursalesBienes(consulta);
+      return;
+    }
+    const filtros = usuarioSesion?.rol === 'ADMINISTRADOR' ? '?' + new URLSearchParams({estado:document.getElementById('estadoBienes').value,dependenciaId:sucursalBienesSeleccionada.id}) : '';
     const respuesta = await fetch("/api/bienes-uso" + filtros, {
       credentials: "same-origin",
       cache: "no-store"
     });
     const datos = await obtenerRespuestaJson(respuesta);
+    if(consulta !== consultaBienes)return;
 
     if (respuesta.status === 401) {
       window.location.replace("login.html");
@@ -344,7 +352,14 @@ window.addEventListener("load", async () => {
   }
 
   mostrarDatosUsuario();
+  document.getElementById('navegacionBienesUsuario').hidden=usuarioSesion.rol!=='USUARIO';
   if(usuarioSesion.rol === 'ADMINISTRADOR') await prepararAdministracionBienes();
+  else {
+    const estiloCampana=document.createElement('link');
+    estiloCampana.rel='stylesheet';estiloCampana.href='css/notificaciones_tickets.css?v=2';document.head.append(estiloCampana);
+    window.abrirTicketNotificacion=ticket=>{location.href='tickets.html?ticket='+encodeURIComponent(ticket.id);};
+    const campana=document.createElement('script');campana.src='js/notificaciones_tickets.js?v=1';document.body.append(campana);
+  }
   document.body.style.display = '';
   await cargarBienesUso();
 });
@@ -366,6 +381,8 @@ async function montarEncabezadoAdministrativoBienes(){
     }).join('\n');
   }
   const estilo=document.createElement('style');estilo.textContent=reglas(hoja.cssRules);document.head.append(estilo);
+  const identidad=document.createElement('link');
+  identidad.rel='stylesheet';identidad.href='css/encabezado_soporte.css?v=1';document.head.append(identidad);
   const header=plantilla.querySelector('header.topbar');
   header.querySelector('.brand-text p').textContent='Consulte y gestione los bienes registrados por cada sucursal.';
   header.querySelector('#nombreSoporteHeader').textContent=usuarioSesion.nombreCompleto;
@@ -402,13 +419,57 @@ async function prepararAdministracionBienes(){
   document.querySelector('.panel-listado .panel-header p').textContent='Inventario de todas las sucursales.';
   await montarEncabezadoAdministrativoBienes();
   const filtros=document.createElement('div');filtros.className='acciones-bien';
-  filtros.innerHTML='<label>Sucursal <select id="sucursalBienes"><option value="">Todas</option></select></label><label>Estado <select id="estadoBienes"><option value="activos">Activos</option><option value="bajas">Dados de baja</option><option value="todos">Todos</option></select></label>';
+  filtros.innerHTML='<button type="button" id="cambiarSucursalBienes">← Cambiar sucursal</button><label>Estado <select id="estadoBienes"><option value="activos">Activos</option><option value="bajas">Dados de baja</option><option value="todos">Todos</option></select></label>';
   document.querySelector('.toolbar-bienes').before(filtros);
   filtros.addEventListener('change',cargarBienesUso);
+  document.getElementById('cambiarSucursalBienes').onclick=()=>{sucursalBienesSeleccionada=null;cargarBienesUso();};
+  const seleccion=document.createElement('section');seleccion.id='seleccionSucursalesBienes';seleccion.className='panel';
+  seleccion.setAttribute('aria-label','Seleccionar sucursal');
+  document.querySelector('.panel-listado').before(seleccion);
+  document.querySelector('.panel-listado').hidden=true;
   try{
     sucursalesBienes=(await apiBienes('/sucursales')).sucursales;
-    for(const d of sucursalesBienes)document.getElementById('sucursalBienes').add(new Option(d.nombre,d.id));
   }catch(e){alert(e.message);}
+}
+async function mostrarSucursalesBienes(consulta){
+  const seleccion=document.getElementById('seleccionSucursalesBienes');
+  seleccion.hidden=false;document.querySelector('.panel-listado').hidden=true;
+  bienesUsoApi=[];document.getElementById('listaBienesUso').replaceChildren();
+  seleccion.textContent='Consultando sucursales…';
+  try {
+    const datos=await apiBienes('?estado=activos');
+    if(consulta!==consultaBienes)return;
+    const cantidades=new Map();
+    for(const bien of datos.bienes)cantidades.set(String(bien.dependencia_id),(cantidades.get(String(bien.dependencia_id))||0)+1);
+    seleccion.replaceChildren();
+    const titulo=document.createElement('label');titulo.textContent='Seleccione una sucursal';titulo.htmlFor='seleccionarSucursalBienes';
+    const lista=document.createElement('select');lista.className='sucursales-bienes';lista.id='seleccionarSucursalBienes';
+    lista.add(new Option('Seleccione una sucursal…',''));
+    for(const sucursal of [...sucursalesBienes].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true}))){
+      const cantidad=cantidades.get(String(sucursal.id))||0;
+      lista.add(new Option(sucursal.nombre+' — '+cantidad+' '+(cantidad===1?'equipo activo':'equipos activos'),sucursal.id));
+    }
+    lista.onchange=()=>{
+        const sucursal=sucursalesBienes.find(s=>String(s.id)===lista.value);
+        if(!sucursal)return;
+        sucursalBienesSeleccionada=sucursal;
+        document.getElementById('estadoBienes').value='activos';
+        document.getElementById('filtroTipoBienUso').value='';
+        document.getElementById('busquedaBienUso').value='';
+        document.querySelector('.panel-listado .panel-header h3').textContent='Bienes de uso > '+sucursal.nombre;
+        document.querySelector('.panel-listado .panel-header p').textContent='Equipos de la sucursal seleccionada.';
+        seleccion.hidden=true;document.querySelector('.panel-listado').hidden=false;
+        cargarBienesUso();
+    };
+    seleccion.append(titulo,lista);
+    if(!sucursalesBienes.length){lista.options[0].textContent='No hay sucursales disponibles.';lista.disabled=true;}
+  }catch(e){
+    if(consulta!==consultaBienes)return;
+    seleccion.textContent=e.message;
+    const reintentar=document.createElement('button');reintentar.type='button';reintentar.textContent='Reintentar';
+    reintentar.onclick=async()=>{try{sucursalesBienes=(await apiBienes('/sucursales')).sucursales;await cargarBienesUso();}catch(error){alert(error.message);}};
+    seleccion.append(reintentar);
+  }
 }
 function dialogoBien(titulo){
   const d=document.createElement('dialog');d.className='dialogo-bien';

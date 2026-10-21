@@ -2,9 +2,6 @@
 #formDespachoTransferencia { padding: 20px; }
 #logisticaDespacho { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; font: inherit; padding: 10px; }
 #logisticaDevolucion { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; font: inherit; padding: 10px; }
-.portal-pestanas { display: flex; gap: 12px; margin: 20px 0; }
-.portal-pestanas button { padding: 12px 20px; border: 1px solid #d6dce5; border-radius: 10px; background: white; cursor: pointer; font: inherit; }
-.portal-pestanas button[aria-selected="true"] { background: #17365d; color: white; }
 #listaRespaldosUsuario { display: grid; gap: 16px; }
 #seccionRespaldosUsuario { padding: 24px; }
 #modalDetalleRespaldo .modal-contenido { max-width: 780px; }
@@ -13,7 +10,6 @@
 #errorDetalleRespaldo { color: #a52020; padding: 0 20px; }
 #mensajeRespaldosUsuario { color: #17603a; margin: 16px 0; }
 #modalDetalleRespaldo button:disabled { opacity: .6; cursor: wait; }
-.portal-pestanas { flex-wrap: wrap; }
 #listaAsignadosUsuario { display: grid; gap: 16px; }
 #modalEquipoAsignado .modal-contenido { max-width: 780px; }
 #contenidoEquipoAsignado { padding: 20px; overflow-wrap: anywhere; }

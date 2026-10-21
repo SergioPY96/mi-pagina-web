@@ -114,7 +114,20 @@ try {
    await evaluar('visibilidadPrueba="visible";window.fetchOriginal=fetch;window.fetch=async(...args)=>{await new Promise(r=>setTimeout(r,80));return fetchOriginal(...args)};window.dispatchEvent(new Event("focus"));window.dispatchEvent(new Event("focus"))');await pausa(160);
    assert(await evaluar('cuentasAntes+1===peticiones.filter(p=>p.url.endsWith("/no-leidas/count")).length'),'Sin contador superpuesto');
    await evaluar('window.fetch=fetchOriginal;document.querySelector(".notificaciones-boton").click()');await pausa(150);
-   console.log((admin?'Administrador':'Usuario')+': campana, badge, lectura, detalle Finalizado por ID, XSS y cinco tamaños OK.');
+   await evaluar('fixture.estado="En proceso";noLeidas=0;window.dispatchEvent(new Event("focus"))');await pausa(160);
+   assert(await evaluar('document.querySelector(".notificaciones-badge").hidden && !document.querySelector(".notificaciones-boton").classList.contains("notificacion-nueva")'),'Sin avisos: sin badge ni movimiento');
+   await evaluar('noLeidas=3;window.dispatchEvent(new Event("focus"))');await pausa(160);
+   assert(await evaluar('document.querySelector(".notificaciones-badge").textContent==="3" && document.querySelector(".notificaciones-boton").classList.contains("notificacion-nueva")'),'Aumento activa aviso visual');
+   await pausa(1250);
+   await evaluar('window.dispatchEvent(new Event("focus"))');await pausa(160);
+   assert(await evaluar('!document.querySelector(".notificaciones-boton").classList.contains("notificacion-nueva")'),'Mismo contador no repite animación');
+   await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+   await evaluar('noLeidas=4;window.dispatchEvent(new Event("focus"))');await pausa(160);
+   assert.equal(await evaluar('getComputedStyle(document.querySelector(".notificaciones-boton"),"::before").animationName'),'none','Respeta movimiento reducido');
+   await evaluar('noLeidas=0;window.dispatchEvent(new Event("focus"))');await pausa(160);
+   assert(await evaluar('!document.querySelector(".notificaciones-boton").classList.contains("notificacion-nueva") && document.querySelector(".notificaciones-badge").hidden'),'Cero cancela el aviso');
+   await cdp('Emulation.setEmulatedMedia',{features:[]});
+   console.log((admin?'Administrador':'Usuario')+': campana, animación por aumento, movimiento reducido, badge, lectura, detalle y responsive OK.');
   }
   const shot=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(temporal,'notificaciones.png'),Buffer.from(shot.data,'base64'));
   console.log('Captura: '+path.join(temporal,'notificaciones.png'));

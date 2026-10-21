@@ -1,0 +1,38 @@
+.inicio-visual { max-width:1800px; margin:auto; padding:24px 30px; }
+.inicio-visual [hidden] { display:none !important; }
+.inicio-visual .dashboard-hero { position:relative; overflow:hidden; display:block; min-height:230px; padding:30px 44px; margin-bottom:22px; border-radius:26px; background:linear-gradient(115deg,#102749,#1b3971); }
+.inicio-visual .hero-left { position:relative; z-index:1; max-width:74%; }
+.inicio-visual .hero-tag { background:#ffffff20; color:white; font-size:12px; text-transform:uppercase; padding:10px 16px; }
+.inicio-visual .hero-left h2 { font-size:clamp(26px,3vw,42px); color:#fff; margin:18px 0 12px; }
+.inicio-visual .hero-left p { color:#c2d5ee; font-size:17px; line-height:1.6; max-width:760px; }
+.hero-ilustracion { position:absolute; right:0; top:0; bottom:0; width:49%; opacity:.48; pointer-events:none; background:url('../assets/soporte-hero-notebook.png') no-repeat right center / auto 140%; mask-image:linear-gradient(to right,transparent,#000 35%); }
+.inicio-visual .dashboard-hero::before,
+.inicio-visual .dashboard-hero::after { display:none; }
+.inicio-visual .metricas-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:22px; }
+.inicio-visual .metrica-card { border:1px solid #e1eafa; border-radius:18px; padding:22px; min-width:0; box-shadow:0 7px 24px #234c7c06; }
+.inicio-visual .metrica-contenido span { font-size:12px; text-transform:uppercase; font-weight:800; color:#536f98; }
+.inicio-visual .metrica-contenido strong { font-size:32px; color:#0e2348; }
+.inicio-visual .metrica-contenido p { font-size:12px; line-height:1.5; }
+.inicio-visual .dashboard-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:22px; align-items:start; }
+.inicio-visual .dashboard-panel { min-width:0; padding:26px; border:1px solid #e5edf8; border-radius:20px; box-shadow:0 7px 24px #234c7c06; }
+.inicio-visual .dashboard-panel h2 { font-size:22px; color:#10264e; }
+.inicio-visual .dashboard-eyebrow { color:#216cff; text-transform:uppercase; font-size:12px; }
+.inicio-visual .header-link { padding:10px 14px; border:1px solid #e0e8f5; border-radius:10px; }
+.inicio-visual #ultimosTickets { display:block; overflow:auto; }
+.inicio-visual table { width:100%; border-collapse:collapse; font-size:12px; }
+.inicio-visual th { background:#f3f6fb; color:#536f98; text-align:left; text-transform:uppercase; }
+.inicio-visual td,.inicio-visual th { padding:12px 8px; border-bottom:1px solid #edf1f7; }
+.inicio-visual td { color:#213d67; overflow-wrap:anywhere; }
+.inicio-visual td a { color:#163965; font-weight:700; text-decoration:none; }
+.estado-inicio { display:inline-block; border:1px solid; border-radius:16px; padding:4px 8px; }
+.servicio-grafico { display:flex; flex-wrap:wrap; align-items:center; gap:20px; }
+.servicio-aro { width:160px; height:160px; border-radius:50%; display:grid; place-items:center; flex-shrink:0; }
+.servicio-aro > div { background:white; width:120px; height:120px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; text-align:center; color:#183460; }
+.servicio-aro strong { font-size:36px; }
+.servicio-aro span { font-size:13px; }
+.servicio-leyenda { flex:1; min-width:150px; }
+.servicio-leyenda > div { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #edf1f7; font-size:13px; }
+.servicio-leyenda span { padding-left:8px; }
+.servicio-actualizacion { background:#f4f7fc; padding:16px; border-radius:12px; margin-top:24px; font-size:12px; color:#45618b; }
+@media(max-width:1100px) { .inicio-visual .dashboard-grid { grid-template-columns:1fr; } .inicio-visual .metricas-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .inicio-visual { padding:16px 12px; } .inicio-visual .dashboard-hero { padding:24px; } .inicio-visual .hero-left { max-width:100%; } .hero-ilustracion { opacity:.12; width:80%; } .inicio-visual .hero-left p { font-size:14px; } .inicio-visual .metrica-card { padding:14px; flex-wrap:wrap; } .inicio-visual .dashboard-panel { padding:18px; } .inicio-visual table { min-width:650px; } }

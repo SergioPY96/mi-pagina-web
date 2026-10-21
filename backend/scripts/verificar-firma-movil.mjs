@@ -1,6 +1,8 @@
 // Servicios y transacciones reales con SQL simulado. Nunca conecta a PostgreSQL.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { cargarUsuarioVigente } from '../src/middleware/usuario-sucursal.middleware.js';
 import { serialize, deserialize } from 'node:v8';
 import { PNG } from 'pngjs';
 import express from 'express';
@@ -248,6 +250,12 @@ pool.query = async (sql, p) => {
 const app = express(); app.use(express.json({ limit: '360kb' }));
 app.use(session({ secret: 'solo-prueba-sintetica-local', resave: false, saveUninitialized: false }));
 app.post('/login-prueba', (req, res) => { req.session.usuario = { id: req.body.id || 7 }; res.json({ ok: true }); });
+// Usar la barrera real de server.js: probar el router aislado omitía esta regresión.
+const servidorFuente = await fs.readFile(new URL('../src/server.js', import.meta.url), 'utf8');
+const barreraApi = servidorFuente.split(/\r?\n/).find(linea => linea.startsWith("app.use('/api',"));
+assert(barreraApi, 'No se encontró la barrera global de autenticación.');
+runInNewContext(barreraApi, { app, cargarUsuarioVigente });
+app.get('/api/tickets', (req, res) => res.json({ ok: true }));
 app.use('/api/firmas/mi-firma/token-movil', pcRouter);
 app.use('/api/personal-logistica/:id/firma/token-movil', logisticaPCRouter);
 app.use('/api/firma-movil', movilRouter);
@@ -259,6 +267,16 @@ try {
   const llamar = (ruta, cookie, body, extra = {}) => fetch(base + ruta, { method: body ? 'POST' : 'GET',
     headers: { ...(cookie ? { Cookie: cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...extra },
     ...(body ? { body: JSON.stringify(body) } : {}) });
+  for (const ruta of ['/api/tickets', '/api/usuarios', '/api/firmas/mi-firma', '/api/firma-movil-ajena']) {
+    const protegida = await llamar(ruta);
+    assert.equal(protegida.status, 401, ruta + ' requiere sesión');
+    assert.match((await protegida.json()).error, /Debe iniciar sesi/);
+  }
+  for (const ruta of ['/api/firma-movil', '/api/firma-movil/']) {
+    const sinToken = await llamar(ruta);
+    assert.equal(sinToken.status, 404, ruta + ' exige token, no cookie');
+    assert.equal((await sinToken.json()).error, 'Código no válido.');
+  }
   assert.equal((await llamar(pc + '/1/estado')).status, 401);
   const cookie = (await llamar('/login-prueba', null, {})).headers.get('set-cookie').split(';')[0];
   const otra = (await llamar('/login-prueba', null, {})).headers.get('set-cookie').split(';')[0];
@@ -268,6 +286,7 @@ try {
   let r = await llamar(pc, cookie, { trasladoId: 1 }, header); assert.equal(r.status, 200); t = await r.json();
   const auth = { Authorization: 'Bearer ' + secreto(t) };
   assert.equal((await llamar('/api/firma-movil', null, null, auth)).status, 200);
+  assert.equal((await llamar('/api/firma-movil/', null, null, auth)).status, 200);
   assert.equal((await llamar('/api/firma-movil/firma', null, { firmaNueva: imagen(), usuarioId: 99 }, auth)).status, 400);
   assert.equal((await llamar('/api/firma-movil/firma', null, { firmaNueva: imagen() }, auth)).status, 200);
   assert.equal(db.recepciones.length, 0);

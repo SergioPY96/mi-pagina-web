@@ -1,0 +1,29 @@
+/* Identidad compartida por las pantallas administrativas. */
+.topbar.encabezado-soporte {
+  min-height:74px; padding:10px 24px; display:flex; flex-wrap:wrap;
+  align-items:center; justify-content:space-between; gap:12px 24px;
+  background:linear-gradient(90deg,#07111f 0%,#0f1b2e 52%,#13233a 100%);
+  color:#fff; position:sticky; top:0; z-index:900;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  box-shadow:0 4px 18px rgba(15,23,42,.18);
+}
+.encabezado-soporte .topbar-left { display:flex; align-items:center; gap:16px; min-width:0; }
+.encabezado-soporte .brand-header { display:flex; align-items:center; gap:14px; min-width:0; }
+.encabezado-soporte .brand-logo { width:48px; height:48px; min-width:48px; border-radius:15px; }
+.encabezado-soporte .brand-text { min-width:0; }
+.encabezado-soporte .brand-text h1 { font-size:23px; font-weight:950; letter-spacing:-.3px; color:white; margin:0; white-space:normal; overflow-wrap:anywhere; }
+.encabezado-soporte .brand-text p { display:block; margin:3px 0 0; font-size:12.5px; color:#cbd5e1; white-space:normal; }
+.encabezado-soporte .menu-btn { width:42px; height:42px; min-width:42px; border:1px solid rgba(255,255,255,.1); border-radius:12px; background:rgba(255,255,255,.08); color:#fff; font-size:19px; cursor:pointer; }
+.encabezado-soporte .topbar-right { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:14px; max-width:100%; min-width:0; }
+.encabezado-soporte .session-box { display:flex; flex-direction:column; gap:2px; width:auto; min-width:0; padding:0; border:0; background:transparent; }
+.encabezado-soporte .session-box span { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.45px; color:#cbd5e1; }
+.encabezado-soporte .session-box strong { max-width:none; font-size:14px; font-weight:600; line-height:1.4; color:white; white-space:normal; overflow-wrap:anywhere; }
+.encabezado-soporte .btn-salir-admin { flex:0 0 auto; height:40px; padding:0 14px; border:0; border-radius:10px; background:white; color:#0f172a; font-size:12.5px; font-weight:600; cursor:pointer; }
+.encabezado-soporte [data-mi-firma] { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); color:white; }
+@media(max-width:768px){
+  .topbar.encabezado-soporte { padding:12px 14px; }
+  .encabezado-soporte .topbar-left,.encabezado-soporte .topbar-right { width:100%; }
+  .encabezado-soporte .topbar-right { justify-content:flex-start; }
+  .encabezado-soporte .brand-text h1 { font-size:18px; }
+  .encabezado-soporte .brand-logo { width:43px; height:43px; min-width:43px; }
+}
