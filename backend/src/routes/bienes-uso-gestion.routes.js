@@ -28,7 +28,7 @@ router.patch('/:id/gestion',admin,async(req,res,next)=>{
     if(accion==='BAJA')await c.query('UPDATE bienes_uso SET activo=false WHERE id=$1',[antes.id]);
     else {
       const tipo=texto(req.body.tipoEquipo),descripcion=texto(req.body.descripcion),observacion=texto(req.body.observacion);
-      if(!idValido(req.body.dependenciaId)||!['CPU','Notebook','Impresora','Monitor','Router','Teléfono IP','Otro'].includes(tipo)||!descripcion||descripcion.length>200||observacion.length>4000){
+      if(!idValido(req.body.dependenciaId)||!['CPU','Computadora de escritorio','Cámaras de circuito cerrado','Notebook','Impresora','Monitor','Router','Teléfono IP','Otro'].includes(tipo)||!descripcion||descripcion.length>200||observacion.length>4000){
         await c.query('ROLLBACK');return res.status(400).json({error:'Sucursal, tipo y descripción válidos son obligatorios.'});
       }
       if(!(await c.query("SELECT id FROM dependencias WHERE id=$1 AND tipo='Sucursal' AND activa FOR SHARE",[req.body.dependenciaId])).rowCount){

@@ -7,6 +7,8 @@ const router = Router();
 
 const TIPOS_EQUIPO_PERMITIDOS = [
   "CPU",
+  "Computadora de escritorio",
+  "Cámaras de circuito cerrado",
   "Notebook",
   "Impresora",
   "Monitor",

@@ -13,7 +13,7 @@
 
   <!-- TOPBAR -->
   <header class="topbar">
-    <div class="topbar-left">
+    <a class="topbar-left marca-inicio" href="tickets.html" aria-label="Actualizar el portal de tickets">
       <div class="logo-box">
         <img class="app-logo-image" src="assets/logo-soporte-it.png" alt="Logo de Soporte IT">
       </div>
@@ -22,7 +22,7 @@
         <h1>La Plata | Portal de Tickets</h1>
         <p>Gestión de equipos de la sucursal o dependencia</p>
       </div>
-    </div>
+    </a>
 
     <div class="topbar-right">
       <div class="usuario-panel">
@@ -79,6 +79,8 @@
             <select id="tipoEquipo">
               <option value="">Seleccionar</option>
               <option value="CPU">CPU</option>
+              <option value="Computadora de escritorio">Computadora de escritorio</option>
+              <option value="Cámaras de circuito cerrado">Cámaras de circuito cerrado</option>
               <option value="Notebook">Notebook</option>
               <option value="Impresora">Impresora</option>
               <option value="Monitor">Monitor</option>
@@ -139,6 +141,8 @@
               onchange="renderizarBienesUso()">
               <option value="">Todos los tipos</option>
               <option value="CPU">CPU</option>
+              <option value="Computadora de escritorio">Computadora de escritorio</option>
+              <option value="Cámaras de circuito cerrado">Cámaras de circuito cerrado</option>
               <option value="Notebook">Notebook</option>
               <option value="Impresora">Impresora</option>
               <option value="Monitor">Monitor</option>
@@ -156,6 +160,6 @@
 
   </main>
 
-  <script src="js/registro_bien_uso.js?v=3"></script>
+  <script src="js/registro_bien_uso.js?v=5"></script>
 </body>
 </html>

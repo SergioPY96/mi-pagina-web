@@ -1,7 +1,7 @@
 .usuarios-main .layout-usuarios { grid-template-columns: minmax(0,1fr); }
 .usuarios-main [hidden] { display: none !important; }
 .usuarios-navegacion,.usuarios-pestanas,.usuarios-paginacion { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
-.usuarios-navegacion { justify-content:space-between; margin:20px 0; }
+.usuarios-navegacion { width:100%; max-width:1700px; box-sizing:border-box; justify-content:space-between; margin:20px auto; }
 .usuarios-paginacion { justify-content:center; margin-top:20px; }
 .usuarios-pestanas button,.usuarios-paginacion button,.cerrar-formulario-usuario {
   padding:10px 14px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; color:#0f172a; cursor:pointer;
