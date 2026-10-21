@@ -9,6 +9,18 @@
 .inicio-visual .dashboard-hero::before,
 .inicio-visual .dashboard-hero::after { display:none; }
 .inicio-visual .metricas-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:22px; }
+.inicio-visual .inicio-busqueda-tickets { box-sizing:border-box; width:100%; max-width:1700px; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:24px; margin:0 auto 22px; padding:18px 22px; border:1px solid #dce6f4; border-radius:18px; background:#fff; box-shadow:0 7px 24px #234c7c06; }
+.inicio-visual .inicio-busqueda-copy { display:flex; flex-direction:column; gap:5px; min-width:200px; }
+.inicio-visual .inicio-busqueda-copy strong { color:#10264e; font-size:15px; }
+.inicio-visual .inicio-busqueda-copy span { color:#7184a2; font-size:12px; }
+.inicio-visual .inicio-busqueda-form { display:flex; align-items:center; gap:10px; flex:1; min-width:0; max-width:850px; }
+.inicio-visual .inicio-busqueda-input { display:flex; align-items:center; gap:10px; flex:1; min-width:150px; height:44px; padding:0 13px; border:1px solid #d7e1ef; border-radius:11px; background:#f9fbfe; color:#2761d9; }
+.inicio-visual .inicio-busqueda-input > span { font-size:23px; line-height:1; }
+.inicio-visual .inicio-busqueda-input input,.inicio-visual .inicio-estado-select select { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#20395f; font:inherit; font-size:13px; }
+.inicio-visual .inicio-estado-select { display:flex; align-items:center; width:205px; height:44px; padding:0 12px; border:1px solid #d7e1ef; border-radius:11px; background:#fff; }
+.inicio-visual .inicio-busqueda-btn { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:0 17px; border:0; border-radius:11px; background:#2458d8; color:#fff; font:inherit; font-size:13px; font-weight:750; cursor:pointer; }
+.inicio-visual .inicio-busqueda-btn:hover { background:#1948bf; }
+.inicio-visual .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .inicio-visual .metrica-card { border:1px solid #e1eafa; border-radius:18px; padding:22px; min-width:0; box-shadow:0 7px 24px #234c7c06; }
 .inicio-visual .metrica-contenido span { font-size:12px; text-transform:uppercase; font-weight:800; color:#536f98; }
 .inicio-visual .metrica-contenido strong { font-size:32px; color:#0e2348; }
@@ -18,7 +30,12 @@
 .inicio-visual .dashboard-panel h2 { font-size:22px; color:#10264e; }
 .inicio-visual .dashboard-eyebrow { color:#216cff; text-transform:uppercase; font-size:12px; }
 .inicio-visual .header-link { padding:10px 14px; border:1px solid #e0e8f5; border-radius:10px; }
-.inicio-visual #ultimosTickets { display:block; overflow:auto; }
+.inicio-visual #ultimosTickets { display:block; max-height:330px; overflow:auto; }
+.inicio-visual .inicio-paginacion { display:flex; align-items:center; justify-content:flex-end; gap:12px; min-height:40px; margin-top:12px; }
+.inicio-visual .inicio-pagina-btn { min-height:34px; padding:0 12px; border:1px solid #dce6f4; border-radius:9px; background:#fff; color:#244a80; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.inicio-visual .inicio-pagina-btn:disabled { opacity:.45; cursor:default; }
+.inicio-visual .inicio-pagina-estado { color:#7184a2; font-size:12px; }
+.inicio-visual .inicio-sin-finalizados { margin:12px 0; color:#7184a2; font-size:13px; }
 .inicio-visual table { width:100%; border-collapse:collapse; font-size:12px; }
 .inicio-visual th { background:#f3f6fb; color:#536f98; text-align:left; text-transform:uppercase; }
 .inicio-visual td,.inicio-visual th { padding:12px 8px; border-bottom:1px solid #edf1f7; }
@@ -35,4 +52,6 @@
 .servicio-leyenda span { padding-left:8px; }
 .servicio-actualizacion { background:#f4f7fc; padding:16px; border-radius:12px; margin-top:24px; font-size:12px; color:#45618b; }
 @media(max-width:1100px) { .inicio-visual .dashboard-grid { grid-template-columns:1fr; } .inicio-visual .metricas-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:800px) { .inicio-visual .inicio-busqueda-tickets { align-items:stretch; flex-direction:column; gap:14px; } .inicio-visual .inicio-busqueda-form { max-width:none; } }
 @media(max-width:600px) { .inicio-visual { padding:16px 12px; } .inicio-visual .dashboard-hero { padding:24px; } .inicio-visual .hero-left { max-width:100%; } .hero-ilustracion { opacity:.12; width:80%; } .inicio-visual .hero-left p { font-size:14px; } .inicio-visual .metrica-card { padding:14px; flex-wrap:wrap; } .inicio-visual .dashboard-panel { padding:18px; } .inicio-visual table { min-width:650px; } }
+@media(max-width:600px) { .inicio-visual .inicio-busqueda-form { align-items:stretch; flex-direction:column; } .inicio-visual .inicio-estado-select { width:100%; } .inicio-visual .inicio-busqueda-btn { width:100%; } }

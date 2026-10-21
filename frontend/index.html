@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="css/logo-global.css?v=1">
   <link rel="stylesheet" href="css/encabezado_soporte.css?v=1">
   <link rel="stylesheet" href="css/notificaciones_tickets.css?v=2">
-  <link rel="stylesheet" href="css/inicio_visual.css?v=1">
+  <link rel="stylesheet" href="css/inicio_visual.css?v=4">
 </head>
 
 <body>
@@ -161,7 +161,7 @@
   <!-- =====================================================
        CONTENIDO PRINCIPAL
   ====================================================== -->
-  <main class="main-content index-main">
+  <main class="main-content index-main inicio-visual">
 
     <!-- HERO -->
     <section class="dashboard-hero">
@@ -261,88 +261,29 @@
     <!-- =================================================
          MÉTRICAS
     ================================================== -->
-    <section class="metricas-grid">
-
-      <article class="metrica-card metrica-blue">
-
-        <div class="metrica-icon">
-          ▣
-        </div>
-
-        <div class="metrica-contenido">
-
-          <span>Tickets activos</span>
-
-          <strong id="metricaTicketsActivos">
-            0
-          </strong>
-
-          <p>Solicitudes abiertas actualmente</p>
-
-        </div>
-
-      </article>
-
-      <article class="metrica-card metrica-yellow">
-
-        <div class="metrica-icon">
-          ◷
-        </div>
-
-        <div class="metrica-contenido">
-
-          <span>Pendientes</span>
-
-          <strong id="metricaPendientes">
-            0
-          </strong>
-
-          <p>Esperando atención inicial</p>
-
-        </div>
-
-      </article>
-
-      <article class="metrica-card metrica-green">
-
-        <div class="metrica-icon">
-          ✓
-        </div>
-
-        <div class="metrica-contenido">
-
-          <span>Por confirmar</span>
-
-          <strong id="metricaPorConfirmar">
-            0
-          </strong>
-
-          <p>Esperando conformidad del usuario</p>
-
-        </div>
-
-      </article>
-
-      <article class="metrica-card metrica-red">
-
-        <div class="metrica-icon">
-          ↻
-        </div>
-
-        <div class="metrica-contenido">
-
-          <span>Reabiertos</span>
-
-          <strong id="metricaReabiertos">
-            0
-          </strong>
-
-          <p>Devueltos para una nueva revisión</p>
-
-        </div>
-
-      </article>
-
+    <section class="inicio-busqueda-tickets" aria-label="Búsqueda rápida de tickets">
+      <div class="inicio-busqueda-copy">
+        <strong>¿Qué ticket estás buscando?</strong>
+        <span>Busca una solicitud o abre el listado filtrado.</span>
+      </div>
+      <form action="panel_soporte.html" method="get" class="inicio-busqueda-form">
+        <label class="inicio-busqueda-input" for="inicioBusquedaTicket">
+          <span aria-hidden="true">⌕</span>
+          <input id="inicioBusquedaTicket" name="busqueda" type="search"
+            placeholder="N.º, solicitante o dependencia" autocomplete="off">
+        </label>
+        <label class="inicio-estado-select" for="inicioEstadoTicket">
+          <span class="sr-only">Filtrar por estado</span>
+          <select id="inicioEstadoTicket" name="estado">
+            <option value="">Todos los estados</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="En proceso">En proceso</option>
+            <option value="Pendiente de conformidad">Por confirmar</option>
+            <option value="Reabierto">Reabierto</option>
+          </select>
+        </label>
+        <button type="submit" class="inicio-busqueda-btn">Buscar tickets <span aria-hidden="true">→</span></button>
+      </form>
     </section>
 
     <!-- =================================================
@@ -601,9 +542,9 @@
             </div>
 
             <a
-              href="panel_soporte.html"
+              href="historial_tickets.html"
               class="header-link">
-              Ver todos
+              Ver historial
             </a>
 
           </div>
@@ -708,7 +649,9 @@
               ).toLocaleString("es-PY")
             : "-",
         fechaISO:
-          ticket.fecha_creacion || null
+          ticket.fecha_creacion || null,
+        fechaFinalizado:
+          ticket.fecha_finalizacion || null
       };
     }
 
@@ -1012,21 +955,14 @@
             )
         );
 
-      document.getElementById(
-        "metricaTicketsActivos"
-      ).textContent = ticketsActivos.length;
-
-      document.getElementById(
-        "metricaPendientes"
-      ).textContent = pendientes.length;
-
-      document.getElementById(
-        "metricaPorConfirmar"
-      ).textContent = porConfirmar.length;
-
-      document.getElementById(
-        "metricaReabiertos"
-      ).textContent = reabiertos.length;
+      const metricaActivos = document.getElementById("metricaTicketsActivos");
+      const metricaPendientes = document.getElementById("metricaPendientes");
+      const metricaConfirmar = document.getElementById("metricaPorConfirmar");
+      const metricaReabiertos = document.getElementById("metricaReabiertos");
+      if (metricaActivos) metricaActivos.textContent = ticketsActivos.length;
+      if (metricaPendientes) metricaPendientes.textContent = pendientes.length;
+      if (metricaConfirmar) metricaConfirmar.textContent = porConfirmar.length;
+      if (metricaReabiertos) metricaReabiertos.textContent = reabiertos.length;
 
       document.getElementById(
         "miniPendientes"
@@ -1379,6 +1315,6 @@
 
   <script src="js/encabezado_soporte.js?v=1"></script>
   <script src="js/notificaciones_tickets.js?v=1"></script>
-  <script src="js/inicio_visual.js?v=1"></script>
+  <script src="js/inicio_visual.js?v=2"></script>
 </body>
 </html>

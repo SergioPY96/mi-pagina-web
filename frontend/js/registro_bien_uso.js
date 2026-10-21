@@ -487,7 +487,7 @@ function gestionarBien(id){
   if(!b.activo){
     for(const s of sucursalesBienes.filter(s=>s.activa))f.elements.dependenciaId.add(new Option(s.nombre,s.id));
     f.elements.dependenciaId.value=b.dependenciaId;
-    for(const t of ['CPU','Notebook','Impresora','Monitor','Router','Teléfono IP','Otro'])f.elements.tipoEquipo.add(new Option(t,t));
+    for(const t of ['CPU','Computadora de escritorio','Cámaras de circuito cerrado','Notebook','Impresora','Monitor','Router','Teléfono IP','Otro'])f.elements.tipoEquipo.add(new Option(t,t));
     f.elements.tipoEquipo.value=b.tipoEquipo;f.elements.descripcion.value=b.descripcion;f.elements.observacion.value=b.observacion;
   }
   f.onsubmit=async e=>{

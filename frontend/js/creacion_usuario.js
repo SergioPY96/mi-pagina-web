@@ -281,7 +281,17 @@ function obtenerDependenciaVisible(usuario) {
   const dependencia = usuario.dependencia || usuario.sucursal || usuario.oficina || "";
 
   if (tipoDependencia === "Oficina Central") {
-    return `Oficina Central - ${dependencia}`;
+    const nombreDependencia = String(dependencia).trim();
+
+    if (
+      !nombreDependencia ||
+      normalizarTexto(nombreDependencia) ===
+        normalizarTexto(tipoDependencia)
+    ) {
+      return tipoDependencia;
+    }
+
+    return `${tipoDependencia} - ${nombreDependencia}`;
   }
 
   return dependencia;

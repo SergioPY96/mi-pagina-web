@@ -8,9 +8,14 @@
   const resumen=document.querySelector('.dashboard-side > .dashboard-panel');
   const recientes=document.getElementById('ultimosTickets').closest('.dashboard-panel');
   grid.replaceChildren(recientes,resumen);
-  recientes.querySelector('h2').textContent='Últimos tickets registrados';
-  recientes.querySelector('.dashboard-eyebrow').textContent='Tickets recientes';
+  recientes.querySelector('h2').textContent='Tickets finalizados recientemente';
+  recientes.querySelector('.dashboard-eyebrow').textContent='Finalizados';
   recientes.querySelector('.dashboard-panel-header p').remove();
+  const listaFinalizados=document.getElementById('ultimosTickets');
+  const paginacion=nodo('div',null,'inicio-paginacion');
+  listaFinalizados.after(paginacion);
+  let paginaFinalizados=0;
+  const porPagina=5;
   resumen.querySelector('h2').textContent='Estado general del servicio';
   resumen.querySelector('.dashboard-panel-header p').textContent='Vista actual de la operación de Soporte IT.';
   resumen.querySelector('.operacion-lista').hidden=true;
@@ -33,14 +38,32 @@
     aro.style.background=activos.length?'conic-gradient('+segmentos.join(',')+')':'#e2e8f0';
     const centro=nodo('div');centro.append(nodo('strong',String(activos.length)),nodo('span','Tickets activos'));aro.append(centro);grafico.append(aro,leyenda);
     actualizacion.textContent='Última actualización · '+new Date().toLocaleString('es-PY');
-    const lista=document.getElementById('ultimosTickets');lista.replaceChildren();
-    if(!tickets.length){lista.append(nodo('p','No hay tickets recientes.'));return;}
-    const tabla=nodo('table');tabla.innerHTML='<thead><tr><th>N.º</th><th>Título</th><th>Usuario</th><th>Estado</th><th>Prioridad</th><th>Fecha</th></tr></thead>';
+    const finalizados=tickets
+      .filter(t=>t.estado==='Finalizado')
+      .sort((a,b)=>new Date(b.fechaFinalizado||b.fechaISO||0)-new Date(a.fechaFinalizado||a.fechaISO||0));
+    const totalPaginas=Math.ceil(finalizados.length/porPagina);
+    paginaFinalizados=Math.min(paginaFinalizados,Math.max(0,totalPaginas-1));
+    listaFinalizados.replaceChildren();
+    paginacion.replaceChildren();
+    if(!finalizados.length){listaFinalizados.append(nodo('p','Todavía no hay tickets finalizados.','inicio-sin-finalizados'));return;}
+    const tabla=nodo('table');tabla.innerHTML='<thead><tr><th>N.º</th><th>Solicitud</th><th>Solicitante</th><th>Fecha de finalización</th></tr></thead>';
     const body=nodo('tbody');
-    [...tickets].sort((a,b)=>(obtenerFechaTicket(b)||0)-(obtenerFechaTicket(a)||0)).slice(0,5).forEach(t=>{
-      const tr=nodo('tr');const link=nodo('a',t.numeroTicket||String(t.id));link.href='panel_soporte.html?ticket='+encodeURIComponent(t.id);
-      const estado=nodo('span',t.estado,'estado-inicio');const color=grupos.find(g=>g[0]===t.estado)?.[2]||'#64748b';estado.style.borderColor=color;
-      for(const valor of [link,t.descripcion,t.usuarioCreadorNombre,estado,t.prioridad||'Sin asignar',t.fecha]){const td=nodo('td');if(valor instanceof Node)td.append(valor);else td.textContent=valor||'—';tr.append(td);}body.append(tr);
-    });tabla.append(body);lista.append(tabla);
+    const inicioPagina=paginaFinalizados*porPagina;
+    finalizados.slice(inicioPagina,inicioPagina+porPagina).forEach(t=>{
+      const tr=nodo('tr');
+      const link=nodo('a',t.numeroTicket||String(t.id));link.href='panel_soporte.html?ticket='+encodeURIComponent(t.id);
+      const fechaFinalizado=t.fechaFinalizado||t.fechaISO;
+      const fecha=fechaFinalizado?new Date(fechaFinalizado).toLocaleString('es-PY'):'Fecha no disponible';
+      for(const valor of [link,obtenerDescripcionBreve(t.descripcion),t.usuarioCreadorNombre||t.usuarioCreador,fecha]){const td=nodo('td');if(valor instanceof Node)td.append(valor);else td.textContent=valor||'—';tr.append(td);}body.append(tr);
+    });
+    tabla.append(body);listaFinalizados.append(tabla);
+    if(totalPaginas>1){
+      const anterior=nodo('button','← Anterior','inicio-pagina-btn');anterior.type='button';anterior.disabled=paginaFinalizados===0;
+      anterior.addEventListener('click',()=>{paginaFinalizados--;window.actualizarInicioVisual();});
+      const estado=nodo('span',`Página ${paginaFinalizados+1} de ${totalPaginas}`,'inicio-pagina-estado');
+      const siguiente=nodo('button','Siguiente →','inicio-pagina-btn');siguiente.type='button';siguiente.disabled=paginaFinalizados>=totalPaginas-1;
+      siguiente.addEventListener('click',()=>{paginaFinalizados++;window.actualizarInicioVisual();});
+      paginacion.append(anterior,estado,siguiente);
+    }
   };
 })();

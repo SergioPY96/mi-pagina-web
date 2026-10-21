@@ -3522,6 +3522,19 @@
       async () => {
         mostrarDatosSoporte();
         configurarSidebar();
+        const parametrosInicio = new URLSearchParams(window.location.search);
+        const busquedaInicial = parametrosInicio.get("busqueda");
+        const estadoInicial = parametrosInicio.get("estado");
+        if (busquedaInicial) {
+          document.getElementById("buscadorTickets").value = busquedaInicial;
+        }
+        if (
+          estadoInicial &&
+          [...document.getElementById("filtroEstado").options]
+            .some(opcion => opcion.value === estadoInicial)
+        ) {
+          document.getElementById("filtroEstado").value = estadoInicial;
+        }
         configurarFiltros();
         configurarEnvioSolucion();
 
